@@ -88,10 +88,29 @@ export function formatListingMeta(l) {
 }
 
 /**
+ * Resolves gradient card background based on billboard type or existing color.
+ *
+ * @param {Object} listing
+ * @returns {string}
+ */
+export function getListingCardColor(listing) {
+  if (listing?.color) return listing.color;
+  const type = (listing?.type || '').toLowerCase();
+  if (type.includes('led') || type.includes('digital')) {
+    return 'linear-gradient(135deg,#1e3a5f,#1d6fa4)';
+  }
+  if (type.includes('static')) {
+    return 'linear-gradient(135deg,#1a3320,#2e5e32)';
+  }
+  return 'linear-gradient(135deg,#0c2340,#0a70c0)';
+}
+
+/**
  * Formats monthly pricing according to the strict priority hierarchy:
- * 1. Base package rate (guarded: rate > 0 and durationDays > 0, normalized to 30 days)
- * 2. Daily startPrice multiplied by 30
- * 3. Fallback to "Price on request"
+ * 1. Pre-formatted price string (listing.price) if present
+ * 2. Base package rate (guarded: rate > 0 and durationDays > 0, normalized to 30 days)
+ * 3. Monthly startPrice (stored directly as the monthly amount in database & DTOs)
+ * 4. Fallback to "Price on request"
  *
  * Formats Lakhs and Crores with rounded values and stripped trailing .0.
  * Promotes 99.96L (which rounds to 100L) to 1Cr.
@@ -101,6 +120,8 @@ export function formatListingMeta(l) {
  */
 export function formatListingMonthlyPrice(listing) {
   if (!listing) return 'Price on request';
+
+  if (listing.price) return listing.price;
 
   let rawMonthly = null;
   const basePkg = listing.pricingPackages?.find((p) => p?.isBase);
@@ -114,7 +135,7 @@ export function formatListingMonthlyPrice(listing) {
   ) {
     rawMonthly = (Number(basePkg.rate) / Number(basePkg.durationDays)) * 30;
   } else if (listing.startPrice != null && Number(listing.startPrice) > 0) {
-    rawMonthly = Number(listing.startPrice) * 30;
+    rawMonthly = Number(listing.startPrice);
   }
 
   if (rawMonthly == null || rawMonthly <= 0 || Number.isNaN(rawMonthly)) {
@@ -138,37 +159,88 @@ export function formatListingMonthlyPrice(listing) {
 }
 
 /**
- * Normalizes status string and maps to badge label and CSS chip class.
+ * Normalizes status string and maps to badge label, text, and CSS chip class.
  *
  * @param {string} status
- * @returns {{ label: string, className: string }}
+ * @returns {{ label: string, text: string, className: string, bg: string, color: string }}
  */
 export function getListingStatusBadge(status) {
-  if (!status) return { label: 'Unknown', className: 'chip-neutral' };
+  if (!status) {
+    return {
+      label: 'Unknown',
+      text: 'Unknown',
+      className: 'chip-neutral',
+      bg: '#f1f5f9',
+      color: '#475569',
+    };
+  }
 
   const norm = String(status).trim().toUpperCase();
 
   switch (norm) {
     case 'ACTIVE':
     case 'AVAILABLE':
-      return { label: 'Available', className: 'chip-available' };
+      return {
+        label: 'Available',
+        text: 'Active',
+        className: 'chip-available',
+        bg: '#ccfbf1',
+        color: '#0f766e',
+      };
     case 'BOOKED':
-      return { label: 'Booked', className: 'chip-booked' };
+      return {
+        label: 'Booked',
+        text: 'Booked',
+        className: 'chip-booked',
+        bg: '#ffe4e6',
+        color: '#be123c',
+      };
     case 'PENDING_APPROVAL':
     case 'PENDING_VERIFICATION':
     case 'UNDER_REVIEW':
-      return { label: 'Under Review', className: 'chip-pending' };
+      return {
+        label: 'Under Review',
+        text: 'Pending Review',
+        className: 'chip-pending',
+        bg: '#fef3c7',
+        color: '#b45309',
+      };
     case 'DRAFT':
-      return { label: 'Draft', className: 'chip-draft' };
+      return {
+        label: 'Draft',
+        text: 'Draft',
+        className: 'chip-draft',
+        bg: '#f1f5f9',
+        color: '#475569',
+      };
     case 'SUSPENDED':
+      return {
+        label: 'Unavailable',
+        text: 'Suspended',
+        className: 'chip-declined',
+        bg: '#ffe4e6',
+        color: '#be123c',
+      };
     case 'REJECTED':
-      return { label: 'Unavailable', className: 'chip-declined' };
+      return {
+        label: 'Unavailable',
+        text: 'Rejected',
+        className: 'chip-declined',
+        bg: '#fee2e2',
+        color: '#b91c1c',
+      };
     default: {
       const label = norm
         .split('_')
         .map((w) => (w.length > 0 ? w.charAt(0) + w.slice(1).toLowerCase() : ''))
         .join(' ');
-      return { label: label || 'Unknown', className: 'chip-neutral' };
+      return {
+        label: label || 'Unknown',
+        text: label || 'Unknown',
+        className: 'chip-neutral',
+        bg: '#f1f5f9',
+        color: '#475569',
+      };
     }
   }
 }

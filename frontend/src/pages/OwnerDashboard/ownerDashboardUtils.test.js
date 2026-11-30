@@ -4,6 +4,7 @@ import {
   formatListingMeta,
   formatListingMonthlyPrice,
   getListingStatusBadge,
+  getListingCardColor,
   escapeRegExp,
 } from './ownerDashboardUtils';
 
@@ -151,9 +152,13 @@ describe('ownerDashboardUtils', () => {
       expect(formatListingMonthlyPrice({ startPrice: -500 })).toBe('Price on request');
     });
 
+    it('returns pre-formatted price directly if present', () => {
+      expect(formatListingMonthlyPrice({ price: '₹5.8L' })).toBe('₹5.8L');
+    });
+
     it('prioritizes base pricing package rate over startPrice when valid', () => {
       const listing = {
-        startPrice: 1000, // 30,000 monthly
+        startPrice: 580000,
         pricingPackages: [
           { isBase: true, rate: 85000, durationDays: 30 },
           { isBase: false, rate: 200000, durationDays: 90 },
@@ -162,124 +167,175 @@ describe('ownerDashboardUtils', () => {
       expect(formatListingMonthlyPrice(listing)).toBe('₹85,000');
     });
 
+    it('normalizes base pricing package rate to 30 days', () => {
+      const listing = {
+        startPrice: 580000,
+        pricingPackages: [
+          { isBase: true, rate: 180000, durationDays: 90 }, // 60,000/month
+        ],
+      };
+      expect(formatListingMonthlyPrice(listing)).toBe('₹60,000');
+    });
+
     it('falls back to startPrice if base pricing package has durationDays <= 0 or missing rate', () => {
       const listing = {
-        startPrice: 2000, // 60,000 monthly
+        startPrice: 60000,
         pricingPackages: [{ isBase: true, rate: 85000, durationDays: 0 }],
       };
       expect(formatListingMonthlyPrice(listing)).toBe('₹60,000');
     });
 
-    it('handles numeric string startPrice correctly', () => {
-      const listing = { startPrice: '1500' }; // 45,000 monthly
+    it('handles numeric string startPrice correctly without multiplying by 30', () => {
+      const listing = { startPrice: '45000' };
       expect(formatListingMonthlyPrice(listing)).toBe('₹45,000');
     });
 
     it('formats boundary near 1 Lakh correctly by rounding first', () => {
       // 99,999.6 rounds to 100,000 -> should format as ₹1L (not ₹100,000 or ₹1.0L)
-      const listing = { startPrice: 99999.6 / 30 };
+      const listing = { startPrice: 99999.6 };
       expect(formatListingMonthlyPrice(listing)).toBe('₹1L');
     });
 
     it('formats Lakhs and strips trailing .0', () => {
       // 5,96,000 /month -> 5.96L -> rounds to 6.0L -> strips to ₹6L
-      const listing1 = { startPrice: 596000 / 30 };
+      const listing1 = { startPrice: 596000 };
       expect(formatListingMonthlyPrice(listing1)).toBe('₹6L');
 
       // 5,80,000 /month -> 5.8L
-      const listing2 = { startPrice: 580000 / 30 };
+      const listing2 = { startPrice: 580000 };
       expect(formatListingMonthlyPrice(listing2)).toBe('₹5.8L');
     });
 
     it('promotes 99,96,000 to 1Cr (since 99.96L rounds to 100L = 1Cr)', () => {
-      const listing = { startPrice: 9996000 / 30 };
+      const listing = { startPrice: 9996000 };
       expect(formatListingMonthlyPrice(listing)).toBe('₹1Cr');
     });
 
     it('keeps 99,94,000 as 99.9L', () => {
-      const listing = { startPrice: 9994000 / 30 };
+      const listing = { startPrice: 9994000 };
       expect(formatListingMonthlyPrice(listing)).toBe('₹99.9L');
     });
 
     it('formats exactly 10Cr without trimming 10 into 1', () => {
       // 10,00,00,000 / month = 10 Crore -> ₹10Cr
-      const listing = { startPrice: 100000000 / 30 };
+      const listing = { startPrice: 100000000 };
       expect(formatListingMonthlyPrice(listing)).toBe('₹10Cr');
     });
 
     it('formats 1.05Cr with two decimals', () => {
       // 1,05,00,000 / month = 1.05 Crore -> ₹1.05Cr
-      const listing = { startPrice: 10500000 / 30 };
+      const listing = { startPrice: 10500000 };
       expect(formatListingMonthlyPrice(listing)).toBe('₹1.05Cr');
+    });
+  });
+
+  describe('getListingCardColor', () => {
+    it('returns custom color when listing has explicit color property', () => {
+      expect(getListingCardColor({ color: '#ff0000' })).toBe('#ff0000');
+    });
+
+    it('returns LED/digital gradient for LED or digital types', () => {
+      expect(getListingCardColor({ type: 'LED_DIGITAL' })).toBe(
+        'linear-gradient(135deg,#1e3a5f,#1d6fa4)',
+      );
+      expect(getListingCardColor({ type: 'Digital Screen' })).toBe(
+        'linear-gradient(135deg,#1e3a5f,#1d6fa4)',
+      );
+    });
+
+    it('returns static gradient for static types', () => {
+      expect(getListingCardColor({ type: 'STATIC_HOARDING' })).toBe(
+        'linear-gradient(135deg,#1a3320,#2e5e32)',
+      );
+    });
+
+    it('returns default blue gradient for other or missing types', () => {
+      expect(getListingCardColor({ type: 'BUS_SHELTER' })).toBe(
+        'linear-gradient(135deg,#0c2340,#0a70c0)',
+      );
+      expect(getListingCardColor(null)).toBe('linear-gradient(135deg,#0c2340,#0a70c0)');
+      expect(getListingCardColor({})).toBe('linear-gradient(135deg,#0c2340,#0a70c0)');
     });
   });
 
   describe('getListingStatusBadge', () => {
     it('returns Available for ACTIVE and AVAILABLE', () => {
-      expect(getListingStatusBadge('ACTIVE')).toEqual({
+      expect(getListingStatusBadge('ACTIVE')).toMatchObject({
         label: 'Available',
+        text: 'Active',
         className: 'chip-available',
       });
-      expect(getListingStatusBadge('available')).toEqual({
+      expect(getListingStatusBadge('available')).toMatchObject({
         label: 'Available',
+        text: 'Active',
         className: 'chip-available',
       });
     });
 
     it('returns Booked for BOOKED', () => {
-      expect(getListingStatusBadge('BOOKED')).toEqual({
+      expect(getListingStatusBadge('BOOKED')).toMatchObject({
         label: 'Booked',
+        text: 'Booked',
         className: 'chip-booked',
       });
     });
 
     it('returns Under Review for PENDING_APPROVAL and PENDING_VERIFICATION', () => {
-      expect(getListingStatusBadge('PENDING_APPROVAL')).toEqual({
+      expect(getListingStatusBadge('PENDING_APPROVAL')).toMatchObject({
         label: 'Under Review',
+        text: 'Pending Review',
         className: 'chip-pending',
       });
-      expect(getListingStatusBadge('UNDER_REVIEW')).toEqual({
+      expect(getListingStatusBadge('UNDER_REVIEW')).toMatchObject({
         label: 'Under Review',
+        text: 'Pending Review',
         className: 'chip-pending',
       });
     });
 
     it('returns Draft with neutral chip-draft class', () => {
-      expect(getListingStatusBadge('DRAFT')).toEqual({
+      expect(getListingStatusBadge('DRAFT')).toMatchObject({
         label: 'Draft',
+        text: 'Draft',
         className: 'chip-draft',
       });
     });
 
     it('returns Unavailable for SUSPENDED and REJECTED', () => {
-      expect(getListingStatusBadge('SUSPENDED')).toEqual({
+      expect(getListingStatusBadge('SUSPENDED')).toMatchObject({
         label: 'Unavailable',
+        text: 'Suspended',
         className: 'chip-declined',
       });
-      expect(getListingStatusBadge('REJECTED')).toEqual({
+      expect(getListingStatusBadge('REJECTED')).toMatchObject({
         label: 'Unavailable',
+        text: 'Rejected',
         className: 'chip-declined',
       });
     });
 
     it('replaces underscores and title-cases unknown statuses', () => {
-      expect(getListingStatusBadge('ON_HOLD')).toEqual({
+      expect(getListingStatusBadge('ON_HOLD')).toMatchObject({
         label: 'On Hold',
+        text: 'On Hold',
         className: 'chip-neutral',
       });
-      expect(getListingStatusBadge('ARCHIVED_TEMP')).toEqual({
+      expect(getListingStatusBadge('ARCHIVED_TEMP')).toMatchObject({
         label: 'Archived Temp',
+        text: 'Archived Temp',
         className: 'chip-neutral',
       });
     });
 
     it('returns Unknown for null or undefined', () => {
-      expect(getListingStatusBadge(null)).toEqual({
+      expect(getListingStatusBadge(null)).toMatchObject({
         label: 'Unknown',
+        text: 'Unknown',
         className: 'chip-neutral',
       });
-      expect(getListingStatusBadge(undefined)).toEqual({
+      expect(getListingStatusBadge(undefined)).toMatchObject({
         label: 'Unknown',
+        text: 'Unknown',
         className: 'chip-neutral',
       });
     });

@@ -14,6 +14,7 @@ import {
   formatListingMeta,
   formatListingMonthlyPrice,
   getListingStatusBadge,
+  getListingCardColor,
 } from './ownerDashboardUtils';
 import {
   NAV,
@@ -872,14 +873,7 @@ function ListingThumb({ coverPhotoUrl, name, type, meta }) {
     );
   }
 
-  const isLed =
-    (type || '').toLowerCase().includes('led') || (type || '').toLowerCase().includes('digital');
-  const isStatic = (type || '').toLowerCase().includes('static');
-  const bg = isLed
-    ? 'linear-gradient(135deg,#1e3a5f,#1d6fa4)'
-    : isStatic
-      ? 'linear-gradient(135deg,#1a3320,#2e5e32)'
-      : 'linear-gradient(135deg,#0c2340,#0a70c0)';
+  const bg = getListingCardColor({ type });
 
   return (
     <span className="lr-icon" style={{ background: bg }} aria-hidden="true">
@@ -1288,52 +1282,11 @@ function Listings({
           </div>
         ) : (
           filtered.map((l) => {
-            const isLed = (l.type || '').toLowerCase().includes('led');
-            const isStatic = (l.type || '').toLowerCase().includes('static');
-            const cardColor =
-              l.color ||
-              (isLed
-                ? 'linear-gradient(135deg,#1e3a5f,#1d6fa4)'
-                : isStatic
-                  ? 'linear-gradient(135deg,#1a3320,#2e5e32)'
-                  : 'linear-gradient(135deg,#0c2340,#0a70c0)');
-
-            const meta =
-              l.meta ||
-              [
-                l.addressLine1,
-                l.city,
-                l.widthFt && l.heightFt ? `${l.widthFt}×${l.heightFt} ft` : null,
-                formatBillboardType(l.type, l.typeOther),
-              ]
-                .filter(Boolean)
-                .join(' · ');
-
-            const priceText =
-              l.price ||
-              (l.startPrice != null
-                ? l.startPrice >= 100000
-                  ? `₹${(l.startPrice / 100000).toFixed(1)}L`
-                  : `₹${Number(l.startPrice).toLocaleString('en-IN')}`
-                : '₹0');
-
+            const cardColor = getListingCardColor(l);
+            const meta = l.meta || formatListingMeta(l);
+            const priceText = l.price || formatListingMonthlyPrice(l);
             const statusUpper = (l.status || '').toUpperCase();
-            let statusBadge = {
-              text: l.status || 'Active',
-              bg: '#ccfbf1',
-              color: '#0f766e',
-            };
-            if (statusUpper === 'DRAFT') {
-              statusBadge = { text: 'Draft', bg: '#f1f5f9', color: '#475569' };
-            } else if (statusUpper === 'PENDING_APPROVAL') {
-              statusBadge = { text: 'Pending Review', bg: '#fef3c7', color: '#b45309' };
-            } else if (statusUpper === 'REJECTED') {
-              statusBadge = { text: 'Rejected', bg: '#fee2e2', color: '#b91c1c' };
-            } else if (statusUpper === 'SUSPENDED') {
-              statusBadge = { text: 'Suspended', bg: '#ffe4e6', color: '#be123c' };
-            } else if (statusUpper === 'ACTIVE') {
-              statusBadge = { text: 'Active', bg: '#ccfbf1', color: '#0f766e' };
-            }
+            const statusBadge = getListingStatusBadge(l.status);
 
             return (
               <div className="listing-card-full" key={l.id || l.name}>
