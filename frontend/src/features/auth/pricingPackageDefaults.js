@@ -93,13 +93,26 @@ export function buildDefaultPackages(startPrice, minVal = 1, minUnit = 'months')
     isCustomRate: false,
   };
 
+  const promoCandidates = CANDIDATE_TIERS.filter((c) => c.durationDays > baseDays);
+  const fallbackYearsBase = Math.max(1, Math.floor(baseDays / 365)) + 1;
+  const tier1Spec = promoCandidates[0] || {
+    durationValue: fallbackYearsBase,
+    durationUnit: 'years',
+    durationDays: fallbackYearsBase * 365,
+  };
+  const tier2Spec = promoCandidates[1] || {
+    durationValue: tier1Spec.durationValue + 1,
+    durationUnit: 'years',
+    durationDays: (tier1Spec.durationValue + 1) * 365,
+  };
+
   const promoTier1 = {
     id: 2,
-    num: '3',
-    unit: 'months',
-    durationValue: 3,
-    durationUnit: 'months',
-    durationDays: 90,
+    num: String(tier1Spec.durationValue),
+    unit: tier1Spec.durationUnit,
+    durationValue: tier1Spec.durationValue,
+    durationUnit: tier1Spec.durationUnit,
+    durationDays: tier1Spec.durationDays,
     rate: '',
     note: '',
     notePlaceholder: '30% off',
@@ -109,11 +122,11 @@ export function buildDefaultPackages(startPrice, minVal = 1, minUnit = 'months')
 
   const promoTier2 = {
     id: 3,
-    num: '6',
-    unit: 'months',
-    durationValue: 6,
-    durationUnit: 'months',
-    durationDays: 180,
+    num: String(tier2Spec.durationValue),
+    unit: tier2Spec.durationUnit,
+    durationValue: tier2Spec.durationValue,
+    durationUnit: tier2Spec.durationUnit,
+    durationDays: tier2Spec.durationDays,
     rate: '',
     note: '',
     notePlaceholder: 'Best value',
