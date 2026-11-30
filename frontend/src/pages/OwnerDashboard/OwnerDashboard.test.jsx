@@ -725,10 +725,61 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
       // Trigger image error
       fireEvent.error(img);
 
-      // Image should be replaced by fallback BillboardIcon container
+      // Image should be replaced by fallback BillboardIcon container using valid phrasing <span>
       await waitFor(() => {
         expect(container.querySelector('img.lr-icon-img')).toBeNull();
-        expect(container.querySelector('.lr-icon')).not.toBeNull();
+        expect(container.querySelector('span.lr-icon')).not.toBeNull();
+        expect(container.querySelector('div.lr-icon')).toBeNull();
+      });
+
+      cleanup();
+      vi.restoreAllMocks();
+    });
+
+    it('clears listingsError when getListings() succeeds in useEffect following a previous failure', async () => {
+      vi.spyOn(ownerListingApi, 'getListings')
+        .mockRejectedValueOnce(new Error('Network error on initial fetch'))
+        .mockResolvedValueOnce([]);
+      vi.spyOn(notificationApi, 'getNotifications').mockResolvedValue({
+        notifications: [],
+        unreadCount: 0,
+      });
+
+      const { rerender, queryByRole, getByRole, getByText } = render(
+        <AuthContext.Provider value={{ user: mockUser }}>
+          <ToastProvider>
+            <MemoryRouter initialEntries={['/owners/dashboard']}>
+              <Routes>
+                <Route path="/owners/dashboard" element={<OwnerDashboard />} />
+              </Routes>
+            </MemoryRouter>
+          </ToastProvider>
+        </AuthContext.Provider>,
+      );
+
+      // Initial failure displays error alert banner
+      await waitFor(() => {
+        expect(getByRole('alert')).toBeDefined();
+        expect(getByText(/unable to load billboard listings right now/i)).toBeDefined();
+      });
+
+      // User object reference changes (e.g. auth refresh or profile update), re-triggering useEffect
+      rerender(
+        <AuthContext.Provider value={{ user: { ...mockUser } }}>
+          <ToastProvider>
+            <MemoryRouter initialEntries={['/owners/dashboard']}>
+              <Routes>
+                <Route path="/owners/dashboard" element={<OwnerDashboard />} />
+              </Routes>
+            </MemoryRouter>
+          </ToastProvider>
+        </AuthContext.Provider>,
+      );
+
+      // Subsequent successful response clears listingsError and replaces alert with empty state
+      await waitFor(() => {
+        expect(queryByRole('alert')).toBeNull();
+        expect(getByText(/no billboard listings yet/i)).toBeDefined();
       });
 
       cleanup();

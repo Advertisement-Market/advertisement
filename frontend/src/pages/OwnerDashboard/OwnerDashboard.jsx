@@ -882,9 +882,9 @@ function ListingThumb({ coverPhotoUrl, name, type, meta }) {
       : 'linear-gradient(135deg,#0c2340,#0a70c0)';
 
   return (
-    <div className="lr-icon" style={{ background: bg }} aria-hidden="true">
+    <span className="lr-icon" style={{ background: bg }} aria-hidden="true">
       <BillboardIcon type={type} name={name} meta={meta} size={22} />
-    </div>
+    </span>
   );
 }
 
@@ -3463,6 +3463,7 @@ export function OwnerDashboard() {
       .getListings()
       .then((data) => {
         if (isMounted && seq === fetchSeqRef.current) {
+          setListingsError(null);
           setListings(Array.isArray(data) ? data : []);
         }
       })
