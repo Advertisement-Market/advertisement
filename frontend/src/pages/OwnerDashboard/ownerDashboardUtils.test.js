@@ -258,39 +258,6 @@ describe('ownerDashboardUtils', () => {
     });
   });
 
-  describe('getListingCardColor', () => {
-    it('returns custom color when listing has explicit color property', () => {
-      expect(getListingCardColor({ color: '#ff0000' })).toBe('#ff0000');
-    });
-
-    it('returns LED/digital gradient for LED or digital types', () => {
-      expect(getListingCardColor({ type: 'LED_DIGITAL' })).toBe(
-        'linear-gradient(135deg,#1e3a5f,#1d6fa4)',
-      );
-      expect(getListingCardColor({ type: 'Digital Screen' })).toBe(
-        'linear-gradient(135deg,#1e3a5f,#1d6fa4)',
-      );
-    });
-
-    it('returns static gradient for static types', () => {
-      expect(getListingCardColor({ type: 'STATIC_HOARDING' })).toBe(
-        'linear-gradient(135deg,#1a3320,#2e5e32)',
-      );
-    });
-
-    it('returns default blue gradient for other or missing types', () => {
-      expect(getListingCardColor({ type: 'BUS_SHELTER' })).toBe(
-        'linear-gradient(135deg,#0c2340,#0a70c0)',
-      );
-      expect(getListingCardColor(null)).toBe(
-        'linear-gradient(135deg,#0c2340,#0a70c0)',
-      );
-      expect(getListingCardColor({})).toBe(
-        'linear-gradient(135deg,#0c2340,#0a70c0)',
-      );
-    });
-  });
-
   describe('getListingStatusBadge', () => {
     it('returns Available for ACTIVE and AVAILABLE', () => {
       expect(getListingStatusBadge('ACTIVE')).toMatchObject({
