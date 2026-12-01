@@ -26,6 +26,20 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  /**
+   * Merge updated identity fields (e.g. after a profile edit) into the cached user and persist
+   * them, so the avatar/name and any `useAuth().user` consumers reflect the change without a
+   * re-login. No-op when signed out.
+   */
+  const updateUser = useCallback((partial) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...partial };
+      authStorage.setUser(next);
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     const unregisterRefresh = registerSessionRefreshedHandler((data) => {
       if (data?.user) {
@@ -93,6 +107,7 @@ export function AuthProvider({ children }) {
       registerOwner,
       onboardOwner,
       registerAgency,
+      updateUser,
       clearSessionLocal,
       logout,
     }),
@@ -105,6 +120,7 @@ export function AuthProvider({ children }) {
       registerOwner,
       onboardOwner,
       registerAgency,
+      updateUser,
       clearSessionLocal,
       logout,
     ],

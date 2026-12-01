@@ -12,6 +12,7 @@ import { createContext, useContext } from 'react';
  *   registerOwner: (dto: object) => Promise<object>,
  *   onboardOwner: (dto: object) => Promise<object>,
  *   registerAgency: (dto: object) => Promise<object>,
+ *   updateUser: (partial: Partial<AuthUser>) => void,
  *   clearSessionLocal: () => void,
  *   logout: () => void,
  * }} AuthValue
