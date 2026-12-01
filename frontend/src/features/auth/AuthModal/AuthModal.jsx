@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { ROUTES } from '@/lib/routes';
 import { useAuthModal } from '@/context/AuthModalContext';
@@ -130,10 +130,10 @@ function TabBar({ active, onSwitch }) {
   );
 }
 
-function LoginView({ onSwitch, onSubmit, onGoogle, submitClass, submitting, error }) {
+function LoginView({ headingId, onSwitch, onSubmit, onGoogle, submitClass, submitting, error }) {
   return (
     <>
-      <h3>Welcome back</h3>
+      <h3 id={headingId}>Welcome back</h3>
       <p className="sub">Sign in to your AdBasket account.</p>
       <TabBar active="login" onSwitch={onSwitch} />
       <GoogleButton onCredential={onGoogle} text="signin_with" />
@@ -246,10 +246,10 @@ function LoginView({ onSwitch, onSubmit, onGoogle, submitClass, submitting, erro
   );
 }
 
-function RegisterView({ onSwitch, onSubmit, onGoogle, submitClass, submitting, error }) {
+function RegisterView({ headingId, onSwitch, onSubmit, onGoogle, submitClass, submitting, error }) {
   return (
     <>
-      <h3>Create your account</h3>
+      <h3 id={headingId}>Create your account</h3>
       <p className="sub">Free to join. Browse 12,000+ billboard spaces.</p>
       <TabBar active="register" onSwitch={onSwitch} />
       <GoogleButton onCredential={onGoogle} text="signup_with" />
@@ -412,7 +412,7 @@ function RegisterView({ onSwitch, onSubmit, onGoogle, submitClass, submitting, e
   );
 }
 
-function SuccessView({ onBrowse, submitVariant }) {
+function SuccessView({ headingId, onBrowse, submitVariant }) {
   return (
     <div style={{ textAlign: 'center', padding: '28px 0' }}>
       <div
@@ -441,7 +441,9 @@ function SuccessView({ onBrowse, submitVariant }) {
           <polyline points="22 4 12 14.01 9 11.01" />
         </svg>
       </div>
-      <h3 style={{ marginBottom: 8 }}>You&apos;re in!</h3>
+      <h3 id={headingId} style={{ marginBottom: 8 }}>
+        You&apos;re in!
+      </h3>
       <p className="sub" style={{ marginBottom: 28 }}>
         Your account is created — you&apos;re signed in. Browse now, or register as an advertiser,
         billboard owner, or agency whenever you&apos;re ready.
@@ -458,7 +460,7 @@ function SuccessView({ onBrowse, submitVariant }) {
   );
 }
 
-function GateView({ onSignIn, onRegister }) {
+function GateView({ headingId, onSignIn, onRegister }) {
   return (
     <div style={{ textAlign: 'center', padding: '8px 0' }}>
       <div
@@ -487,7 +489,10 @@ function GateView({ onSignIn, onRegister }) {
           <path d="M7 11V7a5 5 0 0 1 10 0v4" />
         </svg>
       </div>
-      <h3 style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.5px', marginBottom: 8 }}>
+      <h3
+        id={headingId}
+        style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.5px', marginBottom: 8 }}
+      >
         Registration required
       </h3>
       <p
@@ -554,17 +559,16 @@ export function AuthModal({ submitVariant = 'amber' }) {
   const [submitting, setSubmitting] = useState(false);
   const [loginError, setLoginError] = useState(null);
   const [registerError, setRegisterError] = useState(null);
+  const headingId = useId();
+  const modalRef = useRef(null);
   const open = view !== null;
   const submitClass = submitVariant === 'primary' ? 'btn-primary' : 'btn-amber';
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') close();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, close]);
+  const handleClose = useCallback(() => {
+    setLoginError(null);
+    setRegisterError(null);
+    close();
+  }, [close]);
 
   const handleSwitch = (newView) => {
     setLoginError(null);
@@ -572,11 +576,67 @@ export function AuthModal({ submitVariant = 'amber' }) {
     setView(newView);
   };
 
-  const handleClose = () => {
-    setLoginError(null);
-    setRegisterError(null);
-    close();
-  };
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        handleClose();
+        return;
+      }
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusable = Array.from(
+          modalRef.current.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (focusable.length === 0) {
+          e.preventDefault();
+          modalRef.current.focus();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !modalRef.current.contains(document.activeElement)
+          ) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !modalRef.current.contains(document.activeElement)
+        ) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, handleClose]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previousActiveElement = document.activeElement;
+    const initialTarget =
+      modalRef.current?.querySelector(
+        'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
+      ) ||
+      modalRef.current?.querySelector('button:not(.modal-close):not([disabled]), a[href]') ||
+      modalRef.current;
+    initialTarget?.focus?.();
+    return () => {
+      if (
+        previousActiveElement &&
+        typeof previousActiveElement.focus === 'function' &&
+        document.contains(previousActiveElement)
+      ) {
+        previousActiveElement.focus();
+      }
+    };
+  }, [open]);
 
   const handleLogin = async (formData) => {
     setSubmitting(true);
@@ -646,15 +706,25 @@ export function AuthModal({ submitVariant = 'amber' }) {
     }
   };
 
+  if (!open) return null;
+
   return (
-    <div className={cn('modal-overlay auth-modal', open && 'open')} aria-hidden={!open}>
-      <div className="modal" role="dialog" aria-modal="true">
-        <button className="modal-close" onClick={handleClose} aria-label="Close">
+    <div className="modal-overlay auth-modal open">
+      <div
+        ref={modalRef}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={headingId}
+        tabIndex={-1}
+      >
+        <button type="button" className="modal-close" onClick={handleClose} aria-label="Close">
           &times;
         </button>
         <div>
           {view === 'login' && (
             <LoginView
+              headingId={headingId}
               onSwitch={handleSwitch}
               onSubmit={handleLogin}
               onGoogle={handleGoogle}
@@ -665,6 +735,7 @@ export function AuthModal({ submitVariant = 'amber' }) {
           )}
           {view === 'register' && (
             <RegisterView
+              headingId={headingId}
               onSwitch={handleSwitch}
               onSubmit={handleRegister}
               onGoogle={handleGoogle}
@@ -674,10 +745,18 @@ export function AuthModal({ submitVariant = 'amber' }) {
             />
           )}
           {view === 'success' && (
-            <SuccessView onBrowse={handleClose} submitVariant={submitVariant} />
+            <SuccessView
+              headingId={headingId}
+              onBrowse={handleClose}
+              submitVariant={submitVariant}
+            />
           )}
           {view === 'gate' && (
-            <GateView onSignIn={() => handleSwitch('login')} onRegister={handleClose} />
+            <GateView
+              headingId={headingId}
+              onSignIn={() => handleSwitch('login')}
+              onRegister={handleClose}
+            />
           )}
         </div>
       </div>
