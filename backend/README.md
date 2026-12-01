@@ -114,6 +114,10 @@ java -jar target/backend-0.0.1-SNAPSHOT.jar
 | POST   | `/api/auth/refresh`    | —    | Exchange refresh token for a new pair (rotates)    |
 | POST   | `/api/auth/logout`     | —    | Revoke a refresh token → `204`                     |
 | GET    | `/api/auth/me`         | ✅   | Current user (Bearer access token)                 |
+| GET    | `/api/owner/profile`   | OWNER | Owner profile (user + company + address)          |
+| PATCH  | `/api/owner/profile`   | OWNER | Partial profile update (email & GST are read-only) |
+| GET    | `/api/owner/notification-preferences` | OWNER | Notification channel preferences (defaults when unset) |
+| PUT    | `/api/owner/notification-preferences` | OWNER | Replace all four notification flags           |
 | GET    | `/api/ping`            | —    | Liveness JSON                                      |
 | GET    | `/actuator/health`     | —    | Health check                                       |
 | GET    | `/actuator/prometheus` | —    | Prometheus metrics                                 |
@@ -268,6 +272,23 @@ Gallery media live under `uploads/billboards/{listingId}/` and are served public
 the public media path **denies** `/api/media/documents/**`, and they are served only through the
 authenticated, ownership-checked endpoint `GET /api/owner/listings/{id}/media/{mediaId}/raw`.
 Content types are sniffed from the file bytes with Apache Tika, so a spoofed extension is rejected.
+
+## Owner profile & notification preferences
+
+The Owner Portal Profile page is backed by `OwnerProfileController` under `/api/owner/**`
+(`ROLE_OWNER`):
+
+- `GET /api/owner/profile` returns the owner's identity (`User`), company data (`OwnerProfile`)
+  and linked `Address` in one object. `PATCH /api/owner/profile` is a partial update: a `null`
+  field keeps the stored value, a blank value for a NOT NULL-backed field (`firstName`,
+  `companyName`, `addressLine1`, `city`, `state`, `pincode`) is rejected with `400`, and `email`
+  and `gstNumber` are not accepted here (guarded / read-only).
+- `GET /api/owner/notification-preferences` returns the four flags
+  (`newQuoteRequests`, `tenderBoardMatches`, `paymentConfirmations`, `weeklyDigest`); when an owner
+  has no row yet it returns the defaults (first three `true`, `weeklyDigest` `false`) **without
+  writing**, so concurrent reads never race on the `uq_owner_notif_prefs` constraint.
+  `PUT /api/owner/notification-preferences` is a full replacement (all four flags `@NotNull`) and
+  upserts the row.
 
 ## Maven wrapper (optional)
 
