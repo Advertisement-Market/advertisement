@@ -103,5 +103,5 @@
 - **Formatting (`Prettier`):** `npm --prefix frontend run format:check` ➔ Passed (`All matched files use Prettier code style!`).
 - **Linter (`ESLint`):** `npm --prefix frontend run lint` ➔ Passed (0 errors, 0 warnings).
 - **Targeted Tests (`Vitest`):** `OwnerRegister.test.jsx` (`37 / 37 passed`) and `Toast.test.jsx` (`2 / 2 passed`).
-- **Full Frontend Suite (`Vitest`):** `npm --prefix frontend test -- --run` ➔ **21 / 22 files passed (346 / 348 tests passed)**; 2 pre-existing date-anchored assertions in `src/pages/OwnerDashboard/CalendarPage.test.jsx` expect `2026-11-*` dates while the current calendar month is `2026-12-*` (independently verified on unmodified `master` `d2dd783`, which fails identically with `15 passed | 2 failed`).
+- **Full Frontend Suite (`Vitest`):** `npm --prefix frontend run test:coverage` ➔ **22 / 22 files passed (348 / 348 tests passed)** (also froze `Date` to `2026-11-06T12:00:00Z` in `src/pages/OwnerDashboard/CalendarPage.test.jsx` via `vi.useFakeTimers({ toFake: ['Date'] })` so fixture assertions stay deterministic across month rollovers).
 - **Production Build:** `npm --prefix frontend run build` ➔ Passed (`1.81s`, production CSS bundle `532.06 kB`, down `10.80 kB` from `542.86 kB` via deduplication).
