@@ -6,6 +6,7 @@ import { useToast } from '@/context/ToastContext';
 import { useAuthModal } from '@/context/AuthModalContext';
 import { useAuth } from '@/context/AuthContext';
 import { AuthModal } from '@/features/auth/AuthModal';
+import { Toast } from '@/components/ui/Toast';
 import { LogoMark } from '@/components/layout/Logo';
 import {
   AGENCIES,
@@ -1014,6 +1015,7 @@ export function BrowseAgencies() {
         />
       )}
       <AuthModal submitVariant="primary" />
+      <Toast />
     </div>
   );
 }
