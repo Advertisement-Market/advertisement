@@ -1695,6 +1695,15 @@ function CalendarPage({
         setHoldDates(hDates);
         setEtag(data.etag);
         setServerToday(data.today);
+        // Anchor the visible month to the server's "today" (Asia/Kolkata) rather than the browser
+        // clock, so the grid opens on the correct month regardless of the client's timezone/date.
+        if (data.today) {
+          const [ty, tm] = data.today.split('-').map(Number);
+          if (Number.isFinite(ty) && Number.isFinite(tm)) {
+            setYear(ty);
+            setMonth(tm - 1);
+          }
+        }
         setDirty(false);
         setConflictHoldRanges([]);
         if (retryTimerRef.current) {
