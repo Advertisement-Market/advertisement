@@ -5,7 +5,9 @@ import { RegisterProvider, RegisterShell, useRegister, SuccessScreen } from '@/f
 import { Step1, Step2, Step3, Step4, Step5, Step6, Step7 } from './steps';
 import { useAuth } from '@/context/AuthContext';
 import { AuthModalContext } from '@/context/AuthModalContext';
+import { ToastContext } from '@/context/ToastContext';
 import { AuthModal } from '@/features/auth/AuthModal';
+import { Toast } from '@/components/ui/Toast';
 import { mapOwner, mapOwnerOnboarding } from '@/features/auth/registrationMappers';
 import { apiErrorMessage } from '@/lib/apiClient';
 import {
@@ -327,6 +329,7 @@ function WizardBody({ partialFailure }) {
 export function OwnerRegister({ initialData: customInitialData, initialStep = 1 } = {}) {
   const { registerOwner, onboardOwner, clearSessionLocal, user } = useAuth();
   const authModal = useContext(AuthModalContext);
+  const toastCtx = useContext(ToastContext);
   const navigate = useNavigate();
 
   const [partialFailure, setPartialFailure] = useState(null);
@@ -536,6 +539,13 @@ export function OwnerRegister({ initialData: customInitialData, initialStep = 1 
         </RegisterShell>
       </RegisterProvider>
       {authModal && <AuthModal submitVariant="primary" />}
+      {/* App.jsx always mounts ToastProvider above AppRoutes; the toastCtx guard mirrors
+          authModal so standalone unit tests without ToastProvider still mount OwnerRegister. */}
+      {toastCtx && (
+        <div className="auth-toast-slot">
+          <Toast />
+        </div>
+      )}
     </div>
   );
 }
