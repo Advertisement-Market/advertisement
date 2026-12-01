@@ -61,6 +61,9 @@ The frontend talks to the backend through a single Axios instance:
   `localStorage`; the session is rehydrated on load by `AuthProvider`.
 - **`src/features/auth/authApi.js`** — thin wrappers over the auth/registration endpoints
   (`login`, `google`, `register`, per-role `register/*`, `me`, `logout`).
+- **`src/features/owner/ownerProfileApi.js`** — owner Profile tab: `GET`/`PATCH /api/owner/profile`
+  and `GET`/`PUT /api/owner/notification-preferences`. A profile save calls `useAuth().updateUser`
+  so the cached identity (avatar/name) stays in sync.
 - **Dev proxy** — `vite.config.js` forwards `/api/*` to the backend so calls can be same-origin in
   development (target overridable via `VITE_API_PROXY_TARGET`).
 
@@ -74,6 +77,7 @@ sign-in/registration UI is driven by `useAuthModal()` plus the Google button / O
 - ✅ Email/password login + registration, and **Google Sign-In + One Tap**
 - ✅ Two-tier accounts — a basic `MEMBER` account, upgraded via the role onboarding wizards
 - ✅ Session-aware navbars and dashboards that read the authenticated user
+- ✅ Owner Profile tab — persisted profile read/update and notification preferences
 
 Marketing content and dashboard analytics still render sample data from `src/data`; serving those
 from the API is the next step.
