@@ -217,11 +217,11 @@ function LoginView({ headingId, onSwitch, onSubmit, onGoogle, submitClass, submi
               cursor: 'pointer',
             }}
           >
-            <input type="checkbox" style={{ accentColor: 'var(--gold)' }} /> Remember me
+            <input type="checkbox" style={{ accentColor: 'var(--auth-checkbox)' }} /> Remember me
           </label>
           <a
             href="#"
-            style={{ fontSize: 13, color: 'var(--gold-dim)' }}
+            style={{ fontSize: 13, color: 'var(--auth-link)' }}
             onClick={(e) => e.preventDefault()}
           >
             Forgot password?
@@ -385,10 +385,10 @@ function RegisterView({ headingId, onSwitch, onSubmit, onGoogle, submitClass, su
             <input
               type="checkbox"
               required
-              style={{ accentColor: 'var(--gold)', marginTop: 2, flexShrink: 0 }}
+              style={{ accentColor: 'var(--auth-checkbox)', marginTop: 2, flexShrink: 0 }}
             />{' '}
             I agree to the{' '}
-            <a href="#" style={{ color: 'var(--gold-dim)' }} onClick={(e) => e.preventDefault()}>
+            <a href="#" style={{ color: 'var(--auth-link)' }} onClick={(e) => e.preventDefault()}>
               Terms &amp; Privacy Policy
             </a>
           </label>
@@ -421,7 +421,7 @@ function SuccessView({ headingId, onBrowse, submitVariant }) {
           width: 64,
           height: 64,
           borderRadius: 20,
-          background: 'rgba(201,148,58,0.1)',
+          background: 'var(--auth-success-bg)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -433,7 +433,7 @@ function SuccessView({ headingId, onBrowse, submitVariant }) {
           height="28"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="var(--gold)"
+          stroke="var(--auth-success-fg)"
           strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -469,7 +469,7 @@ function GateView({ headingId, onSignIn, onRegister }) {
           width: 64,
           height: 64,
           borderRadius: 20,
-          background: 'var(--indigo-light, #EEF2FF)',
+          background: 'var(--auth-accent-light)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -481,7 +481,7 @@ function GateView({ headingId, onSignIn, onRegister }) {
           height="28"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#4F46E5"
+          stroke="var(--auth-accent)"
           strokeWidth="1.7"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -539,7 +539,7 @@ function GateView({ headingId, onSignIn, onRegister }) {
             e.preventDefault();
             onSignIn();
           }}
-          style={{ color: '#3730A3' }}
+          style={{ color: 'var(--auth-accent-dark)' }}
         >
           Sign in →
         </a>

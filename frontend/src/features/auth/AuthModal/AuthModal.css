@@ -25,15 +25,19 @@
 }
 
 .modal-overlay.auth-modal {
-  /* Default indigo/gold tokens with explicit WCAG AA fallbacks */
+  /* Single source of truth for AuthModal & child inline-style tokens */
   --auth-accent: var(--indigo, #4f46e5);
   --auth-accent-dark: var(--indigo-dark, #3730a3);
   --auth-accent-light: var(--indigo-light, #eef2ff);
   --auth-accent-shadow: rgba(79, 70, 229, 0.28);
   --auth-accent-focus: rgba(79, 70, 229, 0.12);
   --auth-link: var(--gold-dark, #b45309);
+  --auth-close-hover-bg: var(--auth-accent-light);
+  --auth-close-hover-color: var(--auth-accent-dark);
+  --auth-checkbox: var(--auth-accent);
+  --auth-success-bg: var(--auth-accent-light);
+  --auth-success-fg: var(--auth-accent);
 
-  /* Expose token defaults for AuthModal inline styles */
   --ink-soft: #646d7a;
   --ink-mid: var(--ink-muted, #4b5563);
   --gold-dim: var(--auth-link);
@@ -42,19 +46,35 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   z-index: 500;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
   animation: abAuthModalFadeIn 0.28s ease;
 }
 
-/* Portal-themed teal overrides for owner / agency routes */
+/* Landing uses warm gold close-button hover, checkboxes, and success accent */
+.landing-page .modal-overlay.auth-modal {
+  --auth-close-hover-bg: var(--gold-light, #fffbeb);
+  --auth-close-hover-color: var(--gold-dark, #b45309);
+  --auth-checkbox: var(--gold, #c9943a);
+  --auth-success-bg: rgba(201, 148, 58, 0.1);
+  --auth-success-fg: var(--gold, #c9943a);
+}
+
+/* Browse & AdvertiserHome keep indigo links matching their primary CTA */
+.browse-page .modal-overlay.auth-modal,
+.advertiser-home-page .modal-overlay.auth-modal {
+  --auth-link: var(--indigo, #4f46e5);
+}
+
+/* Portal-themed teal overrides for owner / agency-directory routes */
 .owner-register-page .modal-overlay.auth-modal,
 .owner-home-page .modal-overlay.auth-modal,
 .browse-agencies-page .modal-overlay.auth-modal {
@@ -64,6 +84,7 @@
   --auth-accent-shadow: rgba(8, 145, 178, 0.28);
   --auth-accent-focus: rgba(8, 145, 178, 0.12);
   --auth-link: var(--teal-dark, #0e7490);
+  --gold-dim: var(--teal-dark, #0e7490);
 }
 
 .modal-overlay.auth-modal .modal {
@@ -124,8 +145,8 @@
 }
 
 .modal-overlay.auth-modal .modal-close:hover {
-  background: var(--auth-accent-light);
-  color: var(--auth-accent-dark);
+  background: var(--auth-close-hover-bg);
+  color: var(--auth-close-hover-color);
 }
 
 .modal-overlay.auth-modal .tab-bar {
@@ -289,7 +310,7 @@
 }
 
 .modal-overlay.auth-modal .form-footer a {
-  color: var(--gold-dim);
+  color: var(--auth-link);
   text-decoration: none;
 }
 

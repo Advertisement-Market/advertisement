@@ -2087,9 +2087,9 @@
   }
 
   /* ════════════════════════════════
-     COMPARE MODAL
+     COMPARE MODAL (scoped away from .auth-modal)
   ════════════════════════════════ */
-  .modal-overlay {
+  .modal-overlay:not(.auth-modal) {
     position: fixed;
     inset: 0;
     background: rgba(13, 12, 26, 0.55);
@@ -2104,12 +2104,12 @@
     transition: opacity 0.25s;
   }
 
-  .modal-overlay.open {
+  .modal-overlay:not(.auth-modal).open {
     opacity: 1;
     pointer-events: all;
   }
 
-  .modal {
+  .modal-overlay:not(.auth-modal) .modal {
     background: var(--surface);
     border-radius: 22px;
     padding: 36px;
@@ -2123,11 +2123,11 @@
     transition: transform 0.3s var(--ease-out);
   }
 
-  .modal-overlay.open .modal {
+  .modal-overlay:not(.auth-modal).open .modal {
     transform: scale(1) translateY(0);
   }
 
-  .modal h3 {
+  .modal-overlay:not(.auth-modal) .modal h3 {
     font-family: var(--font-display);
     font-size: 26px;
     font-weight: 700;
@@ -2136,14 +2136,14 @@
     margin-bottom: 5px;
   }
 
-  .modal .sub {
+  .modal-overlay:not(.auth-modal) .modal .sub {
     font-size: 13px;
     color: var(--ink-soft);
     font-weight: 300;
     margin-bottom: 20px;
   }
 
-  .modal-close {
+  .modal-overlay:not(.auth-modal) .modal-close {
     position: absolute;
     top: 18px;
     right: 18px;
@@ -2161,7 +2161,7 @@
     transition: all 0.18s;
   }
 
-  .modal-close:hover {
+  .modal-overlay:not(.auth-modal) .modal-close:hover {
     background: var(--indigo-light);
     color: var(--indigo);
   }
@@ -2245,7 +2245,6 @@
     box-shadow: 0 8px 36px rgba(13, 12, 26, 0.3);
     max-width: 90vw;
     text-align: center;
-    white-space: nowrap;
     border: 1px solid var(--forest-border);
   }
 
