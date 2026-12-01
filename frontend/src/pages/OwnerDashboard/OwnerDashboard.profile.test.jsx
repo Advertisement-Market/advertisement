@@ -17,6 +17,43 @@ vi.mock('@/features/notification/notificationApi', () => ({
   },
 }));
 
+// The Profile tab fetches the persisted profile + preferences on mount — keep it offline and
+// consistent with the seeded auth user so the synchronous field assertions below hold.
+vi.mock('@/features/owner/ownerProfileApi', () => ({
+  ownerProfileApi: {
+    getProfile: vi.fn(() =>
+      Promise.resolve({
+        firstName: 'Nisha',
+        lastName: 'Rao',
+        email: 'nisha.rao@example.com',
+        phone: '+91 90000 11111',
+        companyName: '',
+        companyPhone: null,
+        gstNumber: '',
+        companyRegNumber: null,
+        addressLine1: '',
+        addressLine2: null,
+        landmark: null,
+        city: '',
+        state: '',
+        pincode: '',
+      }),
+    ),
+    updateProfile: vi.fn((payload) =>
+      Promise.resolve({ ...payload, email: 'nisha.rao@example.com' }),
+    ),
+    getNotificationPreferences: vi.fn(() =>
+      Promise.resolve({
+        newQuoteRequests: true,
+        tenderBoardMatches: true,
+        paymentConfirmations: true,
+        weeklyDigest: false,
+      }),
+    ),
+    updateNotificationPreferences: vi.fn((payload) => Promise.resolve(payload)),
+  },
+}));
+
 // Spy on navigation while keeping the real Router (Link needs it).
 const navigateSpy = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => {
@@ -35,8 +72,14 @@ const testUser = {
   role: 'OWNER',
   emailVerified: true,
 };
+const updateUserSpy = vi.fn();
 vi.mock('@/context/AuthContext', () => ({
-  useAuth: () => ({ user: testUser, isAuthenticated: true, logout: logoutSpy }),
+  useAuth: () => ({
+    user: testUser,
+    isAuthenticated: true,
+    logout: logoutSpy,
+    updateUser: updateUserSpy,
+  }),
 }));
 
 import { ROUTES } from '@/lib/routes';

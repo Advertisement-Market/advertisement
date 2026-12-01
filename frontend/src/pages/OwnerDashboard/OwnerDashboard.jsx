@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { LogoMark } from '@/components/layout/Logo';
 import { notificationApi } from '@/features/notification/notificationApi';
 import { ownerListingApi } from '@/features/owner/ownerListingApi';
+import { ownerProfileApi } from '@/features/owner/ownerProfileApi';
 import { apiErrorMessage } from '@/lib/apiClient';
 import { Toast } from '@/components/ui/Toast/Toast';
 import {
@@ -3089,15 +3090,101 @@ function AnalyticsPage() {
 
 function SettingsPage({ onSaveName }) {
   const { showToast } = useToast();
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
+  // Seed identity fields from the cached auth user so they render immediately, then overwrite with
+  // the persisted profile once it loads.
   const [first, setFirst] = useState(user?.firstName || '');
   const [last, setLast] = useState(user?.lastName || '');
-  const prefs = [
-    'New quote requests',
-    'Tender board matches',
-    'Payment confirmations',
-    'Weekly digest',
+  const [email, setEmail] = useState(user?.email || '');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [companyName, setCompanyName] = useState('');
+  const [gstNumber, setGstNumber] = useState('');
+  const [city, setCity] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [prefsState, setPrefsState] = useState({
+    newQuoteRequests: true,
+    tenderBoardMatches: true,
+    paymentConfirmations: true,
+    weeklyDigest: false,
+  });
+
+  const notificationPrefs = [
+    { key: 'newQuoteRequests', label: 'New quote requests' },
+    { key: 'tenderBoardMatches', label: 'Tender board matches' },
+    { key: 'paymentConfirmations', label: 'Payment confirmations' },
+    { key: 'weeklyDigest', label: 'Weekly digest' },
   ];
+
+  // Load the persisted profile and notification preferences for the signed-in owner. Guarded so the
+  // DEV/unauthenticated preview doesn't fire owner-only requests.
+  useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
+    ownerProfileApi
+      .getProfile()
+      .then((p) => {
+        if (!active) return;
+        setFirst(p.firstName || '');
+        setLast(p.lastName || '');
+        setEmail(p.email || '');
+        setPhone(p.phone || '');
+        setCompanyName(p.companyName || '');
+        setGstNumber(p.gstNumber || '');
+        setCity(p.city || '');
+      })
+      .catch((err) => {
+        if (active) showToast(apiErrorMessage(err, 'Failed to load your profile.'), 'error');
+      });
+    ownerProfileApi
+      .getNotificationPreferences()
+      .then((prefs) => {
+        if (active) setPrefsState(prefs);
+      })
+      .catch((err) => {
+        if (active) {
+          showToast(apiErrorMessage(err, 'Failed to load notification preferences.'), 'error');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, showToast]);
+
+  const saveProfile = () => {
+    setSaving(true);
+    ownerProfileApi
+      .updateProfile({ firstName: first, lastName: last, phone, companyName, city })
+      .then((p) => {
+        setFirst(p.firstName || '');
+        setLast(p.lastName || '');
+        setPhone(p.phone || '');
+        setCompanyName(p.companyName || '');
+        setCity(p.city || '');
+        // Keep the avatar/name and other useAuth consumers in sync with the saved identity.
+        updateUser?.({ firstName: p.firstName, lastName: p.lastName, phone: p.phone });
+        onSaveName(`${p.firstName || ''} ${p.lastName || ''}`.trim());
+        showToast('Profile saved successfully!', 'success');
+      })
+      .catch((err) => {
+        showToast(apiErrorMessage(err, 'Failed to save your profile.'), 'error');
+      })
+      .finally(() => setSaving(false));
+  };
+
+  // Optimistic toggle: flip locally, persist the full set, and roll back on failure.
+  const togglePref = (key) => {
+    const prev = prefsState;
+    const next = { ...prev, [key]: !prev[key] };
+    setPrefsState(next);
+    ownerProfileApi
+      .updateNotificationPreferences(next)
+      .then((saved) => setPrefsState(saved))
+      .catch((err) => {
+        setPrefsState(prev);
+        showToast(apiErrorMessage(err, 'Failed to save notification preference.'), 'error');
+      });
+  };
+
   return (
     <div className="page active">
       <PageHeader
@@ -3108,7 +3195,7 @@ function SettingsPage({ onSaveName }) {
         style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}
         className="settings-grid"
       >
-        {/* key on user id so the defaultValue inputs re-mount when the signed-in user changes */}
+        {/* key on user id so the controlled fields re-seed when the signed-in user changes */}
         <div key={user?.id || 'anon'} className="section-card" style={{ padding: 28 }}>
           <h3
             style={{
@@ -3147,8 +3234,10 @@ function SettingsPage({ onSaveName }) {
             <input
               type="email"
               className="form-control"
-              defaultValue={user?.email || ''}
+              value={email}
               placeholder="you@example.com"
+              readOnly
+              title="Email can't be changed here."
             />
           </div>
           <div className="form-group">
@@ -3156,7 +3245,8 @@ function SettingsPage({ onSaveName }) {
             <input
               type="tel"
               className="form-control"
-              defaultValue={user?.phone || ''}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
               placeholder="Not provided"
             />
           </div>
@@ -3165,7 +3255,8 @@ function SettingsPage({ onSaveName }) {
             <input
               type="text"
               className="form-control"
-              defaultValue=""
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
               placeholder="Add your business name"
             />
           </div>
@@ -3174,29 +3265,24 @@ function SettingsPage({ onSaveName }) {
             <input
               type="text"
               className="form-control"
-              defaultValue=""
+              value={gstNumber}
               placeholder="Not on file"
               readOnly
+              title="GST number can't be changed here."
             />
           </div>
           <div className="form-group" style={{ marginBottom: 20 }}>
             <label>City</label>
-            <select className="form-control" defaultValue="Mumbai">
-              <option>Mumbai</option>
-              <option>Delhi</option>
-              <option>Bangalore</option>
-              <option>Pune</option>
-              <option>Hyderabad</option>
-            </select>
+            <input
+              type="text"
+              className="form-control"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="Add your city"
+            />
           </div>
-          <button
-            className="btn-teal"
-            onClick={() => {
-              onSaveName(`${first} ${last}`);
-              showToast('Profile saved successfully!', 'success');
-            }}
-          >
-            Save Changes
+          <button className="btn-teal" onClick={saveProfile} disabled={saving}>
+            {saving ? 'Saving...' : 'Save Changes'}
           </button>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -3268,9 +3354,9 @@ function SettingsPage({ onSaveName }) {
               Notifications
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {prefs.map((p, i) => (
+              {notificationPrefs.map((p) => (
                 <label
-                  key={p}
+                  key={p.key}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -3280,11 +3366,11 @@ function SettingsPage({ onSaveName }) {
                     color: 'var(--ink-muted)',
                   }}
                 >
-                  {p}
+                  {p.label}
                   <input
                     type="checkbox"
-                    defaultChecked={i < 3}
-                    onChange={() => showToast('Preference saved.')}
+                    checked={Boolean(prefsState[p.key])}
+                    onChange={() => togglePref(p.key)}
                     style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--teal)' }}
                   />
                 </label>
