@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { apiErrorMessage } from '@/lib/apiClient';
 import { Button } from '@/components/ui/Button';
 import { GoogleButton } from '@/features/auth/GoogleButton';
+import './AuthModal.css';
 
 // Common country dialling codes (label kept ASCII — flag emoji don't render on Windows).
 const DIAL_CODES = [

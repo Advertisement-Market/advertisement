@@ -22,26 +22,6 @@
   }
 }
 
-@keyframes abAuthModalFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes abAuthModalDialogIn {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
 .owner-register-page {
   /* base element styles (originally applied to <body>) */
   font-family: var(--font-body);
@@ -2133,201 +2113,6 @@
     right: 28px;
     z-index: 9999;
   }
-
-  /* ── AUTH MODAL (synced with Landing.css#L2328-2374 and Landing.css#L2579-2757;
-     uses --ink-soft: #646d7a instead of Landing's #8a88a6 so .sub and inactive .tab-btn
-     clear WCAG AA >= 4.5:1 on both --cream (#f6fafe) and --white)
-     Follow-up Note (PR #75): Extract shared AuthModal.css across Landing/Browse/BrowseAgencies/
-     AdvertiserHome/OwnerRegister, mount <Toast /> on Browse & BrowseAgencies, and evaluate
-     body scroll-lock coordination. ── */
-  .modal-overlay.auth-modal {
-    --ink-soft: #646d7a;
-    --ink-mid: var(--ink-muted);
-    --gold-dim: var(--teal-dark);
-    --border-cream: var(--border-medium);
-
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    z-index: 500;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    animation: abAuthModalFadeIn 0.28s ease;
-  }
-
-  .modal-overlay.auth-modal .modal {
-    background: var(--white);
-    border-radius: 24px;
-    padding: 44px;
-    width: 100%;
-    max-width: 480px;
-    max-height: 90vh;
-    max-height: 90dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.3);
-    position: relative;
-    outline: none;
-    animation: abAuthModalDialogIn 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .modal-overlay.auth-modal .modal h3 {
-    font-family: var(--font-display);
-    font-size: 28px;
-    font-weight: 700;
-    color: var(--ink);
-    letter-spacing: -0.5px;
-    margin-bottom: 7px;
-  }
-
-  .modal-overlay.auth-modal .modal .sub {
-    font-size: 13.5px;
-    color: var(--ink-soft);
-    font-weight: 300;
-    margin-bottom: 24px;
-    line-height: 1.6;
-  }
-
-  .modal-overlay.auth-modal .modal-close {
-    position: absolute;
-    top: 18px;
-    right: 18px;
-    width: 32px;
-    height: 32px;
-    background: var(--cream);
-    border: none;
-    border-radius: 50%;
-    font-size: 18px;
-    cursor: pointer;
-    color: var(--ink-mid);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.18s;
-    line-height: 1;
-  }
-
-  .modal-overlay.auth-modal .modal-close:hover {
-    background: var(--teal-light);
-    color: var(--teal-dark);
-  }
-
-  .modal-overlay.auth-modal .tab-bar {
-    display: flex;
-    gap: 4px;
-    background: var(--cream);
-    border: 1px solid var(--border-cream);
-    border-radius: 50px;
-    padding: 4px;
-    margin-bottom: 24px;
-  }
-
-  .modal-overlay.auth-modal .tab-btn {
-    flex: 1;
-    font-size: 13px;
-    font-weight: 500;
-    padding: 7px 18px;
-    border-radius: 50px;
-    border: none;
-    background: transparent;
-    color: var(--ink-soft);
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: var(--font-body);
-  }
-
-  .modal-overlay.auth-modal .tab-btn.active {
-    background: var(--white);
-    color: var(--ink);
-    box-shadow: 0 2px 8px rgba(13, 17, 23, 0.1);
-  }
-
-  .modal-overlay.auth-modal .form-group label {
-    display: block;
-  }
-
-  .modal-overlay.auth-modal .btn-primary {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-family: var(--font-body);
-    font-size: 14px;
-    font-weight: 500;
-    padding: 12px 24px;
-    border-radius: 12px;
-    border: none;
-    background: var(--teal);
-    color: var(--white);
-    cursor: pointer;
-    text-decoration: none;
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 2px 10px rgba(8, 145, 178, 0.25);
-  }
-
-  .modal-overlay.auth-modal .btn-primary:hover:not(:disabled) {
-    background: var(--teal-dark);
-    box-shadow: 0 6px 20px rgba(8, 145, 178, 0.36);
-    transform: translateY(-1px);
-  }
-
-  .modal-overlay.auth-modal .btn-primary:disabled,
-  .modal-overlay.auth-modal .btn-amber:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-
-  .modal-overlay.auth-modal .btn-amber {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-family: var(--font-body);
-    font-size: 14px;
-    font-weight: 600;
-    padding: 12px 24px;
-    border-radius: 12px;
-    border: none;
-    background: var(--amber-mid);
-    color: var(--white);
-    cursor: pointer;
-    text-decoration: none;
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 2px 12px rgba(217, 119, 6, 0.28);
-  }
-
-  .modal-overlay.auth-modal .btn-amber:hover:not(:disabled) {
-    background: var(--amber);
-    transform: translateY(-1px);
-  }
-
-  .modal-overlay.auth-modal .form-submit {
-    width: 100%;
-    justify-content: center;
-    font-size: 14px;
-    padding: 13px;
-    border-radius: 11px;
-    margin-top: 4px;
-  }
-
-  .modal-overlay.auth-modal .form-footer {
-    text-align: center;
-    font-size: 13px;
-    color: var(--ink-soft);
-    font-weight: 300;
-    margin-top: 14px;
-  }
-
-  .modal-overlay.auth-modal .form-footer a {
-    color: var(--gold-dim);
-    text-decoration: none;
-  }
-
-  .modal-overlay.auth-modal .form-footer a:hover {
-    text-decoration: underline;
-  }
 }
 
 /* ---- responsive (scoped) ---- */
@@ -2380,15 +2165,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .owner-register-page {
-    .modal-overlay.auth-modal,
-    .modal-overlay.auth-modal .modal {
-      animation: none;
-    }
-  }
-}
-
 @media (max-width: 600px) {
   .owner-register-page {
     .reg-body {
@@ -2401,10 +2177,6 @@
 
     .type-grid {
       grid-template-columns: repeat(2, 1fr);
-    }
-
-    .modal-overlay.auth-modal .modal {
-      padding: 28px 20px;
     }
   }
 }
