@@ -1442,4 +1442,166 @@ describe('Mobile & Email Verification, Step 1 Hierarchy, Company Phone & Passwor
       ).toBeDefined();
     });
   });
+
+  it('unmounts AuthModal completely when closed, resets form state & errors on reopen, and renders inside .auth-toast-slot on OwnerRegister', async () => {
+    const mockLogin = vi.fn().mockRejectedValue({
+      response: { status: 401, data: { message: 'Bad credentials' } },
+    });
+
+    useAuth.mockReturnValue({
+      user: null,
+      isAuthenticated: false,
+      login: mockLogin,
+      loginWithGoogle: vi.fn(),
+      registerBasic: vi.fn(),
+      registerOwner: vi.fn(),
+      onboardOwner: vi.fn(),
+      clearSessionLocal: vi.fn(),
+    });
+
+    const TriggerAndOwner = () => {
+      const auth = React.useContext(AuthModalContext);
+      return (
+        <div>
+          <button type="button" onClick={() => auth.openLogin()}>
+            Trigger Login
+          </button>
+          <OwnerRegister />
+        </div>
+      );
+    };
+
+    const { container } = render(
+      <MemoryRouter>
+        <ToastProvider>
+          <AuthModalProvider>
+            <TriggerAndOwner />
+          </AuthModalProvider>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    // Closed state: no modal overlay, dialog, or modal Close button exists in the DOM
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    expect(container.querySelector('.modal-overlay.auth-modal')).toBeNull();
+    // Global <Toast /> slot is mounted inside .owner-register-page
+    expect(container.querySelector('.owner-register-page .auth-toast-slot .toast')).not.toBeNull();
+
+    const triggerBtn = screen.getByRole('button', { name: 'Trigger Login' });
+    triggerBtn.focus();
+    fireEvent.click(triggerBtn);
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    const headingId = dialog.getAttribute('aria-labelledby');
+    expect(headingId).toBeTruthy();
+    expect(document.getElementById(headingId)?.textContent).toBe('Welcome back');
+
+    // Initial focus must land on the first input (not a tab button or the close button)
+    const emailInput = screen.getByPlaceholderText('you@company.com');
+    expect(document.activeElement).toBe(emailInput);
+    expect(document.activeElement?.tagName).toBe('INPUT');
+
+    // Trigger 401 error -> verify both inline alert and global .auth-toast-slot .toast display
+    fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText('Your password'), {
+      target: { value: 'Secret123!' },
+    });
+    fireEvent.click(container.querySelector('.auth-modal button.form-submit'));
+
+    await waitFor(() => {
+      expect(dialog.querySelector('.auth-error-alert')).not.toBeNull();
+      const slotToast = container.querySelector('.auth-toast-slot .toast.show');
+      expect(slotToast?.textContent).toMatch(/Incorrect email or password/i);
+    });
+
+    // Close via Escape -> unmounts modal and restores focus to trigger button
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(triggerBtn);
+
+    // Reopen -> uncontrolled inputs and previous error alerts are cleared
+    fireEvent.click(triggerBtn);
+    const reopenedDialog = screen.getByRole('dialog');
+    expect(reopenedDialog.querySelector('.auth-error-alert')).toBeNull();
+    expect(screen.getByPlaceholderText('you@company.com').value).toBe('');
+    expect(screen.getByPlaceholderText('Your password').value).toBe('');
+  });
+
+  it('supports login <-> register view switching, traps Tab/Shift+Tab at modal boundaries, and restores focus on Close button', () => {
+    useAuth.mockReturnValue({
+      user: null,
+      isAuthenticated: false,
+      login: vi.fn(),
+      loginWithGoogle: vi.fn(),
+      registerBasic: vi.fn(),
+    });
+
+    const Consumer = () => {
+      const auth = React.useContext(AuthModalContext);
+      return (
+        <div>
+          <button type="button" onClick={() => auth.openLogin()}>
+            Open Auth Modal
+          </button>
+          <AuthModal />
+        </div>
+      );
+    };
+
+    render(
+      <ToastProvider>
+        <AuthModalProvider>
+          <Consumer />
+        </AuthModalProvider>
+      </ToastProvider>,
+    );
+
+    const openBtn = screen.getByRole('button', { name: 'Open Auth Modal' });
+    openBtn.focus();
+    fireEvent.click(openBtn);
+
+    const dialog = screen.getByRole('dialog');
+    const closeBtn = screen.getByRole('button', { name: 'Close' });
+    const registerLink = screen.getByRole('link', { name: 'Register free' });
+
+    // Note: fireEvent.keyDown on document exercises our document-level boundary listener and
+    // explicit .focus() wrap logic directly (jsdom does not synthesize native Tab focus movement
+    // without @testing-library/user-event).
+    registerLink.focus();
+    const forwardTab = fireEvent.keyDown(document, { key: 'Tab', shiftKey: false });
+    expect(forwardTab).toBe(false); // preventDefault called at last focusable boundary
+    expect(document.activeElement).toBe(closeBtn);
+
+    closeBtn.focus();
+    const backwardTab = fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(backwardTab).toBe(false); // preventDefault called at first focusable boundary
+    expect(document.activeElement).toBe(registerLink);
+
+    // Switch login -> register -> login while keeping modal open, and check RegisterView Tab boundaries
+    fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    const regHeadingId = dialog.getAttribute('aria-labelledby');
+    expect(document.getElementById(regHeadingId)?.textContent).toBe('Create your account');
+
+    const signInLink = screen.getByRole('link', { name: 'Sign in' });
+    signInLink.focus();
+    const regForwardTab = fireEvent.keyDown(document, { key: 'Tab', shiftKey: false });
+    expect(regForwardTab).toBe(false);
+    expect(document.activeElement).toBe(closeBtn);
+
+    closeBtn.focus();
+    const regBackwardTab = fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(regBackwardTab).toBe(false);
+    expect(document.activeElement).toBe(signInLink);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+    expect(document.getElementById(regHeadingId)?.textContent).toBe('Welcome back');
+
+    // Close via × button -> unmounts and restores focus to opener
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(openBtn);
+  });
 });
