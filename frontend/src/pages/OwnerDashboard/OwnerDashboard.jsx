@@ -3116,9 +3116,12 @@ function SettingsPage({ onSaveName }) {
   ];
 
   // Load the persisted profile and notification preferences for the signed-in owner. Guarded so the
-  // DEV/unauthenticated preview doesn't fire owner-only requests.
+  // DEV/unauthenticated preview doesn't fire owner-only requests. Keyed on the user id (not the whole
+  // user object) so a profile save — which calls updateUser() and swaps the user reference — doesn't
+  // re-trigger this effect and clobber in-flight edits or notification toggles.
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) return undefined;
+    if (!userId) return undefined;
     let active = true;
     ownerProfileApi
       .getProfile()
@@ -3148,7 +3151,7 @@ function SettingsPage({ onSaveName }) {
     return () => {
       active = false;
     };
-  }, [user, showToast]);
+  }, [userId, showToast]);
 
   const saveProfile = () => {
     setSaving(true);
@@ -3171,16 +3174,22 @@ function SettingsPage({ onSaveName }) {
       .finally(() => setSaving(false));
   };
 
-  // Optimistic toggle: flip locally, persist the full set, and roll back on failure.
+  // Optimistic toggle: flip locally, persist the full set, and roll back on failure. A sequence ref
+  // guards against concurrent toggles — only the latest request's server response is applied, and a
+  // failure rolls back just the key it changed (via a functional update) instead of restoring a
+  // possibly-stale full snapshot that would clobber other in-flight toggles.
+  const prefSeqRef = useRef(0);
   const togglePref = (key) => {
-    const prev = prefsState;
-    const next = { ...prev, [key]: !prev[key] };
+    const seq = ++prefSeqRef.current;
+    const next = { ...prefsState, [key]: !prefsState[key] };
     setPrefsState(next);
     ownerProfileApi
       .updateNotificationPreferences(next)
-      .then((saved) => setPrefsState(saved))
+      .then((saved) => {
+        if (seq === prefSeqRef.current) setPrefsState(saved);
+      })
       .catch((err) => {
-        setPrefsState(prev);
+        setPrefsState((current) => ({ ...current, [key]: !next[key] }));
         showToast(apiErrorMessage(err, 'Failed to save notification preference.'), 'error');
       });
   };

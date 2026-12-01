@@ -208,4 +208,29 @@ describe('OwnerDashboard — Profile tab API wiring', () => {
     await waitFor(() => expect(prefCheckbox('Weekly digest').checked).toBe(false)); // rolled back
     expect(screen.getByText('Failed to save.')).toBeDefined();
   });
+
+  it('ignores a superseded toggle response that resolves out of order', async () => {
+    // Hold both PUTs open so we control their resolution order.
+    const deferreds = [];
+    updateNotificationPreferences.mockImplementation(
+      (payload) => new Promise((resolve) => deferreds.push({ resolve, payload })),
+    );
+    renderProfileTab();
+    await waitFor(() => expect(prefCheckbox('Weekly digest').checked).toBe(false));
+
+    // Two quick toggles on different keys → two concurrent PUTs (seq 1, then seq 2).
+    fireEvent.click(prefCheckbox('Weekly digest')); // seq 1: weeklyDigest -> true
+    fireEvent.click(prefCheckbox('Payment confirmations')); // seq 2: paymentConfirmations -> true
+    expect(deferreds).toHaveLength(2);
+
+    // Resolve the LATEST request first; its server state is applied.
+    deferreds[1].resolve(deferreds[1].payload);
+    await waitFor(() => expect(prefCheckbox('Payment confirmations').checked).toBe(true));
+
+    // Now resolve the STALE first request. Its payload still has paymentConfirmations:false, so if it
+    // were applied it would clobber the newer toggle — the seq guard must drop it.
+    deferreds[0].resolve(deferreds[0].payload);
+    await waitFor(() => expect(prefCheckbox('Weekly digest').checked).toBe(true));
+    expect(prefCheckbox('Payment confirmations').checked).toBe(true);
+  });
 });
