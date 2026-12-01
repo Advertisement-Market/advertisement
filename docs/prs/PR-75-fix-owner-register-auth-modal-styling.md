@@ -3,7 +3,7 @@
 - **PR Link / Ticket:** [PR #75](https://github.com/Advertisement-Market/advertisement/pull/75)
 - **Author:** @vedant
 - **Date:** 2026-12-01
-- **Module / Route:** `frontend/src/features/auth/AuthModal`, `frontend/src/components/ui/Toast`, `frontend/src/pages/OwnerRegister`, `frontend/src/pages/Browse`, `frontend/src/pages/BrowseAgencies`, `frontend/src/pages/Landing`, `frontend/src/pages/OwnerHome`, `frontend/src/pages/AgencyHome`
+- **Module / Route:** `frontend/src/features/auth/AuthModal`, `frontend/src/components/ui/Toast`, `frontend/src/pages/OwnerRegister`, `frontend/src/pages/Browse`, `frontend/src/pages/BrowseAgencies`, `frontend/src/pages/Landing`, `frontend/src/pages/AdvertiserHome`, `frontend/src/pages/OwnerHome`, `frontend/src/pages/AgencyHome`
 
 ---
 
@@ -24,14 +24,14 @@
 ## 2. Component Hierarchy & Architecture
 
 - **New Stylesheet & Test Files:**
-  - `frontend/src/features/auth/AuthModal/AuthModal.css`: Self-contained `AuthModal` stylesheet (portal-themed `--auth-accent` indigo/gold defaults + teal overrides for `.owner-register-page`, `.owner-home-page`, `.browse-agencies-page`; `@keyframes abAuthModalFadeIn` / `abAuthModalDialogIn` without `forwards`; `@media (prefers-reduced-motion: reduce)`; WCAG AA `--ink-soft: #646d7a`; responsive `@media (max-width: 600px)` padding & single-column `.form-row`).
+  - `frontend/src/features/auth/AuthModal/AuthModal.css`: Self-contained `AuthModal` stylesheet (portal-themed `--auth-accent` / `--auth-link` / `--auth-checkbox` / `--auth-success-*` / `--auth-close-hover-*` defined as a single source of truth on `.modal-overlay.auth-modal`, with explicit `opacity: 1; visibility: visible; pointer-events: auto;` and `-webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);`; route overrides for `.landing-page` warm-gold close/checkbox/success tokens, `.browse-page` & `.advertiser-home-page` indigo links, and `.owner-register-page` / `.owner-home-page` / `.browse-agencies-page` teal tokens; `@keyframes abAuthModalFadeIn` / `abAuthModalDialogIn` without `forwards`; `@media (prefers-reduced-motion: reduce)`; WCAG AA `--ink-soft: #646d7a`; responsive `@media (max-width: 600px)` padding & single-column `.form-row`).
   - `frontend/src/components/ui/Toast/Toast.test.jsx`: Unit coverage for missing-provider tolerance (`null` render) and active `ToastProvider` message/className rendering.
 - **Modified Components & Stylesheets:**
-  - `frontend/src/features/auth/AuthModal/AuthModal.jsx`: Imported `./AuthModal.css`, added conditional unmount (`if (!open) return null;`), `useId()` heading association across all 4 views, `[open]` focus capture/restoration, boundary-only `Tab`/`Shift+Tab` trap, and root-cause `handleClose()` error clearing on `Escape`.
+  - `frontend/src/features/auth/AuthModal/AuthModal.jsx`: Imported `./AuthModal.css`, added conditional unmount (`if (!open) return null;`), `useId()` heading association across all 4 views, `[open]` focus capture/restoration, boundary-only `Tab`/`Shift+Tab` trap, root-cause `handleClose()` error clearing on `Escape`, and token-driven checkbox/link/`SuccessView`/`GateView` accents via `--auth-*`.
   - `frontend/src/components/ui/Toast/Toast.jsx`: Read `ToastContext` directly via `useContext`, returning `null` if no `ToastProvider` is mounted, and added optional `className` prop.
   - `frontend/src/pages/OwnerRegister/OwnerRegister.jsx` & `OwnerRegister.css`: Mounted `<Toast />` directly inside `<div className="auth-toast-slot">` (`display: contents;`, `.toast` at `bottom: 84px; z-index: 9999`), without requiring a per-page `ToastContext` guard, and removed duplicate modal CSS.
   - `frontend/src/pages/Browse/Browse.jsx` & `BrowseAgencies.jsx`: Mounted `<Toast />` alongside `<AuthModal submitVariant="primary" />`.
-  - `frontend/src/pages/Landing/Landing.css`, `Browse.css`, `BrowseAgencies.css`: Removed redundant `AuthModal`-only CSS blocks while preserving `CompareModal` and in-page forms.
+  - `frontend/src/pages/Landing/Landing.css`, `Browse.css`, `BrowseAgencies.css`, `AdvertiserHome.css`: Removed redundant `AuthModal`-only CSS blocks (`.tab-bar`, `.tab-btn`, `.form-footer`, `.auth-submit`, unused `.modal-overlay` rules), scoped `Browse`'s `CompareModal` away with `:not(.auth-modal)`, removed `.toast` `white-space: nowrap` in `Browse.css` so long errors wrap cleanly, and removed `!important` on `AdvertiserHome`'s Quick Brief `.form-submit` while preserving in-page forms.
   - `frontend/src/pages/OwnerHome/OwnerHome.css` & `AgencyHome.css`: Raised `.toast` `z-index` from `300` to `600` so toasts remain visible above `.modal-overlay.auth-modal` (`500`).
   - `frontend/src/pages/OwnerRegister/OwnerRegister.test.jsx`: Verified closed-state DOM unmount, initial `INPUT` focus, `.auth-error-alert` + `.auth-toast-slot .toast.show`, input/error reset on reopen, `login` ↔ `register` view switch, `Tab`/`Shift+Tab` boundaries on both views, and focus return.
 
@@ -81,14 +81,11 @@
 
 | Breakpoint / Context | Verification Focus | Status |
 | :--- | :--- | :--- |
-| **Desktop (`> 600px`)** | `/register/owner` closed steps 1–7, open modal centering/blur, `<Toast />` (`bottom: 84px; z-index: 9999`) above backdrop (`z-index: 500`) | Automated DOM tests verified; **Live visual pass pending before merge** |
-| **Mobile (`<= 600px`)** | Modal padding `28px 20px`; single-column `.form-row`; `.reg-nav` static in-flow (no sticky footer conflicting with `bottom: 84px`) | Verified in `AuthModal.css`; **Live visual pass pending before merge** |
-| **All Public & Role Home Routes** | Shared `AuthModal.css` specificity over page styles; `<Toast />` mounted on `Browse` & `BrowseAgencies`; `z-index: 600` on `OwnerHome` & `AgencyHome` | Code/build verified; **Live visual pass pending before merge** |
+| **Desktop (`1280px`)** | `/owners/register` closed state (`modalCount: 0`, `.auth-toast-slot` `bottom: 84px; z-index: 9999`), plus open `AuthModal` (Sign In, Register, 401 error + Toast, SuccessView, GateView) on `/`, `/browse`, `/browse/agencies`, `/advertisers` | Verified via headless Edge CDP screenshots + `OwnerRegister.test.jsx` |
+| **Mobile (`390px`)** | Modal padding `28px 20px`; single-column `.form-row`; wrapping `.toast` without horizontal clipping on `/`, `/advertisers`, `/browse`, `/browse/agencies`, `/owners/register` (note: Browse/BrowseAgencies navbars have pre-existing horizontal overflow at `390px` unchanged from `master`) | Verified via headless Edge CDP screenshots (`390x844`) |
+| **Dev vs. Prod CSS Order & Non-Modal Parity** | Inspected `dist/assets/index-*.css`, verified **0** dev-vs-prod computed style diffs across all states, and confirmed pixel-exact parity with `master` for `Browse` filters, `BrowseAgencies` `.form-submit`, and `AdvertiserHome` Quick Brief (`padding: 14px`, `14px`, `14px` radius) | Verified via `vite preview` + `vite` CDP comparison & CSS bundle scan |
 
-### Pre-Merge Manual Browser Checklist
-- [ ] `/register/owner`, `/`, `/advertisers`, `/owners`, `/agencies`, `/browse`, `/agencies-browse` (desktop & `<= 600px`): inspect open `AuthModal` centering, backdrop blur, accent theme, `z-index` toast stacking above backdrop, and mobile wrapping.
-
-- **Deferred Scope:** Body scroll-lock coordination across all modal and drawer consumers remains intentionally out of scope for this PR.
+- **Deferred Scope:** Security/concurrency hardening and render/context refactors, plus body scroll-lock coordination across modal/drawer consumers, are deferred to the next PR.
 
 ---
 
@@ -107,4 +104,4 @@
 - **Linter (`ESLint`):** `npm --prefix frontend run lint` ➔ Passed (0 errors, 0 warnings).
 - **Targeted Tests (`Vitest`):** `OwnerRegister.test.jsx` (`37 / 37 passed`) and `Toast.test.jsx` (`2 / 2 passed`).
 - **Full Frontend Suite (`Vitest`):** `npm --prefix frontend test -- --run` ➔ **21 / 22 files passed (346 / 348 tests passed)**; 2 pre-existing date-anchored assertions in `src/pages/OwnerDashboard/CalendarPage.test.jsx` expect `2026-11-*` dates while the current calendar month is `2026-12-*` (independently verified on unmodified `master` `d2dd783`, which fails identically with `15 passed | 2 failed`).
-- **Production Build:** `npm --prefix frontend run build` ➔ Passed (`524ms`, bundle CSS reduced by `8.19 kB` via deduplication).
+- **Production Build:** `npm --prefix frontend run build` ➔ Passed (`1.81s`, production CSS bundle `532.06 kB`, down `10.80 kB` from `542.86 kB` via deduplication).
