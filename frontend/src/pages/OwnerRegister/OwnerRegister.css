@@ -2137,7 +2137,7 @@
   /* ── AUTH MODAL (synced with Landing.css#L2328-2374 and Landing.css#L2579-2757;
      uses --ink-soft: #646d7a instead of Landing's #8a88a6 so .sub and inactive .tab-btn
      clear WCAG AA >= 4.5:1 on both --cream (#f6fafe) and --white)
-     Follow-up Note (PR #74): Extract shared AuthModal.css across Landing/Browse/BrowseAgencies/
+     Follow-up Note (PR #75): Extract shared AuthModal.css across Landing/Browse/BrowseAgencies/
      AdvertiserHome/OwnerRegister, mount <Toast /> on Browse & BrowseAgencies, and evaluate
      body scroll-lock coordination. ── */
   .modal-overlay.auth-modal {

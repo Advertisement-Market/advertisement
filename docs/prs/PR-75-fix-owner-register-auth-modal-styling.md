@@ -1,6 +1,6 @@
 # Frontend Technical Document: Fix AuthModal Unstyled Document-Flow Rendering & Accessibility on OwnerRegister
 
-- **PR Link / Ticket:** [PR #74](https://github.com/Advertisement-Market/advertisement/pull/74)
+- **PR Link / Ticket:** [PR #75](https://github.com/Advertisement-Market/advertisement/pull/75)
 - **Author:** @vedant
 - **Date:** 2026-12-01
 - **Module / Route:** `frontend/src/features/auth/AuthModal`, `frontend/src/pages/OwnerRegister` (`/register/owner`)
@@ -83,7 +83,7 @@
 - [ ] `/` (`Landing`) and `/advertisers` (`AdvertiserHome`) (desktop & `<= 600px`): open Sign In / Register modal, verify layout/styles unchanged and `<Toast />` renders above `.modal-overlay`.
 - [ ] `/browse` (`Browse`) and `/agencies` (`BrowseAgencies`) (desktop & `<= 600px`): open Sign In / Register modal, verify styles/colors/layout unchanged.
 
-- **Deferred Follow-up Items (Tracked in `OwnerRegister.css` `Follow-up Note (PR #74)`):**
+- **Deferred Follow-up Items (Tracked in `OwnerRegister.css` `Follow-up Note (PR #75)`):**
   1. Extract a shared self-contained `AuthModal.css` across `Landing.css`, `Browse.css`, `BrowseAgencies.css`, `AdvertiserHome.css`, and `OwnerRegister.css`, and mount `<Toast />` in `Browse.jsx` and `BrowseAgencies.jsx` (currently `AuthModal` toasts do not render on those two routes).
   2. Make shared `<Toast />` tolerate a missing `ToastProvider` gracefully (eliminating per-page `ToastContext` guards like `toastCtx` in `OwnerRegister.jsx`).
   3. Evaluate body scroll-lock coordination across all modal and drawer consumers.
