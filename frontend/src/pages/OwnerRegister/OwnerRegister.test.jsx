@@ -273,6 +273,129 @@ describe('OwnerRegister Component, Authenticated Onboarding & Recovery Flows', (
     });
   });
 
+  it('chunks syncMedia when files exceed 50MB and retries remaining chunks without re-creating listing or changing uploadIds', async () => {
+    useAuth.mockReturnValue({
+      registerOwner: mockRegisterOwner,
+      onboardOwner: mockOnboardOwner,
+      clearSessionLocal: mockClearSessionLocal,
+      user: {
+        id: 10,
+        firstName: 'Vedant',
+        lastName: 'Salunkhe',
+        email: 'vedant@example.com',
+        phone: '9876543210',
+        role: 'MEMBER',
+      },
+      isAuthenticated: true,
+    });
+    mockOnboardOwner.mockResolvedValueOnce({ initialListingId: 801 });
+
+    // Create files totaling > 50MB: 2 day photos (15MB each = 30MB) + 1 video (25MB) + 1 legal doc (5MB)
+    const makeSizedFile = (name, type, sizeBytes) => {
+      const f = new File(['x'], name, { type });
+      Object.defineProperty(f, 'size', { value: sizeBytes });
+      return f;
+    };
+    const d1 = { id: 'uid-d1', file: makeSizedFile('d1.jpg', 'image/jpeg', 15 * 1024 * 1024) };
+    const d2 = { id: 'uid-d2', file: makeSizedFile('d2.jpg', 'image/jpeg', 15 * 1024 * 1024) };
+    const vid = { id: 'uid-vid', file: makeSizedFile('tour.mp4', 'video/mp4', 25 * 1024 * 1024) };
+    const doc = {
+      id: 'uid-doc',
+      file: makeSizedFile('deed.pdf', 'application/pdf', 5 * 1024 * 1024),
+    };
+
+    // Batch 1 succeeds, Batch 2 fails, then retry succeeds for Batch 2
+    mockSyncMedia
+      .mockResolvedValueOnce([{ id: 1, isCover: true }, { id: 2 }])
+      .mockRejectedValueOnce(new Error('Network timeout'))
+      .mockResolvedValueOnce([{ id: 3 }, { id: 4 }]);
+    mockSubmitListing.mockResolvedValueOnce({});
+
+    render(
+      <MemoryRouter>
+        <OwnerRegister
+          initialStep={7}
+          initialData={{
+            ...validRegistrationData,
+            f_dayPhotos: [d1, d2],
+            f_video: [vid],
+            f_ownershipDocs: [doc],
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /submit for verification/i }));
+
+    await waitFor(() => {
+      expect(mockOnboardOwner).toHaveBeenCalledTimes(1);
+      expect(mockSyncMedia).toHaveBeenCalledTimes(2);
+      expect(mockSubmitListing).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: /Retry Remaining Uploads/i })).toBeDefined();
+    });
+
+    // Verify 0-based clientIndex on Batch 1 and Batch 2
+    expect(mockSyncMedia.mock.calls[0][1].fileMappings.map((m) => m.clientIndex)).toEqual([0, 1]);
+    expect(mockSyncMedia.mock.calls[1][1].fileMappings.map((m) => m.clientIndex)).toEqual([0, 1]);
+
+    // Click retry -> should NOT call onboardOwner again, and should send ONLY Batch 2 with identical uploadIds
+    fireEvent.click(screen.getByRole('button', { name: /Retry Remaining Uploads/i }));
+
+    await waitFor(() => {
+      expect(mockOnboardOwner).toHaveBeenCalledTimes(1);
+      expect(mockSyncMedia).toHaveBeenCalledTimes(3);
+      expect(mockSubmitListing).toHaveBeenCalledWith(801);
+      expect(screen.getByText('Submitted!')).toBeDefined();
+    });
+
+    expect(mockSyncMedia.mock.calls[2][1].fileMappings.map((m) => m.uploadId)).toEqual([
+      'uid-vid',
+      'uid-doc',
+    ]);
+  });
+
+  it('does not offer retry when syncMedia fails with non-retryable 413 error', async () => {
+    useAuth.mockReturnValue({
+      registerOwner: mockRegisterOwner,
+      onboardOwner: mockOnboardOwner,
+      clearSessionLocal: mockClearSessionLocal,
+      user: {
+        id: 10,
+        firstName: 'Vedant',
+        lastName: 'Salunkhe',
+        email: 'vedant@example.com',
+        phone: '9876543210',
+        role: 'MEMBER',
+      },
+      isAuthenticated: true,
+    });
+    mockOnboardOwner.mockResolvedValueOnce({ initialListingId: 802 });
+
+    const f1 = new File(['x'], 'd1.jpg', { type: 'image/jpeg' });
+    const f2 = new File(['x'], 'd2.jpg', { type: 'image/jpeg' });
+    const err413 = Object.assign(new Error('Payload Too Large'), { response: { status: 413 } });
+    mockSyncMedia.mockRejectedValueOnce(err413);
+
+    render(
+      <MemoryRouter>
+        <OwnerRegister
+          initialStep={7}
+          initialData={{
+            ...validRegistrationData,
+            f_dayPhotos: [f1, f2],
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /submit for verification/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Account Activated — Draft Saved/i)).toBeDefined();
+      expect(screen.queryByRole('button', { name: /Retry Remaining Uploads/i })).toBeNull();
+    });
+  });
+
   it('renders Step 1 with read-only account phone for local MEMBER and no password section for Google MEMBER', () => {
     // 1. Local MEMBER with phone -> readOnly phone input
     useAuth.mockReturnValue({
@@ -1603,5 +1726,64 @@ describe('Mobile & Email Verification, Step 1 Hierarchy, Company Phone & Passwor
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(openBtn);
+  });
+});
+
+describe('OwnerRegister Step 7 Legal Data document summary', () => {
+  it('displays uploaded File and wrapped file names in Step 7 Legal Data summary', () => {
+    const ownershipFile = new File(['deed'], 'ownership_deed.pdf', { type: 'application/pdf' });
+    const approvalFile = new File(['noc'], 'municipal_noc.png', { type: 'image/png' });
+
+    render(
+      <MemoryRouter>
+        <OwnerRegister
+          initialStep={7}
+          initialData={{
+            f_ownership: 'leased',
+            f_licenseNo: 'MCGM/2026/001',
+            f_ownershipDocs: [ownershipFile],
+            f_approvalDocs: [{ id: 'up-1', file: approvalFile }],
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/Ownership doc: ownership_deed\.pdf/)).toBeDefined();
+    expect(screen.getByText(/Approval doc: municipal_noc\.png/)).toBeDefined();
+  });
+
+  it('displays server-persisted document metadata filenames in Step 7 Legal Data summary', () => {
+    render(
+      <MemoryRouter>
+        <OwnerRegister
+          initialStep={7}
+          initialData={{
+            f_ownershipDocs: [{ id: 11, originalName: 'persisted_lease.pdf' }],
+            f_approvalDocs: [{ id: 12, name: 'persisted_noc.pdf' }],
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/Ownership doc: persisted_lease\.pdf/)).toBeDefined();
+    expect(screen.getByText(/Approval doc: persisted_noc\.pdf/)).toBeDefined();
+  });
+
+  it('displays empty state when no legal documents are uploaded in Step 7 Legal Data summary', () => {
+    render(
+      <MemoryRouter>
+        <OwnerRegister
+          initialStep={7}
+          initialData={{
+            f_ownership: 'owned',
+            f_ownershipDocs: [],
+            f_approvalDocs: [],
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/Ownership doc: None uploaded/)).toBeDefined();
+    expect(screen.getByText(/Approval doc: None uploaded/)).toBeDefined();
   });
 });

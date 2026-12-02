@@ -15,6 +15,10 @@ import {
   dayStatusMapToRanges,
 } from '@/features/availability/availabilityUtils';
 import { ownerListingApi } from '@/features/owner/ownerListingApi';
+import {
+  planMediaSyncBatches,
+  executeMediaSyncBatches,
+} from '@/features/owner/mediaSyncBatcher';
 import { normalizeUploadItem } from '../OwnerRegister/widgets';
 import { LISTINGS } from '@/pages/OwnerDashboard/data';
 import { apiErrorMessage } from '@/lib/apiClient';
@@ -276,6 +280,10 @@ export function NewBillboardListing() {
     return null;
   });
   const [loading, setLoading] = useState(() => isEdit && !stateListing);
+  const isSubmittingRef = useRef(false);
+  const createdListingIdRef = useRef(null);
+  const completedUploadIdsRef = useRef(new Set());
+  const completedDeleteIdsRef = useRef(new Set());
 
   useEffect(() => {
     if (!isEdit) {
@@ -326,6 +334,10 @@ export function NewBillboardListing() {
   }, [id, isEdit, navigate, stateListing]);
 
   const onSubmit = async ({ data }) => {
+    if (isSubmittingRef.current) {
+      return false;
+    }
+    isSubmittingRef.current = true;
     try {
       const stagedDeleteIds = data.f_stagedDeleteIds || [];
       const dayPhotos = data.f_dayPhotos || [];
@@ -355,26 +367,47 @@ export function NewBillboardListing() {
       const selectedCover = data.f_selectedCover;
 
       if (isEdit) {
+        const listingStatus =
+          data?.status || initialData?.status || stateListing?.status || 'DRAFT';
+        const existingMedia =
+          data?.f_existingMedia || initialData?.f_existingMedia || initialData?.media || [];
+
         const payload = mapFormDataToPatchPayload(data);
         await ownerListingApi.updateListing(id, payload);
 
-        // 1. Synchronize media first (settles additions & staged deletions)
-        if (stagedDeleteIds.length > 0 || allNewFiles.length > 0) {
-          const fileMappings = allNewFiles.map((item, idx) => ({
-            clientIndex: idx,
-            category: item.category,
-            uploadId: item.id,
-            isCover:
-              item.category === 'DAY_PHOTO' &&
-              selectedCover?.type === 'NEW' &&
-              selectedCover.uploadId === item.id,
-          }));
-          const filesToSend = allNewFiles.map((item) => item.file);
-          const manifest = {
-            stagedDeleteIds,
-            fileMappings,
-          };
-          const syncResult = await ownerListingApi.syncMedia(id, manifest, filesToSend);
+        // 1. Synchronize media first (settles additions & staged deletions in safe batches)
+        const batches = planMediaSyncBatches({
+          items: allNewFiles,
+          stagedDeleteIds,
+          existingMedia,
+          listingStatus,
+        });
+
+        if (batches.length > 0) {
+          let syncResult;
+          try {
+            syncResult = await executeMediaSyncBatches({
+              listingId: id,
+              batches,
+              syncMediaFn: ownerListingApi.syncMedia,
+              selectedCover,
+              completedUploadIds: completedUploadIdsRef.current,
+              completedDeleteIds: completedDeleteIdsRef.current,
+            });
+          } catch (mediaErr) {
+            if (mediaErr?.partialUpload?.isPartialEdit) {
+              const { uploadedFiles, totalFiles } = mediaErr.partialUpload;
+              const partialErr = new Error(
+                mediaErr.isNonRetryable
+                  ? `Some changes were saved (${uploadedFiles} of ${totalFiles} files uploaded), but a file exceeded the size limit: ${mediaErr.message}`
+                  : `Some changes were saved (${uploadedFiles} of ${totalFiles} files uploaded). Please retry to finish remaining uploads.`,
+                { cause: mediaErr },
+              );
+              partialErr.isSubmissionFailure = true;
+              throw partialErr;
+            }
+            throw mediaErr;
+          }
 
           // Safe state hydration: clear staged files and deletes immediately so retries won't duplicate
           data.f_stagedDeleteIds = [];
@@ -383,7 +416,7 @@ export function NewBillboardListing() {
           data.f_surroundingPhotos = [];
           data.f_video = [];
 
-          if (selectedCover?.type === 'NEW') {
+          if (selectedCover?.type === 'NEW' && Array.isArray(syncResult)) {
             const activeCover = syncResult.find((m) => m.isCover);
             data.f_selectedCover = activeCover ? { type: 'EXISTING', id: activeCover.id } : null;
           }
@@ -441,42 +474,31 @@ export function NewBillboardListing() {
           }
         }
       } else {
-        const payload = mapBillboardListing(data);
-        const res = await ownerListingApi.createListing(payload);
-        const newListingId = res?.id ?? res?.data?.id;
+        let newListingId = createdListingIdRef.current;
+        if (!newListingId) {
+          const payload = mapBillboardListing(data);
+          const res = await ownerListingApi.createListing(payload);
+          newListingId = res?.id ?? res?.data?.id;
+          createdListingIdRef.current = newListingId;
+        }
 
-        // Upload media files if any
-        if (allNewFiles.length > 0) {
-          const hasExplicitDayCover = allNewFiles.some(
-            (item) =>
-              item.category === 'DAY_PHOTO' &&
-              selectedCover?.type === 'NEW' &&
-              selectedCover.uploadId === item.id,
-          );
-          let firstDayAssigned = false;
-          const fileMappings = allNewFiles.map((item, idx) => {
-            let isCover = false;
-            if (item.category === 'DAY_PHOTO') {
-              if (hasExplicitDayCover) {
-                isCover = selectedCover?.type === 'NEW' && selectedCover.uploadId === item.id;
-              } else if (!firstDayAssigned) {
-                isCover = true;
-                firstDayAssigned = true;
-              }
-            }
-            return {
-              clientIndex: idx,
-              category: item.category,
-              uploadId: item.id,
-              isCover,
-            };
+        // Upload media files in safe batches if any
+        const batches = planMediaSyncBatches({
+          items: allNewFiles,
+          stagedDeleteIds: [],
+          listingStatus: 'DRAFT',
+        });
+
+        if (batches.length > 0) {
+          await executeMediaSyncBatches({
+            listingId: newListingId,
+            batches,
+            syncMediaFn: ownerListingApi.syncMedia,
+            selectedCover,
+            assignFirstDayCover: true,
+            completedUploadIds: completedUploadIdsRef.current,
+            completedDeleteIds: completedDeleteIdsRef.current,
           });
-          const filesToSend = allNewFiles.map((item) => item.file);
-          const manifest = {
-            stagedDeleteIds: [],
-            fileMappings,
-          };
-          await ownerListingApi.syncMedia(newListingId, manifest, filesToSend);
         }
 
         // Submit listing for moderation approval
@@ -493,6 +515,8 @@ export function NewBillboardListing() {
         ? 'Failed to update billboard listing.'
         : 'Failed to create billboard listing.';
       throw new Error(apiErrorMessage(err, fallback), { cause: err });
+    } finally {
+      isSubmittingRef.current = false;
     }
   };
 
