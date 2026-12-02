@@ -1,15 +1,5 @@
 package com.theadbasket.backend.owner;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,11 +10,20 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.theadbasket.backend.common.storage.FileStorageService;
 
@@ -142,6 +141,35 @@ class OrphanedMediaCleanupJobTest {
 
         assertThat(result.abortedByCircuitBreaker()).isTrue();
         assertThat(result.orphaned()).isEqualTo(3);
+        assertThat(result.removed()).isZero();
+        verify(fileStorageService, never()).deleteDirectory(any());
+    }
+
+    @Test
+    @DisplayName("circuit breaker percent uses checkedCandidates rather than totalScanned (grace-skipped dirs do not dilute ratio)")
+    void sweepOrphanedDirectories_breakerDenominatorExcludesGraceSkipped() throws IOException {
+        Path docsRoot = Files.createDirectories(tempRoot.resolve("documents"));
+        Instant stale = now.minus(Duration.ofMinutes(10));
+        Instant fresh = now.minus(Duration.ofMinutes(1));
+
+        // 35 fresh dirs skipped by grace + 10 stale orphan dirs -> totalScanned=45, checkedCandidates=10, orphans=10 (100% > 25%)
+        for (long id = 1; id <= 35; id++) {
+            Path dir = Files.createDirectories(docsRoot.resolve(String.valueOf(id)));
+            Files.setLastModifiedTime(dir, FileTime.from(fresh));
+        }
+        for (long id = 101; id <= 110; id++) {
+            Path dir = Files.createDirectories(docsRoot.resolve(String.valueOf(id)));
+            Files.setLastModifiedTime(dir, FileTime.from(stale));
+        }
+        when(listingRepository.findExistingIds(anyCollection())).thenReturn(Set.of());
+
+        OrphanedMediaCleanupJob.SweepResult result = newJob(false, 100, 25).sweepOrphanedDirectories();
+
+        assertThat(result.scanned()).isEqualTo(45);
+        assertThat(result.skippedGrace()).isEqualTo(35);
+        assertThat(result.checkedCandidates()).isEqualTo(10);
+        assertThat(result.orphaned()).isEqualTo(10);
+        assertThat(result.abortedByCircuitBreaker()).isTrue();
         assertThat(result.removed()).isZero();
         verify(fileStorageService, never()).deleteDirectory(any());
     }
