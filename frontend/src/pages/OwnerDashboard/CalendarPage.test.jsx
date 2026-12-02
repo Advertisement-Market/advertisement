@@ -11,6 +11,10 @@ import { notificationApi } from '@/features/notification/notificationApi';
 describe('OwnerDashboard Availability CalendarPage', () => {
   beforeEach(() => {
     cleanup();
+    // Freeze Date to the fixture month so tests stay deterministic across calendar rollovers
+    // while leaving setTimeout/setInterval real for Testing Library waitFor polling.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-06T12:00:00Z'));
     vi.spyOn(notificationApi, 'getNotifications').mockResolvedValue({
       notifications: [],
       unreadCount: 0,
@@ -19,6 +23,7 @@ describe('OwnerDashboard Availability CalendarPage', () => {
 
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 

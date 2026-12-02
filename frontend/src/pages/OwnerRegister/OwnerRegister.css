@@ -2101,6 +2101,18 @@
   .toast svg {
     flex-shrink: 0;
   }
+
+  /* Global ToastProvider slot (AuthModal & session-expiry feedback), kept separate
+     from RegisterShell's wizard toast (bottom: 28px; z-index: 9998) so they never overlap */
+  .auth-toast-slot {
+    display: contents;
+  }
+
+  .auth-toast-slot .toast {
+    bottom: 84px;
+    right: 28px;
+    z-index: 9999;
+  }
 }
 
 /* ---- responsive (scoped) ---- */

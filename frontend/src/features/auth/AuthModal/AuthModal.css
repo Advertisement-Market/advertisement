@@ -1,0 +1,336 @@
+/* ==========================================================================
+   Shared AuthModal styles — self-contained across all routes and standalone
+   mounts. Scoped under .modal-overlay.auth-modal so it never collides with
+   page modals (e.g. Browse CompareModal) or wizard forms (OwnerRegister).
+   ========================================================================== */
+
+@keyframes abAuthModalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes abAuthModalDialogIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-overlay.auth-modal {
+  /* Single source of truth for AuthModal & child inline-style tokens */
+  --auth-accent: var(--indigo, #4f46e5);
+  --auth-accent-dark: var(--indigo-dark, #3730a3);
+  --auth-accent-light: var(--indigo-light, #eef2ff);
+  --auth-accent-shadow: rgba(79, 70, 229, 0.28);
+  --auth-accent-focus: rgba(79, 70, 229, 0.12);
+  --auth-link: var(--gold-dark, #b45309);
+  --auth-close-hover-bg: var(--auth-accent-light);
+  --auth-close-hover-color: var(--auth-accent-dark);
+  --auth-checkbox: var(--auth-accent);
+  --auth-success-bg: var(--auth-accent-light);
+  --auth-success-fg: var(--auth-accent);
+
+  --ink-soft: #646d7a;
+  --ink-mid: var(--ink-muted, #4b5563);
+  --gold-dim: var(--auth-link);
+  --border-cream: var(--border-medium, #d1d5db);
+
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  animation: abAuthModalFadeIn 0.28s ease;
+}
+
+/* Landing uses warm gold close-button hover, checkboxes, and success accent */
+.landing-page .modal-overlay.auth-modal {
+  --auth-close-hover-bg: var(--gold-light, #fffbeb);
+  --auth-close-hover-color: var(--gold-dark, #b45309);
+  --auth-checkbox: var(--gold, #c9943a);
+  --auth-success-bg: rgba(201, 148, 58, 0.1);
+  --auth-success-fg: var(--gold, #c9943a);
+}
+
+/* Browse & AdvertiserHome keep indigo links matching their primary CTA */
+.browse-page .modal-overlay.auth-modal,
+.advertiser-home-page .modal-overlay.auth-modal {
+  --auth-link: var(--indigo, #4f46e5);
+}
+
+/* Portal-themed teal overrides for owner / agency-directory routes */
+.owner-register-page .modal-overlay.auth-modal,
+.owner-home-page .modal-overlay.auth-modal,
+.browse-agencies-page .modal-overlay.auth-modal {
+  --auth-accent: var(--teal, #0891b2);
+  --auth-accent-dark: var(--teal-dark, #0e7490);
+  --auth-accent-light: var(--teal-light, #ecfeff);
+  --auth-accent-shadow: rgba(8, 145, 178, 0.28);
+  --auth-accent-focus: rgba(8, 145, 178, 0.12);
+  --auth-link: var(--teal-dark, #0e7490);
+  --gold-dim: var(--teal-dark, #0e7490);
+}
+
+.modal-overlay.auth-modal .modal {
+  background: var(--white, #ffffff);
+  color: var(--ink, #0d1117);
+  border-radius: 24px;
+  padding: 44px;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.3);
+  position: relative;
+  outline: none;
+  transform: none;
+  animation: abAuthModalDialogIn 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-overlay.auth-modal .modal h3 {
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink, #0d1117);
+  letter-spacing: -0.5px;
+  margin-bottom: 7px;
+  line-height: 1.2;
+}
+
+.modal-overlay.auth-modal .modal .sub {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  font-weight: 300;
+  margin-bottom: 24px;
+  line-height: 1.6;
+}
+
+.modal-overlay.auth-modal .modal-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 32px;
+  height: 32px;
+  background: var(--cream, #f9fafb);
+  border: none;
+  border-radius: 50%;
+  font-size: 18px;
+  cursor: pointer;
+  color: var(--ink-mid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.18s,
+    color 0.18s;
+  line-height: 1;
+}
+
+.modal-overlay.auth-modal .modal-close:hover {
+  background: var(--auth-close-hover-bg);
+  color: var(--auth-close-hover-color);
+}
+
+.modal-overlay.auth-modal .tab-bar {
+  display: flex;
+  gap: 4px;
+  background: var(--cream, #f9fafb);
+  border: 1px solid var(--border-cream);
+  border-radius: 50px;
+  padding: 4px;
+  margin-bottom: 24px;
+}
+
+.modal-overlay.auth-modal .tab-btn {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 18px;
+  border-radius: 50px;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font-body, system-ui, sans-serif);
+}
+
+.modal-overlay.auth-modal .tab-btn.active {
+  background: var(--white, #ffffff);
+  color: var(--ink, #0d1117);
+  box-shadow: 0 2px 8px rgba(13, 17, 23, 0.1);
+}
+
+.modal-overlay.auth-modal .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.modal-overlay.auth-modal .form-group {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.modal-overlay.auth-modal .form-group label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-mid);
+  letter-spacing: 0.2px;
+  margin-bottom: 5px;
+  text-transform: uppercase;
+}
+
+.modal-overlay.auth-modal .form-control {
+  width: 100%;
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-size: 14px;
+  color: var(--ink, #0d1117);
+  background: var(--cream, #f9fafb);
+  border: 1.5px solid var(--border-cream);
+  border-radius: 11px;
+  padding: 10px 14px;
+  outline: none;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
+  appearance: none;
+  line-height: 1.5;
+}
+
+.modal-overlay.auth-modal .form-control:focus {
+  border-color: var(--auth-accent);
+  background: var(--white, #ffffff);
+  box-shadow: 0 0 0 3px var(--auth-accent-focus);
+}
+
+.modal-overlay.auth-modal .form-control::placeholder {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.modal-overlay.auth-modal select.form-control {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23646d7a' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+  cursor: pointer;
+}
+
+.modal-overlay.auth-modal .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: none;
+  background: var(--auth-accent);
+  color: var(--white, #ffffff);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 10px var(--auth-accent-shadow);
+}
+
+.modal-overlay.auth-modal .btn-primary:hover:not(:disabled) {
+  background: var(--auth-accent-dark);
+  box-shadow: 0 6px 20px var(--auth-accent-shadow);
+  transform: translateY(-1px);
+}
+
+.modal-overlay.auth-modal .btn-amber {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: none;
+  background: var(--gold, #c9943a);
+  color: var(--ink, #0d1117);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 12px rgba(201, 148, 58, 0.28);
+}
+
+.modal-overlay.auth-modal .btn-amber:hover:not(:disabled) {
+  background: #e0aa4a;
+  box-shadow: 0 4px 20px rgba(201, 148, 58, 0.36);
+  transform: translateY(-1px);
+}
+
+.modal-overlay.auth-modal .btn-primary:disabled,
+.modal-overlay.auth-modal .btn-amber:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.modal-overlay.auth-modal .form-submit {
+  width: 100%;
+  justify-content: center;
+  font-size: 14px;
+  padding: 13px;
+  border-radius: 11px;
+  margin-top: 4px;
+}
+
+.modal-overlay.auth-modal .form-footer {
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-soft);
+  font-weight: 300;
+  margin-top: 14px;
+}
+
+.modal-overlay.auth-modal .form-footer a {
+  color: var(--auth-link);
+  text-decoration: none;
+}
+
+.modal-overlay.auth-modal .form-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay.auth-modal,
+  .modal-overlay.auth-modal .modal {
+    animation: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .modal-overlay.auth-modal .modal {
+    padding: 28px 20px;
+  }
+
+  .modal-overlay.auth-modal .form-row {
+    grid-template-columns: 1fr;
+  }
+}

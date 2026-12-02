@@ -6,6 +6,7 @@ import { Step1, Step2, Step3, Step4, Step5, Step6, Step7 } from './steps';
 import { useAuth } from '@/context/AuthContext';
 import { AuthModalContext } from '@/context/AuthModalContext';
 import { AuthModal } from '@/features/auth/AuthModal';
+import { Toast } from '@/components/ui/Toast';
 import { mapOwner, mapOwnerOnboarding } from '@/features/auth/registrationMappers';
 import { apiErrorMessage } from '@/lib/apiClient';
 import {
@@ -536,6 +537,9 @@ export function OwnerRegister({ initialData: customInitialData, initialStep = 1 
         </RegisterShell>
       </RegisterProvider>
       {authModal && <AuthModal submitVariant="primary" />}
+      <div className="auth-toast-slot">
+        <Toast />
+      </div>
     </div>
   );
 }
