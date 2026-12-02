@@ -56,6 +56,7 @@ import com.theadbasket.backend.lov.BookingDurationUnit;
 import com.theadbasket.backend.lov.FacingDirection;
 import com.theadbasket.backend.lov.TrafficType;
 import com.theadbasket.backend.owner.dto.AdminReviewRequest;
+import com.theadbasket.backend.common.storage.FileStorageService;
 import com.theadbasket.backend.owner.dto.ReorderMediaRequest;
 import com.theadbasket.backend.owner.dto.SyncFileMapping;
 import com.theadbasket.backend.owner.dto.SyncManifest;
@@ -88,6 +89,9 @@ class OwnerMediaSyncIntegrationTest {
 
     @Autowired
     private JwtService jwtService;
+
+    @Autowired
+    private FileStorageService fileStorageService;
 
     @Value("${app.storage.upload-dir:./uploads}")
     private String uploadDir;
@@ -1117,5 +1121,56 @@ class OwnerMediaSyncIntegrationTest {
                         .header("Authorization", "Bearer " + ownerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    @DisplayName("OrphanedMediaCleanupJob: real-DB sweep removes stale orphaned directories and preserves live listing directories")
+    void orphanSweep_deletesOrphanedDirectoriesAndPreservesLiveListing() throws Exception {
+        byte[] img1 = createTestJpeg(400, 300);
+        byte[] pdfBytes = createTestPdf();
+        SyncManifest manifest = new SyncManifest(
+                List.of(),
+                List.of(
+                        new SyncFileMapping(0, MediaCategory.DAY_PHOTO, UUID.randomUUID().toString()),
+                        new SyncFileMapping(1, MediaCategory.OWNERSHIP_DOC, UUID.randomUUID().toString())
+                )
+        );
+        mockMvc.perform(multipart("/api/owner/listings/" + listing.getId() + "/media/sync")
+                        .file(new MockMultipartFile("manifest", "", "application/json", objectMapper.writeValueAsBytes(manifest)))
+                        .file(new MockMultipartFile("files", "d1.jpg", "image/jpeg", img1))
+                        .file(new MockMultipartFile("files", "deed.pdf", "application/pdf", pdfBytes))
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk());
+
+        Path liveBbDir = Paths.get(uploadDir, "billboards", String.valueOf(listing.getId()));
+        Path liveDocDir = Paths.get(uploadDir, "documents", String.valueOf(listing.getId()));
+        Path orphanBbDir = Files.createDirectories(Paths.get(uploadDir, "billboards", "999999"));
+        Path orphanDocDir = Files.createDirectories(Paths.get(uploadDir, "documents", "999999"));
+        Files.writeString(orphanDocDir.resolve("stale.pdf"), "orphan");
+
+        java.nio.file.attribute.FileTime stale = java.nio.file.attribute.FileTime.from(
+                java.time.Instant.now().minus(java.time.Duration.ofMinutes(15)));
+        Files.setLastModifiedTime(orphanBbDir, stale);
+        Files.setLastModifiedTime(orphanDocDir.resolve("stale.pdf"), stale);
+        Files.setLastModifiedTime(orphanDocDir, stale);
+
+        OrphanedMediaCleanupJob sweepJob = new OrphanedMediaCleanupJob(
+                billboardListingRepository,
+                fileStorageService,
+                java.time.Clock.systemUTC(),
+                java.time.Duration.ofMinutes(5),
+                false,
+                100,
+                100,
+                false
+        );
+
+        OrphanedMediaCleanupJob.SweepResult result = sweepJob.sweepOrphanedDirectories();
+
+        assertThat(result.removed()).isEqualTo(2);
+        assertThat(Files.exists(orphanBbDir)).isFalse();
+        assertThat(Files.exists(orphanDocDir)).isFalse();
+        assertThat(Files.exists(liveBbDir)).isTrue();
+        assertThat(Files.exists(liveDocDir)).isTrue();
     }
 }

@@ -26,7 +26,8 @@
 
 ### Backend (`com.theadbasket.backend.owner`)
 - **New Constants Class:**
-  - `backend/src/main/java/com/theadbasket/backend/owner/StoragePaths.java`: Defines `BILLBOARDS_PREFIX = "billboards/"`, `DOCUMENTS_PREFIX = "documents/"`, `billboardsDir(Long listingId)`, and `documentsDir(Long listingId)`.
+  - `backend/src/main/java/com/theadbasket/backend/owner/StoragePaths.java`: Defines `BILLBOARDS_ROOT = "billboards"`, `DOCUMENTS_ROOT = "documents"`, `BILLBOARDS_PREFIX`, `DOCUMENTS_PREFIX`, `billboardsDir(Long listingId)`, and `documentsDir(Long listingId)`.
+  - `backend/src/main/java/com/theadbasket/backend/owner/OrphanedMediaCleanupJob.java`: Scheduled orphan sweep (`initialDelay` 60s, `fixedDelay` 1h, `@ConditionalOnProperty` `app.media.orphan-cleanup-enabled`) that scans `documents/` and `billboards/` for canonical positive `Long` directories (`LinkOption.NOFOLLOW_LINKS`, symlinks skipped) whose newest content `lastModifiedTime` is older than a configurable 5-minute grace period and whose `id` is absent from `billboard_listings` (batched in chunks of 500 via `BillboardListingRepository.findExistingIds`). Includes `app.media.orphan-cleanup-dry-run=true` default and a circuit breaker (`maxDeleteCount=100`, `maxDeletePercent=25%`) for safe rollout.
 - **Modified Services & DTOs:**
   - `backend/src/main/java/com/theadbasket/backend/owner/MediaCategory.java`: Added `MediaCategory.isPublicCategory(MediaCategory category)` (`category == null || category.isPublic()`).
   - `backend/src/main/java/com/theadbasket/backend/owner/dto/BillboardMediaDto.java`: Replaced inline public check with `MediaCategory.isPublicCategory(category)`.
@@ -70,12 +71,13 @@ flowchart TD
 
 ## 4. Verification & Testing Evidence
 
-- **Frontend Targeted Suites (`Vitest`):** `npx vitest run src/features/owner/mediaSyncBatcher.test.js src/pages/OwnerRegister/OwnerRegister.test.jsx src/pages/NewBillboardListing/NewBillboardListing.test.jsx` ➔ **3 / 3 files passed (100 / 100 tests passed)**:
-  - `src/features/owner/mediaSyncBatcher.test.js`: **13 / 13 passed**
-  - `src/pages/OwnerRegister/OwnerRegister.test.jsx`: **42 / 42 passed** (includes Step 7 `Legal Data` filename tests for `File`, wrapped `{ id, file }`, server-persisted metadata, and empty state, plus >50 MB chunking + retry + `413` non-retryable tests)
-  - `src/pages/NewBillboardListing/NewBillboardListing.test.jsx`: **45 / 45 passed** (includes multi-batch edit chunking + partial-edit error test)
+- **Frontend Full CI (`Prettier`, `ESLint`, `Vite`, `Vitest`):**
+  - `npm --prefix frontend run format:check` ➔ **Passed** (`All matched files use Prettier code style!`).
+  - `npm --prefix frontend run lint` ➔ **Passed** (`0` errors, `0` warnings).
+  - `npm --prefix frontend run build` ➔ **Passed** (`vite build`, 206 modules, 635ms).
+  - `npx vitest run` (full frontend suite) ➔ **23 / 23 files passed (367 / 367 tests passed)**, including `mediaSyncBatcher.test.js` (`13/13`), `OwnerRegister.test.jsx` (`42/42`), and `NewBillboardListing.test.jsx` (`45/45`).
 - **Backend Compilation & Tests (`Maven`):**
-  - `mvn -f backend/pom.xml test-compile` ➔ **BUILD SUCCESS** (153 main classes and 50 test classes compiled).
-  - `mvn -f backend/pom.xml test "-Dtest=OwnerListingServiceTest"` ➔ **21 / 21 passed** (`0` failures, `0` errors, `0` skipped; verifies `billboards/{id}` and `documents/{id}` cleanup on commit and synchronous fallback, neither touched on rollback, and `documents/{id}` still cleaned when `billboards/{id}` throws).
-  - `mvn -f backend/pom.xml test "-Dtest=OwnerMediaSyncIntegrationTest"` ➔ **17 / 17 passed** (`0` failures, `0` errors, `0` skipped; includes `reorderWithLegalDocsAndDeleteListing_cleansBothDirectories`, `syncMedia_replayAtCapBoundary_succeedsWithNoDuplicates`, and `syncMedia_replayWithStagedDeleteIds_succeedsWithNoSideEffects` on an `ACTIVE` listing).
-- **Orphaned Pre-Fix `documents/*` Note:** Any `documents/{id}` directories orphaned by listing deletions prior to this fix will remain on disk until removed by a one-time cleanup sweep (comparing `documents/{id}` against existing `billboard_listings.id` rows).
+  - `mvn -f backend/pom.xml test "-Dtest=OrphanedMediaCleanupJobTest,OwnerListingServiceTest,OwnerMediaSyncIntegrationTest"` ➔ **44 passed, 1 skipped** (`45` run, `0` failures, `0` errors):
+    - `OrphanedMediaCleanupJobTest`: **5 / 6 passed, 1 skipped** (`sweepOrphanedDirectories_skipsSymlinks` skipped on Windows without elevated symlink privilege; covers stale orphans, exact 5m grace boundary, `007`/overflow rejection, `dryRun`, circuit breaker abort, failure isolation, and 501-ID DB batching).
+    - `OwnerListingServiceTest`: **21 / 21 passed** (verifies `billboards/{id}` and `documents/{id}` cleanup on commit and synchronous fallback, neither touched on rollback, and `documents/{id}` still cleaned when `billboards/{id}` throws).
+    - `OwnerMediaSyncIntegrationTest`: **18 / 18 passed** (includes `orphanSweep_deletesOrphanedDirectoriesAndPreservesLiveListing`, `reorderWithLegalDocsAndDeleteListing_cleansBothDirectories`, `syncMedia_replayAtCapBoundary_succeedsWithNoDuplicates`, and `syncMedia_replayWithStagedDeleteIds_succeedsWithNoSideEffects` on an `ACTIVE` listing).

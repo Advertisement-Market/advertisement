@@ -5,8 +5,10 @@ package com.theadbasket.backend.owner;
  */
 public final class StoragePaths {
 
-    public static final String BILLBOARDS_PREFIX = "billboards/";
-    public static final String DOCUMENTS_PREFIX = "documents/";
+    public static final String BILLBOARDS_ROOT = "billboards";
+    public static final String DOCUMENTS_ROOT = "documents";
+    public static final String BILLBOARDS_PREFIX = BILLBOARDS_ROOT + "/";
+    public static final String DOCUMENTS_PREFIX = DOCUMENTS_ROOT + "/";
 
     private StoragePaths() {
     }
