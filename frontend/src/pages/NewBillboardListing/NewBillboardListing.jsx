@@ -15,10 +15,7 @@ import {
   dayStatusMapToRanges,
 } from '@/features/availability/availabilityUtils';
 import { ownerListingApi } from '@/features/owner/ownerListingApi';
-import {
-  planMediaSyncBatches,
-  executeMediaSyncBatches,
-} from '@/features/owner/mediaSyncBatcher';
+import { planMediaSyncBatches, executeMediaSyncBatches } from '@/features/owner/mediaSyncBatcher';
 import { normalizeUploadItem } from '../OwnerRegister/widgets';
 import { LISTINGS } from '@/pages/OwnerDashboard/data';
 import { apiErrorMessage } from '@/lib/apiClient';

@@ -1875,7 +1875,9 @@ describe('NewBillboardListing - Canonical Codes & Step 1 Validation', () => {
       await waitFor(() => {
         expect(updateSpy).toHaveBeenCalledTimes(1);
         expect(syncMediaSpy).toHaveBeenCalledTimes(2);
-        expect(screen.getByText(/Some changes were saved \(2 of 3 files uploaded\)/i)).toBeDefined();
+        expect(
+          screen.getByText(/Some changes were saved \(2 of 3 files uploaded\)/i),
+        ).toBeDefined();
       });
     });
   });

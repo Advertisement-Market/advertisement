@@ -18,10 +18,7 @@ import {
   isValidCityOrState,
 } from '@/lib/validators';
 import { ownerListingApi } from '@/features/owner/ownerListingApi';
-import {
-  planMediaSyncBatches,
-  executeMediaSyncBatches,
-} from '@/features/owner/mediaSyncBatcher';
+import { planMediaSyncBatches, executeMediaSyncBatches } from '@/features/owner/mediaSyncBatcher';
 import { normalizeUploadItem } from './widgets';
 import {
   saveOwnerRegisterDraft,
@@ -624,10 +621,10 @@ export function OwnerRegister({ initialData: customInitialData, initialStep = 1 
           onCancel={clearOwnerRegisterDraft}
         >
           <WizardBody
-          partialFailure={partialFailure}
-          onRetryMedia={handleRetryMedia}
-          retryingMedia={retryingMedia}
-        />
+            partialFailure={partialFailure}
+            onRetryMedia={handleRetryMedia}
+            retryingMedia={retryingMedia}
+          />
         </RegisterShell>
       </RegisterProvider>
       {authModal && <AuthModal submitVariant="primary" />}

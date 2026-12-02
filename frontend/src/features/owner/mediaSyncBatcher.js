@@ -110,8 +110,7 @@ export function planMediaSyncBatches({
     }
   }
 
-  const requiresMinDayPhotos =
-    listingStatus === 'ACTIVE' || listingStatus === 'PENDING_APPROVAL';
+  const requiresMinDayPhotos = listingStatus === 'ACTIVE' || listingStatus === 'PENDING_APPROVAL';
 
   const remainingDayDeletes = [...dayPhotoDeleteIds];
   let currentDayCount = existingDayCount;
@@ -172,7 +171,10 @@ export function isNonRetryableMediaError(err) {
  * Formats a user-facing error message for a failed media sync request.
  */
 export function formatMediaSyncErrorMessage(err) {
-  if (err?.response?.status === 413 || /MaxUploadSizeExceeded|Maximum upload size/i.test(err?.message || '')) {
+  if (
+    err?.response?.status === 413 ||
+    /MaxUploadSizeExceeded|Maximum upload size/i.test(err?.message || '')
+  ) {
     return 'One of your files exceeds the server upload size limit and cannot be uploaded.';
   }
   return err?.response?.data?.message || err?.message || 'Media upload failed.';
@@ -210,7 +212,9 @@ export async function executeMediaSyncBatches({
   for (let i = 0; i < totalBatches; i++) {
     const batch = batches[i];
     const pendingItems = (batch.items || []).filter((item) => !completedUploadIds.has(item.id));
-    const pendingDeletes = (batch.stagedDeleteIds || []).filter((id) => !completedDeleteIds.has(id));
+    const pendingDeletes = (batch.stagedDeleteIds || []).filter(
+      (id) => !completedDeleteIds.has(id),
+    );
 
     if (pendingItems.length === 0 && pendingDeletes.length === 0) {
       completedBatches++;
