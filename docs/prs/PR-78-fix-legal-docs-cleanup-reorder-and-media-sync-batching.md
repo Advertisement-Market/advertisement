@@ -1,6 +1,6 @@
 # Full-Stack Technical Document: Legal Document Deletion Cleanup, Public Media Reordering, Chunked Media Sync, & Step 7 Review Summary
 
-- **PR Link / Ticket:** [PR #76](https://github.com/Advertisement-Market/advertisement/pull/76) (related issue: [#64](https://github.com/Advertisement-Market/advertisement/issues/64#issuecomment-7287857200))
+- **PR Link / Ticket:** [PR #78](https://github.com/Advertisement-Market/advertisement/pull/78) (related issue: [#64](https://github.com/Advertisement-Market/advertisement/issues/64#issuecomment-7287857200))
 - **Author:** @vedant
 - **Date:** 2026-12-02
 - **Module / Route:** `backend/src/main/java/com/theadbasket/backend/owner`, `frontend/src/features/owner`, `frontend/src/pages/OwnerRegister`, `frontend/src/pages/NewBillboardListing`, `frontend/nginx.conf`
@@ -78,6 +78,6 @@ flowchart TD
   - `npx vitest run` (full frontend suite) ➔ **23 / 23 files passed (367 / 367 tests passed)**, including `mediaSyncBatcher.test.js` (`13/13`), `OwnerRegister.test.jsx` (`42/42`), and `NewBillboardListing.test.jsx` (`45/45`).
 - **Backend Compilation & Tests (`Maven`):**
   - `mvn -f backend/pom.xml test "-Dtest=OrphanedMediaCleanupJobTest,OwnerListingServiceTest,OwnerMediaSyncIntegrationTest"` ➔ **44 passed, 1 skipped** (`45` run, `0` failures, `0` errors):
-    - `OrphanedMediaCleanupJobTest`: **5 / 6 passed, 1 skipped** (`sweepOrphanedDirectories_skipsSymlinks` skipped on Windows without elevated symlink privilege; covers stale orphans, exact 5m grace boundary, `007`/overflow rejection, `dryRun`, circuit breaker abort, failure isolation, and 501-ID DB batching).
+    - `OrphanedMediaCleanupJobTest`: **6 / 7 passed, 1 skipped** (`sweepOrphanedDirectories_skipsSymlinks` skipped on Windows without elevated symlink privilege; covers stale orphans, exact 5m grace boundary, `007`/overflow rejection, `dryRun`, circuit breaker abort, breaker denominator excluding grace-skipped dirs, failure isolation, and 501-ID DB batching).
     - `OwnerListingServiceTest`: **21 / 21 passed** (verifies `billboards/{id}` and `documents/{id}` cleanup on commit and synchronous fallback, neither touched on rollback, and `documents/{id}` still cleaned when `billboards/{id}` throws).
     - `OwnerMediaSyncIntegrationTest`: **18 / 18 passed** (includes `orphanSweep_deletesOrphanedDirectoriesAndPreservesLiveListing`, `reorderWithLegalDocsAndDeleteListing_cleansBothDirectories`, `syncMedia_replayAtCapBoundary_succeedsWithNoDuplicates`, and `syncMedia_replayWithStagedDeleteIds_succeedsWithNoSideEffects` on an `ACTIVE` listing).

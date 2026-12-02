@@ -28,7 +28,7 @@ import com.theadbasket.backend.config.DateTimeConfig;
 /**
  * Periodically sweeps orphaned {@code documents/{id}} and {@code billboards/{id}} storage
  * directories whose parent {@link BillboardListing} row no longer exists in the database
- * (including legacy {@code documents/{id}} directories left behind before PR #76 or after an
+ * (including legacy {@code documents/{id}} directories left behind before PR #78 or after an
  * {@code afterCommit} crash).
  *
  * <p>Safety controls:
