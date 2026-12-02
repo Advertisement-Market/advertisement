@@ -287,6 +287,7 @@ class OwnerListingServiceTest {
 
         verify(billboardListingRepository).delete(listing);
         verify(fileStorageService).deleteDirectory("billboards/15");
+        verify(fileStorageService).deleteDirectory("documents/15");
     }
 
     @Test
@@ -308,8 +309,9 @@ class OwnerListingServiceTest {
                 sync.afterCommit();
             }
 
-            // After commit: physical files deleted
+            // After commit: physical files and documents deleted
             verify(fileStorageService).deleteDirectory("billboards/15");
+            verify(fileStorageService).deleteDirectory("documents/15");
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
@@ -332,7 +334,7 @@ class OwnerListingServiceTest {
                 sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
             }
 
-            // On rollback: deleteDirectory must NEVER be called
+            // On rollback: deleteDirectory must NEVER be called for either directory
             verify(fileStorageService, never()).deleteDirectory(any());
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
@@ -340,7 +342,7 @@ class OwnerListingServiceTest {
     }
 
     @Test
-    @DisplayName("deleteListing swallows exception in afterCommit to avoid turning committed delete into 500")
+    @DisplayName("deleteListing swallows exception in afterCommit and still deletes documents directory")
     void deleteListing_whenAfterCommitThrows_doesNotPropagateException() {
         BillboardListing listing = createSampleListing("Delete Error", owner);
         when(billboardListingRepository.findByIdAndUserIdForUpdate(15L, 1L)).thenReturn(Optional.of(listing));
@@ -350,12 +352,13 @@ class OwnerListingServiceTest {
         try {
             ownerListingService.deleteListing(15L, 1L);
 
-            // Trigger afterCommit: should catch and log exception without throwing
+            // Trigger afterCommit: should catch and log exception without throwing, and still clean documents/15
             for (TransactionSynchronization sync : TransactionSynchronizationManager.getSynchronizations()) {
                 sync.afterCommit();
             }
 
             verify(fileStorageService).deleteDirectory("billboards/15");
+            verify(fileStorageService).deleteDirectory("documents/15");
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }

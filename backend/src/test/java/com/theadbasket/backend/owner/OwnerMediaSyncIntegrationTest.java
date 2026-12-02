@@ -965,4 +965,157 @@ class OwnerMediaSyncIntegrationTest {
         mockMvc.perform(get(publicDocPath))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    @DisplayName("Reorder public gallery media when legal documents exist, reject document IDs in reorder, then delete listing and clean both directories")
+    void reorderWithLegalDocsAndDeleteListing_cleansBothDirectories() throws Exception {
+        byte[] img1 = createTestJpeg(400, 300);
+        byte[] img2 = createTestJpeg(400, 300);
+        byte[] pdfBytes = createTestPdf();
+
+        SyncManifest manifest = new SyncManifest(
+                List.of(),
+                List.of(
+                        new SyncFileMapping(0, MediaCategory.DAY_PHOTO, UUID.randomUUID().toString()),
+                        new SyncFileMapping(1, MediaCategory.DAY_PHOTO, UUID.randomUUID().toString()),
+                        new SyncFileMapping(2, MediaCategory.OWNERSHIP_DOC, UUID.randomUUID().toString())
+                )
+        );
+
+        mockMvc.perform(multipart("/api/owner/listings/" + listing.getId() + "/media/sync")
+                        .file(new MockMultipartFile("manifest", "", "application/json", objectMapper.writeValueAsBytes(manifest)))
+                        .file(new MockMultipartFile("files", "d1.jpg", "image/jpeg", img1))
+                        .file(new MockMultipartFile("files", "d2.jpg", "image/jpeg", img2))
+                        .file(new MockMultipartFile("files", "deed.pdf", "application/pdf", pdfBytes))
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3));
+
+        List<BillboardMedia> allMedia = billboardMediaRepository.findByBillboardIdOrderByDisplayOrderAscCreatedTsAsc(listing.getId());
+        List<BillboardMedia> publicMedia = allMedia.stream()
+                .filter(m -> MediaCategory.isPublicCategory(m.getCategory()))
+                .toList();
+        BillboardMedia docMedia = allMedia.stream()
+                .filter(m -> !MediaCategory.isPublicCategory(m.getCategory()))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(publicMedia).hasSize(2);
+        Long p1 = publicMedia.get(0).getId();
+        Long p2 = publicMedia.get(1).getId();
+
+        // 1. Reorder only public media IDs -> succeeds with 200 and updates displayOrder
+        mockMvc.perform(put("/api/owner/listings/" + listing.getId() + "/media/reorder")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ReorderMediaRequest(List.of(p2, p1)))))
+                .andExpect(status().isOk());
+
+        assertThat(billboardMediaRepository.findById(p2).orElseThrow().getDisplayOrder()).isEqualTo(1);
+        assertThat(billboardMediaRepository.findById(p1).orElseThrow().getDisplayOrder()).isEqualTo(2);
+
+        // 2. Negative test: including private document ID in reorder payload is rejected with 400 VALIDATION_FAILED
+        mockMvc.perform(put("/api/owner/listings/" + listing.getId() + "/media/reorder")
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ReorderMediaRequest(List.of(p2, p1, docMedia.getId())))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"));
+
+        // 3. Delete listing and verify both billboards/{id} and documents/{id} are removed from disk
+        Path billboardsDir = Paths.get(uploadDir, "billboards", String.valueOf(listing.getId()));
+        Path documentsDir = Paths.get(uploadDir, "documents", String.valueOf(listing.getId()));
+        assertThat(Files.exists(billboardsDir)).isTrue();
+        assertThat(Files.exists(documentsDir)).isTrue();
+
+        mockMvc.perform(delete("/api/owner/listings/" + listing.getId())
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isNoContent());
+
+        assertThat(billboardListingRepository.findById(listing.getId())).isEmpty();
+        assertThat(billboardMediaRepository.findByBillboardIdOrderByDisplayOrderAscCreatedTsAsc(listing.getId())).isEmpty();
+        assertThat(Files.exists(billboardsDir)).isFalse();
+        assertThat(Files.exists(documentsDir)).isFalse();
+    }
+
+    @Test
+    @DisplayName("syncMedia: replaying an already-committed batch at category cap (OWNERSHIP_DOC=1) succeeds with no duplicates")
+    void syncMedia_replayAtCapBoundary_succeedsWithNoDuplicates() throws Exception {
+        byte[] pdfBytes = createTestPdf();
+        String uploadId = UUID.randomUUID().toString();
+        SyncManifest manifest = new SyncManifest(
+                List.of(),
+                List.of(new SyncFileMapping(0, MediaCategory.OWNERSHIP_DOC, uploadId))
+        );
+
+        // First call commits the document at cap=1
+        mockMvc.perform(multipart("/api/owner/listings/" + listing.getId() + "/media/sync")
+                        .file(new MockMultipartFile("manifest", "", "application/json", objectMapper.writeValueAsBytes(manifest)))
+                        .file(new MockMultipartFile("files", "deed.pdf", "application/pdf", pdfBytes))
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+
+        // Replay of the exact same uploadId at cap=1 must succeed idempotently with no cap error or duplicate row
+        mockMvc.perform(multipart("/api/owner/listings/" + listing.getId() + "/media/sync")
+                        .file(new MockMultipartFile("manifest", "", "application/json", objectMapper.writeValueAsBytes(manifest)))
+                        .file(new MockMultipartFile("files", "deed.pdf", "application/pdf", pdfBytes))
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+
+        assertThat(billboardMediaRepository.findByBillboardIdOrderByDisplayOrderAscCreatedTsAsc(listing.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("syncMedia: replaying a committed batch with stagedDeleteIds on ACTIVE listing skips missing IDs without decrementing categoryCounts")
+    void syncMedia_replayWithStagedDeleteIds_succeedsWithNoSideEffects() throws Exception {
+        byte[] img1 = createTestJpeg(400, 300);
+        byte[] img2 = createTestJpeg(400, 300);
+        byte[] img3 = createTestJpeg(400, 300);
+        SyncManifest initManifest = new SyncManifest(
+                List.of(),
+                List.of(
+                        new SyncFileMapping(0, MediaCategory.DAY_PHOTO, UUID.randomUUID().toString()),
+                        new SyncFileMapping(1, MediaCategory.DAY_PHOTO, UUID.randomUUID().toString())
+                )
+        );
+        mockMvc.perform(multipart("/api/owner/listings/" + listing.getId() + "/media/sync")
+                        .file(new MockMultipartFile("manifest", "", "application/json", objectMapper.writeValueAsBytes(initManifest)))
+                        .file(new MockMultipartFile("files", "d1.jpg", "image/jpeg", img1))
+                        .file(new MockMultipartFile("files", "d2.jpg", "image/jpeg", img2))
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk());
+
+        // Promote listing to ACTIVE so DAY_PHOTO >= 2 is strictly enforced
+        listing.setStatus(BillboardStatus.ACTIVE);
+        billboardListingRepository.save(listing);
+
+        List<BillboardMedia> existing = billboardMediaRepository.findByBillboardIdOrderByDisplayOrderAscCreatedTsAsc(listing.getId());
+        Long deleteId = existing.get(0).getId();
+
+        String replacementUploadId = UUID.randomUUID().toString();
+        SyncManifest replaceManifest = new SyncManifest(
+                List.of(deleteId),
+                List.of(new SyncFileMapping(0, MediaCategory.DAY_PHOTO, replacementUploadId))
+        );
+        byte[] replaceManifestBytes = objectMapper.writeValueAsBytes(replaceManifest);
+
+        // First replacement call: deletes d1 and inserts d3 (count remains 2)
+        mockMvc.perform(multipart("/api/owner/listings/" + listing.getId() + "/media/sync")
+                        .file(new MockMultipartFile("manifest", "", "application/json", replaceManifestBytes))
+                        .file(new MockMultipartFile("files", "d3.jpg", "image/jpeg", img3))
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        // Replay of the same replacement batch: if missing deleteId decremented categoryCounts,
+        // count would drop to 1 and fail with 409 MINIMUM_DAY_PHOTOS_REQUIRED on the ACTIVE listing.
+        mockMvc.perform(multipart("/api/owner/listings/" + listing.getId() + "/media/sync")
+                        .file(new MockMultipartFile("manifest", "", "application/json", replaceManifestBytes))
+                        .file(new MockMultipartFile("files", "d3.jpg", "image/jpeg", img3))
+                        .header("Authorization", "Bearer " + ownerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+    }
 }

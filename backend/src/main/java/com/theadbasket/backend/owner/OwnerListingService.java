@@ -412,21 +412,27 @@ public class OwnerListingService {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    try {
-                        fileStorageService.deleteDirectory("billboards/" + id);
-                        log.info("Cleaned physical media directory for billboard listing id={}", id);
-                    } catch (Exception e) {
-                        log.error("Failed to delete physical media directory for billboard listing id={}: {}", id, e.getMessage(), e);
-                    }
+                    deleteListingDirectories(id);
                 }
             });
         } else {
-            log.warn("Transaction synchronization not active for listing delete id={}; cleaning directory synchronously", id);
-            try {
-                fileStorageService.deleteDirectory("billboards/" + id);
-            } catch (Exception e) {
-                log.error("Failed to synchronously delete physical media directory for billboard listing id={}: {}", id, e.getMessage(), e);
-            }
+            log.warn("Transaction synchronization not active for listing delete id={}; cleaning directories synchronously", id);
+            deleteListingDirectories(id);
+        }
+    }
+
+    private void deleteListingDirectories(Long listingId) {
+        deleteDirectoryQuietly(listingId, StoragePaths.billboardsDir(listingId), "physical media");
+        deleteDirectoryQuietly(listingId, StoragePaths.documentsDir(listingId), "private documents");
+    }
+
+    private void deleteDirectoryQuietly(Long listingId, String directoryPath, String label) {
+        try {
+            fileStorageService.deleteDirectory(directoryPath);
+            log.info("Cleaned {} directory '{}' for billboard listing id={}", label, directoryPath, listingId);
+        } catch (Exception e) {
+            log.error("Failed to delete {} directory '{}' for billboard listing id={}: {}",
+                    label, directoryPath, listingId, e.getMessage(), e);
         }
     }
 
