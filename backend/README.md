@@ -216,6 +216,33 @@ DEBUG ... LoggingAspect : ← AuthController.register() [637 ms]
 - Servlet filters are intentionally out of scope (proxying a filter breaks it), so the aspect
   targets `@RestController` + `@Service` only (public methods).
 
+## Email (SMTP)
+
+Outbound transactional email is sent through Spring's auto-configured `JavaMailSender`,
+wrapped by `email/EmailService`. Dispatch is **asynchronous** (a dedicated, bounded
+`emailTaskExecutor` in `config/AsyncConfig`) so a slow SMTP host never blocks a request
+thread, and **best-effort** — a send failure is logged and swallowed, never propagated to
+the caller's transaction. Recipient addresses are masked in logs (`j***@example.com`).
+
+- **Switching it on:** `MAIL_ENABLED` (bound to `app.mail.enabled`) defaults to `false`, so
+  dev and CI never send mail; `EmailService` logs the intent and skips. Set it `true` in any
+  environment that should actually deliver.
+- **Transport:** configured under `spring.mail.*` from env vars — `MAIL_HOST`/`MAIL_PORT`
+  (default `localhost:1025`), `MAIL_USERNAME`/`MAIL_PASSWORD`, `MAIL_SMTP_AUTH`,
+  `MAIL_SMTP_STARTTLS`. Envelope "From" is `MAIL_FROM` / `MAIL_FROM_NAME`. See
+  [`.env.example`](.env.example).
+- **Local dev:** run a fake SMTP inbox so nothing reaches real mailboxes, e.g. Mailpit:
+  ```bash
+  docker run -d --name mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit
+  ```
+  then set `MAIL_ENABLED=true` and open the web UI at <http://localhost:8025>.
+- **Production:** point the same transport at a real provider. A Gmail account works for low
+  volume (`smtp.gmail.com:587`, auth + STARTTLS, a 16-char **App Password** — requires 2FA on
+  the account, and is rate-limited to ~500/day), but a transactional provider (Amazon SES,
+  SendGrid, Mailgun, Postmark, Brevo) is preferred for deliverability at scale.
+- **Usage:** `emailService.sendHtmlEmail(to, subject, htmlBody)` returns a
+  `CompletableFuture<Void>` callers may ignore (fire-and-forget) or await.
+
 ## Refresh-token cleanup
 
 Refresh tokens are pure housekeeping once expired/rotated, so old rows are deleted after **30 days**.
@@ -248,6 +275,7 @@ mvn verify            # also runs the Testcontainers IT (needs Docker)
 - `RefreshTokenRepositoryTest` — `@DataJpaTest` (H2) for the age-based cleanup DELETE predicate.
 - `TheAdBasketApplicationTests` — context boots under H2 + Flyway.
 - `UserRepositoryIT` — runs against real PostgreSQL 18 via Testcontainers (**Docker required**).
+- `EmailServiceTest` — Mockito unit test for HTML mail composition, the enabled/disabled gate, and best-effort failure handling.
 
 ## Media uploads
 
