@@ -1,6 +1,6 @@
 # Backend Technical Document: Transactional Email (SMTP) Support
 
-- **PR Link / Ticket:** Advertisement-Market/advertisement#78 (closes #77)
+- **PR Link / Ticket:** Advertisement-Market/advertisement#79 (closes #77)
 - **Author:** @AshuLaley
 - **Date:** 2026-12-02
 - **Module / Package:** `backend/src/main/java/com/theadbasket/backend/email`
