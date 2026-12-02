@@ -26,6 +26,7 @@ import {
   ApprovalOptions,
   UploadZone,
   MinBookingInput,
+  getUploadItemFilename,
 } from './widgets';
 import { AvailabilityCalendar, PricingTable, MapPin } from './calendar';
 import { ImageLightboxModal } from '@/components/ui/ImageLightboxModal/ImageLightboxModal';
@@ -1283,7 +1284,9 @@ function ReviewSection({ title, editStep, body }) {
           Edit →
         </button>
       </div>
-      <div className="review-section-body">{body || '—'}</div>
+      <div className="review-section-body" style={{ overflowWrap: 'anywhere' }}>
+        {body || '—'}
+      </div>
     </>
   );
 }
@@ -1369,10 +1372,22 @@ export function Step7() {
         <ReviewSection
           title="Legal Data"
           editStep={6}
-          body={join([
-            v('f_ownership') === 'leased' ? 'Leased / Rented' : 'Owned',
-            v('f_licenseNo'),
-          ])}
+          body={(() => {
+            const ownershipDocNames = (field('f_ownershipDocs') || [])
+              .map(getUploadItemFilename)
+              .filter(Boolean)
+              .join(', ');
+            const approvalDocNames = (field('f_approvalDocs') || [])
+              .map(getUploadItemFilename)
+              .filter(Boolean)
+              .join(', ');
+            return join([
+              v('f_ownership') === 'leased' ? 'Leased / Rented' : 'Owned',
+              v('f_licenseNo'),
+              `Ownership doc: ${ownershipDocNames || 'None uploaded'}`,
+              `Approval doc: ${approvalDocNames || 'None uploaded'}`,
+            ]);
+          })()}
         />
       </div>
 
