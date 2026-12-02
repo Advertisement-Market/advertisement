@@ -55,8 +55,7 @@ class OrphanedMediaCleanupJobTest {
                 Duration.ofMinutes(5),
                 dryRun,
                 maxCount,
-                maxPercent,
-                false
+                maxPercent
         );
     }
 

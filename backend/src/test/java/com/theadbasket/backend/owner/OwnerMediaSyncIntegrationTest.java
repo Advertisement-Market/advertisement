@@ -1161,8 +1161,7 @@ class OwnerMediaSyncIntegrationTest {
                 java.time.Duration.ofMinutes(5),
                 false,
                 100,
-                100,
-                false
+                100
         );
 
         OrphanedMediaCleanupJob.SweepResult result = sweepJob.sweepOrphanedDirectories();

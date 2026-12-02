@@ -39,7 +39,8 @@ import com.theadbasket.backend.config.DateTimeConfig;
  *   <li>Checks the newest {@code lastModifiedTime} across the directory and its contents against a
  *       configurable grace period so in-flight uploads are skipped.</li>
  *   <li>Queries {@code billboard_listings} in batches of 500 IDs.</li>
- *   <li>Aborts the entire sweep via a circuit breaker if orphan counts exceed configured thresholds.</li>
+ *   <li>Aborts the entire sweep via a circuit breaker if orphan counts exceed configured thresholds
+ *       (measured against DB-checked candidates, never diluted by grace-skipped entries).</li>
  * </ul>
  */
 @Component
@@ -49,10 +50,12 @@ public class OrphanedMediaCleanupJob {
     private static final Logger log = LoggerFactory.getLogger(OrphanedMediaCleanupJob.class);
 
     static final int DB_QUERY_BATCH_SIZE = 500;
-    private static final int MIN_SCANNED_FOR_PERCENT_BREAKER = 10;
+    private static final int MIN_CANDIDATES_FOR_PERCENT_BREAKER = 10;
+    private static final int MAX_DRY_RUN_LOG_ENTRIES = 50;
 
     public record SweepResult(
             int scanned,
+            int checkedCandidates,
             int skippedGrace,
             int skippedInvalid,
             int orphaned,
@@ -78,7 +81,6 @@ public class OrphanedMediaCleanupJob {
     private final boolean dryRun;
     private final int maxDeleteCount;
     private final int maxDeletePercent;
-    private final boolean bypassCircuitBreaker;
 
     @Autowired
     public OrphanedMediaCleanupJob(
@@ -88,8 +90,7 @@ public class OrphanedMediaCleanupJob {
             @Value("${app.media.orphan-cleanup-grace-period-minutes:5}") long gracePeriodMinutes,
             @Value("${app.media.orphan-cleanup-dry-run:true}") boolean dryRun,
             @Value("${app.media.orphan-cleanup-max-delete-count:100}") int maxDeleteCount,
-            @Value("${app.media.orphan-cleanup-max-delete-percent:25}") int maxDeletePercent,
-            @Value("${app.media.orphan-cleanup-bypass-circuit-breaker:false}") boolean bypassCircuitBreaker) {
+            @Value("${app.media.orphan-cleanup-max-delete-percent:25}") int maxDeletePercent) {
         this(
                 billboardListingRepository,
                 fileStorageService,
@@ -97,8 +98,11 @@ public class OrphanedMediaCleanupJob {
                 Duration.ofMinutes(Math.max(0, gracePeriodMinutes)),
                 dryRun,
                 maxDeleteCount,
-                maxDeletePercent,
-                bypassCircuitBreaker
+                maxDeletePercent
+        );
+        log.info(
+                "OrphanedMediaCleanupJob initialized: dryRun={} gracePeriodMinutes={} maxDeleteCount={} maxDeletePercent={}%",
+                this.dryRun, this.gracePeriod.toMinutes(), this.maxDeleteCount, this.maxDeletePercent
         );
     }
 
@@ -109,8 +113,7 @@ public class OrphanedMediaCleanupJob {
             Duration gracePeriod,
             boolean dryRun,
             int maxDeleteCount,
-            int maxDeletePercent,
-            boolean bypassCircuitBreaker) {
+            int maxDeletePercent) {
         this.billboardListingRepository = billboardListingRepository;
         this.fileStorageService = fileStorageService;
         this.clock = (clock != null) ? clock : Clock.system(DateTimeConfig.IST_ZONE);
@@ -118,7 +121,6 @@ public class OrphanedMediaCleanupJob {
         this.dryRun = dryRun;
         this.maxDeleteCount = maxDeleteCount;
         this.maxDeletePercent = maxDeletePercent;
-        this.bypassCircuitBreaker = bypassCircuitBreaker;
     }
 
     @Scheduled(
@@ -144,13 +146,15 @@ public class OrphanedMediaCleanupJob {
         int totalScanned = docsScan.scanned() + bbScan.scanned();
         int totalSkippedGrace = docsScan.skippedGrace() + bbScan.skippedGrace();
         int totalSkippedInvalid = docsScan.skippedInvalid() + bbScan.skippedInvalid();
+        int checkedCandidates = docsScan.candidates().size() + bbScan.candidates().size();
 
         Set<Long> allCandidateIds = new HashSet<>();
         allCandidateIds.addAll(docsScan.candidates().keySet());
         allCandidateIds.addAll(bbScan.candidates().keySet());
 
         if (allCandidateIds.isEmpty()) {
-            SweepResult empty = new SweepResult(totalScanned, totalSkippedGrace, totalSkippedInvalid, 0, 0, 0, false, dryRun);
+            SweepResult empty = new SweepResult(
+                    totalScanned, 0, totalSkippedGrace, totalSkippedInvalid, 0, 0, 0, false, dryRun);
             logSummary(empty);
             return empty;
         }
@@ -161,22 +165,28 @@ public class OrphanedMediaCleanupJob {
         collectOrphans(docsScan.candidates(), existingIds, orphans);
         collectOrphans(bbScan.candidates(), existingIds, orphans);
 
-        if (!bypassCircuitBreaker && isCircuitBreakerTripped(orphans.size(), totalScanned)) {
-            log.error("Orphaned media cleanup ABORTED by circuit breaker: orphans={} scanned={} (maxCount={}, maxPercent={}%)",
-                    orphans.size(), totalScanned, maxDeleteCount, maxDeletePercent);
+        if (isCircuitBreakerTripped(orphans.size(), checkedCandidates)) {
+            log.error(
+                    "Orphaned media cleanup ABORTED by circuit breaker: orphans={} checkedCandidates={} (maxCount={}, maxPercent={}%)",
+                    orphans.size(), checkedCandidates, maxDeleteCount, maxDeletePercent);
             SweepResult aborted = new SweepResult(
-                    totalScanned, totalSkippedGrace, totalSkippedInvalid, orphans.size(), 0, 0, true, dryRun);
+                    totalScanned, checkedCandidates, totalSkippedGrace, totalSkippedInvalid,
+                    orphans.size(), 0, 0, true, dryRun);
             logSummary(aborted);
             return aborted;
         }
 
         int removed = 0;
         int failed = 0;
+        int dryRunLogged = 0;
         for (Map.Entry<Long, String> orphan : orphans) {
             Long listingId = orphan.getKey();
             String relativeDir = orphan.getValue();
             if (dryRun) {
-                log.info("[DRY-RUN] Would remove orphaned directory '{}' (missing listing id={})", relativeDir, listingId);
+                if (dryRunLogged < MAX_DRY_RUN_LOG_ENTRIES) {
+                    log.info("[DRY-RUN] Would remove orphaned directory '{}' (missing listing id={})", relativeDir, listingId);
+                    dryRunLogged++;
+                }
                 continue;
             }
             try {
@@ -189,9 +199,14 @@ public class OrphanedMediaCleanupJob {
                         relativeDir, listingId, e.getMessage(), e);
             }
         }
+        if (dryRun && orphans.size() > MAX_DRY_RUN_LOG_ENTRIES) {
+            log.info("[DRY-RUN] ... and {} more orphaned director(y/ies) omitted from log",
+                    orphans.size() - MAX_DRY_RUN_LOG_ENTRIES);
+        }
 
         SweepResult result = new SweepResult(
-                totalScanned, totalSkippedGrace, totalSkippedInvalid, orphans.size(), removed, failed, false, dryRun);
+                totalScanned, checkedCandidates, totalSkippedGrace, totalSkippedInvalid,
+                orphans.size(), removed, failed, false, dryRun);
         logSummary(result);
         return result;
     }
@@ -280,12 +295,12 @@ public class OrphanedMediaCleanupJob {
         }
     }
 
-    private boolean isCircuitBreakerTripped(int orphanCount, int totalScanned) {
+    private boolean isCircuitBreakerTripped(int orphanCount, int checkedCandidates) {
         if (orphanCount > maxDeleteCount) {
             return true;
         }
-        if (totalScanned >= MIN_SCANNED_FOR_PERCENT_BREAKER && totalScanned > 0) {
-            double pct = (orphanCount * 100.0) / totalScanned;
+        if (checkedCandidates >= MIN_CANDIDATES_FOR_PERCENT_BREAKER && checkedCandidates > 0) {
+            double pct = (orphanCount * 100.0) / checkedCandidates;
             return pct > maxDeletePercent;
         }
         return false;
@@ -293,8 +308,8 @@ public class OrphanedMediaCleanupJob {
 
     private void logSummary(SweepResult r) {
         log.info(
-                "Orphaned media sweep summary: dryRun={} aborted={} scanned={} skippedGrace={} skippedInvalid={} orphaned={} removed={} failed={}",
-                r.dryRun(), r.abortedByCircuitBreaker(), r.scanned(), r.skippedGrace(),
+                "Orphaned media sweep summary: dryRun={} aborted={} scanned={} checkedCandidates={} skippedGrace={} skippedInvalid={} orphaned={} removed={} failed={}",
+                r.dryRun(), r.abortedByCircuitBreaker(), r.scanned(), r.checkedCandidates(), r.skippedGrace(),
                 r.skippedInvalid(), r.orphaned(), r.removed(), r.failed()
         );
     }
