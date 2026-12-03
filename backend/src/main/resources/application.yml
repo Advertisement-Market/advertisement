@@ -84,6 +84,14 @@ management:
     refresh:
       # Access control is enforced by ActuatorSecurityConfig (HTTP Basic), not here.
       access: unrestricted
+  health:
+    mail:
+      # spring-boot-starter-mail auto-enables MailHealthIndicator, which pings the SMTP
+      # host on every /actuator/health call. Email is best-effort and the API must stay up
+      # even when SMTP is down or absent (e.g. dev without Mailpit), so it is excluded from
+      # the health aggregate — otherwise the Docker healthcheck would mark the container
+      # unhealthy whenever mail is unreachable.
+      enabled: false
 
 info:
   app:
