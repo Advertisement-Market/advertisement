@@ -7,7 +7,12 @@ import { useAuth } from '@/context/AuthContext';
 import { apiErrorMessage } from '@/lib/apiClient';
 import { Button } from '@/components/ui/Button';
 import { GoogleButton } from '@/features/auth/GoogleButton';
+import { authApi } from '@/features/auth/authApi';
 import './AuthModal.css';
+
+// Interim password-reset code accepted by the backend until real code generation lands (#76).
+// Surfaced here because email delivery is disabled in dev/demo builds.
+const DEMO_RESET_CODE = '123456';
 
 // Common country dialling codes (label kept ASCII — flag emoji don't render on Windows).
 const DIAL_CODES = [
@@ -131,7 +136,7 @@ function TabBar({ active, onSwitch }) {
   );
 }
 
-function LoginView({ headingId, onSwitch, onSubmit, onGoogle, submitClass, submitting, error }) {
+function LoginView({ headingId, onSwitch, onForgot, onSubmit, onGoogle, submitClass, submitting, error }) {
   return (
     <>
       <h3 id={headingId}>Welcome back</h3>
@@ -222,7 +227,10 @@ function LoginView({ headingId, onSwitch, onSubmit, onGoogle, submitClass, submi
           <a
             href="#"
             style={{ fontSize: 13, color: 'var(--auth-link)' }}
-            onClick={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.preventDefault();
+              onForgot();
+            }}
           >
             Forgot password?
           </a>
@@ -413,6 +421,178 @@ function RegisterView({ headingId, onSwitch, onSubmit, onGoogle, submitClass, su
   );
 }
 
+function ErrorAlert({ message }) {
+  if (!message) return null;
+  return (
+    <div
+      className="auth-error-alert"
+      role="alert"
+      style={{
+        background: '#fef2f2',
+        border: '1px solid #fecaca',
+        borderRadius: 8,
+        padding: '10px 14px',
+        color: '#991b1b',
+        fontSize: 13,
+        marginBottom: 14,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+      }}
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{ flexShrink: 0 }}
+      >
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+      <span>{message}</span>
+    </div>
+  );
+}
+
+function ForgotView({ headingId, onBack, onSubmit, submitClass, submitting, error }) {
+  return (
+    <>
+      <h3 id={headingId}>Forgot your password?</h3>
+      <p className="sub">Enter your account email and we&apos;ll send you a 6-digit reset code.</p>
+      <ErrorAlert message={error} />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit(new FormData(e.currentTarget));
+        }}
+      >
+        <div className="form-group">
+          <label>Email Address</label>
+          <input
+            type="email"
+            name="email"
+            className="form-control"
+            placeholder="you@company.com"
+            autoComplete="email"
+            required
+          />
+        </div>
+        <button
+          type="submit"
+          className={cn(submitClass, 'form-submit')}
+          disabled={submitting}
+          style={{ marginTop: 4 }}
+        >
+          {submitting ? 'Sending…' : 'Send reset code'}
+        </button>
+      </form>
+      <p className="form-footer">
+        Remembered it?{' '}
+        <a
+          href="#"
+          onClick={(e) => {
+            e.preventDefault();
+            onBack();
+          }}
+        >
+          Back to sign in
+        </a>
+      </p>
+    </>
+  );
+}
+
+function ResetView({ headingId, email, notice, onBack, onSubmit, submitClass, submitting, error }) {
+  return (
+    <>
+      <h3 id={headingId}>Enter verification code</h3>
+      <p className="sub">
+        {email ? (
+          <>
+            We sent a 6-digit code to <strong>{email}</strong> if an account exists. Enter it below
+            with your new password.
+          </>
+        ) : (
+          'Enter the 6-digit code from your email along with your new password.'
+        )}
+      </p>
+      {notice && (
+        <div
+          role="note"
+          style={{
+            background: 'var(--auth-accent-light, #fffbeb)',
+            border: '1px solid rgba(180,83,9,0.25)',
+            borderRadius: 8,
+            padding: '8px 12px',
+            color: '#92400e',
+            fontSize: 12.5,
+            marginBottom: 14,
+          }}
+        >
+          {notice}
+        </div>
+      )}
+      <ErrorAlert message={error} />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit(new FormData(e.currentTarget));
+        }}
+      >
+        <div className="form-group">
+          <label>Verification Code</label>
+          <input
+            type="text"
+            name="otp"
+            className="form-control"
+            placeholder="6-digit code"
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            pattern="[0-9]{6}"
+            maxLength={6}
+            title="Enter the 6-digit code"
+            required
+          />
+        </div>
+        <div className="form-group">
+          <label>New Password</label>
+          <PasswordInput
+            name="newPassword"
+            placeholder="Min 8 characters"
+            minLength={8}
+            autoComplete="new-password"
+          />
+        </div>
+        <button
+          type="submit"
+          className={cn(submitClass, 'form-submit')}
+          disabled={submitting}
+          style={{ marginTop: 4 }}
+        >
+          {submitting ? 'Resetting…' : 'Reset password'}
+        </button>
+      </form>
+      <p className="form-footer">
+        <a
+          href="#"
+          onClick={(e) => {
+            e.preventDefault();
+            onBack();
+          }}
+        >
+          Back to sign in
+        </a>
+      </p>
+    </>
+  );
+}
+
 function SuccessView({ headingId, onBrowse, submitVariant }) {
   return (
     <div style={{ textAlign: 'center', padding: '28px 0' }}>
@@ -560,6 +740,8 @@ export function AuthModal({ submitVariant = 'amber' }) {
   const [submitting, setSubmitting] = useState(false);
   const [loginError, setLoginError] = useState(null);
   const [registerError, setRegisterError] = useState(null);
+  const [resetError, setResetError] = useState(null);
+  const [resetEmail, setResetEmail] = useState('');
   const headingId = useId();
   const modalRef = useRef(null);
   const open = view !== null;
@@ -568,12 +750,14 @@ export function AuthModal({ submitVariant = 'amber' }) {
   const handleClose = useCallback(() => {
     setLoginError(null);
     setRegisterError(null);
+    setResetError(null);
     close();
   }, [close]);
 
   const handleSwitch = (newView) => {
     setLoginError(null);
     setRegisterError(null);
+    setResetError(null);
     setView(newView);
   };
 
@@ -707,6 +891,50 @@ export function AuthModal({ submitVariant = 'amber' }) {
     }
   };
 
+  const handleForgot = async (formData) => {
+    const email = String(formData.get('email') || '').trim();
+    setSubmitting(true);
+    setResetError(null);
+    try {
+      // Backend responds the same whether or not the account exists; advance to the code step
+      // regardless so the UI never reveals account existence.
+      await authApi.forgotPassword(email);
+    } catch (err) {
+      // A validation error (e.g. malformed email) is worth surfacing; anything else we swallow
+      // to preserve non-enumeration and still let the user enter a code.
+      if (err?.response?.status === 400) {
+        setResetError(apiErrorMessage(err));
+        setSubmitting(false);
+        return;
+      }
+    }
+    setResetEmail(email);
+    setResetError(null);
+    setView('reset');
+    setSubmitting(false);
+  };
+
+  const handleReset = async (formData) => {
+    setSubmitting(true);
+    setResetError(null);
+    try {
+      await authApi.resetPassword(
+        resetEmail || String(formData.get('email') || '').trim(),
+        String(formData.get('otp') || '').trim(),
+        formData.get('newPassword'),
+      );
+      showToast('Password updated. Please sign in with your new password.');
+      setResetEmail('');
+      setView('login');
+    } catch (err) {
+      const msg = apiErrorMessage(err);
+      setResetError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (!open) return null;
 
   return (
@@ -727,11 +955,34 @@ export function AuthModal({ submitVariant = 'amber' }) {
             <LoginView
               headingId={headingId}
               onSwitch={handleSwitch}
+              onForgot={() => handleSwitch('forgot')}
               onSubmit={handleLogin}
               onGoogle={handleGoogle}
               submitClass={submitClass}
               submitting={submitting}
               error={loginError}
+            />
+          )}
+          {view === 'forgot' && (
+            <ForgotView
+              headingId={headingId}
+              onBack={() => handleSwitch('login')}
+              onSubmit={handleForgot}
+              submitClass={submitClass}
+              submitting={submitting}
+              error={resetError}
+            />
+          )}
+          {view === 'reset' && (
+            <ResetView
+              headingId={headingId}
+              email={resetEmail}
+              notice={`Demo build: email delivery is off, so use code ${DEMO_RESET_CODE}.`}
+              onBack={() => handleSwitch('login')}
+              onSubmit={handleReset}
+              submitClass={submitClass}
+              submitting={submitting}
+              error={resetError}
             />
           )}
           {view === 'register' && (
