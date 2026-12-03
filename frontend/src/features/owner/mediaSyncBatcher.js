@@ -198,7 +198,6 @@ export async function executeMediaSyncBatches({
   const totalBatches = batches.length;
   let completedBatches = 0;
   let lastResult = [];
-  let firstDayAssigned = false;
 
   const hasExplicitDayCover = batches.some((b) =>
     (b.items || []).some(
@@ -208,6 +207,15 @@ export async function executeMediaSyncBatches({
         selectedCover.uploadId === item.id,
     ),
   );
+
+  let firstDayAssigned =
+    !hasExplicitDayCover &&
+    assignFirstDayCover &&
+    batches.some((b) =>
+      (b.items || []).some(
+        (item) => item.category === 'DAY_PHOTO' && completedUploadIds.has(item.id),
+      ),
+    );
 
   for (let i = 0; i < totalBatches; i++) {
     const batch = batches[i];

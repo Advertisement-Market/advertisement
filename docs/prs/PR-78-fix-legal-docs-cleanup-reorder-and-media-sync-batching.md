@@ -41,7 +41,7 @@
     - `packMediaChunks`: Greedy sequential packing preserving item order; oversized single files (`> 50 MB`) are placed alone in a 1-item chunk so the server validates and returns a clear error.
     - `planMediaSyncBatches`: Simulates `DAY_PHOTO` min-2 (`ACTIVE` / `PENDING_APPROVAL`) and max-10 bounds across every intermediate chunk, placing non-day deletes in chunk 0 and placing/splitting `DAY_PHOTO` deletes across the earliest feasible chunks (or throwing `MediaSyncPlanError` fast if no feasible ordering exists).
     - `executeMediaSyncBatches`: Sequential execution with `0`-based `clientIndex` per batch, `completedUploadIds` / `completedDeleteIds` tracking for idempotent retries, `onProgress` reporting, and non-retryable classification (`413` / `FILE_TOO_LARGE` / `MaxUploadSizeExceeded`).
-  - `frontend/src/features/owner/mediaSyncBatcher.test.js`: 13 unit tests covering chunk boundaries, oversized single files, delete-placement simulations (`existing=10` replacing 3, `existing=2` replacing 2, `existing=10` replacing 10, `DRAFT` listing, infeasible `ACTIVE` plan), retry skipping, and non-retryable `413` handling.
+  - `frontend/src/features/owner/mediaSyncBatcher.test.js`: 14 unit tests covering chunk boundaries, oversized single files, delete-placement simulations (`existing=10` replacing 3, `existing=2` replacing 2, `existing=10` replacing 10, `DRAFT` listing, infeasible `ACTIVE` plan), retry skipping, `assignFirstDayCover` preservation across retries, and non-retryable `413` handling.
 - **Modified Pages & Proxy Config:**
   - `frontend/src/pages/OwnerRegister/OwnerRegister.jsx`: Adopted `planMediaSyncBatches` + `executeMediaSyncBatches`, preserved `createdListingIdRef`, `completedUploadIdsRef`, and `completedDeleteIdsRef` across retries so `onboardOwner`/`registerOwner` is never re-called on media retry, added `isSubmittingRef` double-submit guard, and surfaced `"Retry Remaining Uploads"` for retryable partial failures (omitted for non-retryable `413` errors).
   - `frontend/src/pages/NewBillboardListing/NewBillboardListing.jsx`: Adopted `planMediaSyncBatches` + `executeMediaSyncBatches` for both create and edit flows, passing `existingMedia` and `listingStatus` for delete-placement simulation, and surfacing `"Some changes were saved (X of Y files uploaded)..."` when a multi-batch edit fails mid-sequence.
@@ -74,8 +74,8 @@ flowchart TD
 - **Frontend Full CI (`Prettier`, `ESLint`, `Vite`, `Vitest`):**
   - `npm --prefix frontend run format:check` ➔ **Passed** (`All matched files use Prettier code style!`).
   - `npm --prefix frontend run lint` ➔ **Passed** (`0` errors, `0` warnings).
-  - `npm --prefix frontend run build` ➔ **Passed** (`vite build`, 206 modules, 635ms).
-  - `npx vitest run` (full frontend suite) ➔ **23 / 23 files passed (367 / 367 tests passed)**, including `mediaSyncBatcher.test.js` (`13/13`), `OwnerRegister.test.jsx` (`42/42`), and `NewBillboardListing.test.jsx` (`45/45`).
+  - `npm --prefix frontend run build` ➔ **Passed** (`vite build`, 206 modules, 736ms).
+  - `npx vitest run` (full frontend suite) ➔ **23 / 23 files passed (368 / 368 tests passed)**, including `mediaSyncBatcher.test.js` (`14/14`), `OwnerRegister.test.jsx` (`42/42`), and `NewBillboardListing.test.jsx` (`45/45`).
 - **Backend Compilation & Tests (`Maven`):**
   - `mvn -f backend/pom.xml test "-Dtest=OrphanedMediaCleanupJobTest,OwnerListingServiceTest,OwnerMediaSyncIntegrationTest"` ➔ **44 passed, 1 skipped** (`45` run, `0` failures, `0` errors):
     - `OrphanedMediaCleanupJobTest`: **6 / 7 passed, 1 skipped** (`sweepOrphanedDirectories_skipsSymlinks` skipped on Windows without elevated symlink privilege; covers stale orphans, exact 5m grace boundary, `007`/overflow rejection, `dryRun`, circuit breaker abort, breaker denominator excluding grace-skipped dirs, failure isolation, and 501-ID DB batching).

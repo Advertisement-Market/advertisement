@@ -256,5 +256,48 @@ describe('mediaSyncBatcher', () => {
         isNonRetryable: true,
       });
     });
+
+    it('preserves firstDayAssigned across retries when assignFirstDayCover is true and Batch 0 already succeeded', async () => {
+      const items = [
+        makeItem('d1', 'DAY_PHOTO', 30 * 1024 * 1024),
+        makeItem('d2', 'DAY_PHOTO', 30 * 1024 * 1024),
+      ];
+      const batches = planMediaSyncBatches({ items });
+      const completedUploadIds = new Set();
+
+      const syncMediaFn = vi
+        .fn()
+        .mockResolvedValueOnce([{ id: 1, isCover: true }])
+        .mockRejectedValueOnce(new Error('Batch 1 failed'))
+        .mockResolvedValueOnce([{ id: 2, isCover: false }]);
+
+      await expect(
+        executeMediaSyncBatches({
+          listingId: 50,
+          batches,
+          syncMediaFn,
+          assignFirstDayCover: true,
+          completedUploadIds,
+        }),
+      ).rejects.toThrow('Batch 1 failed');
+
+      expect(syncMediaFn.mock.calls[0][1].fileMappings[0].isCover).toBe(true);
+
+      await executeMediaSyncBatches({
+        listingId: 50,
+        batches,
+        syncMediaFn,
+        assignFirstDayCover: true,
+        completedUploadIds,
+      });
+
+      expect(syncMediaFn).toHaveBeenCalledTimes(3);
+      expect(syncMediaFn.mock.calls[2][1].fileMappings[0]).toEqual({
+        clientIndex: 0,
+        category: 'DAY_PHOTO',
+        uploadId: 'd2',
+        isCover: false,
+      });
+    });
   });
 });
