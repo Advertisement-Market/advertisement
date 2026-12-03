@@ -201,4 +201,72 @@ class AuthFlowIntegrationTest {
                 .andExpect(jsonPath("$.errorCode").value("AUTHENTICATION_REQUIRED"))
                 .andExpect(jsonPath("$.message").value("Authentication is required to access this resource."));
     }
+
+    private static String forgot(String email) {
+        return "{\"email\":\"%s\"}".formatted(email);
+    }
+
+    private static String reset(String email, String otp, String newPassword) {
+        return "{\"email\":\"%s\",\"otp\":\"%s\",\"newPassword\":\"%s\"}".formatted(email, otp, newPassword);
+    }
+
+    @Test
+    void forgotThenReset_withOtp_changesPassword() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON).content(register("reset-me@example.com", "MEMBER")))
+                .andExpect(status().isCreated());
+
+        // forgot-password is public and always 204 (no account enumeration).
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON).content(forgot("reset-me@example.com")))
+                .andExpect(status().isNoContent());
+
+        // reset-password with the interim OTP succeeds.
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON).content(reset("reset-me@example.com", "123456", "BrandNew1!")))
+                .andExpect(status().isNoContent());
+
+        // Old password no longer works; new password does.
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON).content(login("reset-me@example.com", "Passw0rd!")))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON).content(login("reset-me@example.com", "BrandNew1!")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+    }
+
+    @Test
+    void resetPassword_wrongOtp_returns400() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON).content(register("wrong-otp@example.com", "MEMBER")))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON).content(reset("wrong-otp@example.com", "000000", "BrandNew1!")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("RESET_CODE_INVALID"));
+
+        // The account's original password is untouched.
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON).content(login("wrong-otp@example.com", "Passw0rd!")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void forgotPassword_unknownEmail_stillReturns204() throws Exception {
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON).content(forgot("nobody@example.com")))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void resetPassword_invalidPayload_returns400WithFieldErrors() throws Exception {
+        // Non-numeric / wrong-length OTP and too-short password are rejected by bean validation.
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON).content(reset("bad@example.com", "abc", "x")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors").isNotEmpty());
+    }
 }
