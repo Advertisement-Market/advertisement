@@ -28,6 +28,7 @@ public enum ErrorCode {
     ACCOUNT_DISABLED("error.account.disabled"),
     NOTIFICATION_NOT_FOUND("error.notification.notFound"),
     BILLBOARD_NOT_FOUND("error.billboard.notFound"),
+    OWNER_PROFILE_NOT_FOUND("error.owner.profile.notFound"),
 
     // Google sign-in
     GOOGLE_NOT_CONFIGURED("error.google.notConfigured"),
