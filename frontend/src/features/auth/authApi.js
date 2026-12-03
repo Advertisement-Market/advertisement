@@ -17,4 +17,9 @@ export const authApi = {
   registerAgency: (dto) => api.post('/api/auth/register/agency', dto).then((r) => r.data),
   me: () => api.get('/api/auth/me', { _allowRefresh: true }).then((r) => r.data),
   logout: (refreshToken) => api.post('/api/auth/logout', refreshToken ? { refreshToken } : {}),
+  // Password reset (OTP). forgotPassword always resolves 204 whether or not the email is
+  // registered, so the UI must not reveal account existence from its outcome.
+  forgotPassword: (email) => api.post('/api/auth/forgot-password', { email }).then((r) => r.data),
+  resetPassword: (email, otp, newPassword) =>
+    api.post('/api/auth/reset-password', { email, otp, newPassword }).then((r) => r.data),
 };
