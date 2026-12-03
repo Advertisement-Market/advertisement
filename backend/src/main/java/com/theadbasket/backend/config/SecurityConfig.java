@@ -33,6 +33,7 @@ public class SecurityConfig {
         // Auth endpoints that must be reachable without a token (NOT /api/auth/me).
         "/api/auth/register", "/api/auth/register/**",
         "/api/auth/login", "/api/auth/google", "/api/auth/refresh", "/api/auth/logout",
+        "/api/auth/forgot-password", "/api/auth/reset-password",
         "/api/ping",
         "/actuator/health", "/actuator/health/**", "/actuator/info", "/actuator/prometheus",
         "/h2-console/**"

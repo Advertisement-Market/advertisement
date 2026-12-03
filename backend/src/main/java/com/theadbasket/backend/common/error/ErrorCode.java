@@ -17,6 +17,7 @@ public enum ErrorCode {
     PASSWORD_REQUIRED("error.auth.passwordRequired"),
     LOGIN_EMAIL_REQUIRED("error.auth.loginEmailRequired"),
     SESSION_INVALID("error.auth.sessionInvalid"),
+    RESET_CODE_INVALID("error.auth.resetCodeInvalid"),
 
     // Registration
     EMAIL_ALREADY_EXISTS("error.email.alreadyExists"),

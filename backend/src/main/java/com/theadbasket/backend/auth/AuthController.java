@@ -1,10 +1,12 @@
 package com.theadbasket.backend.auth;
 
 import com.theadbasket.backend.auth.dto.AuthResponse;
+import com.theadbasket.backend.auth.dto.ForgotPasswordRequest;
 import com.theadbasket.backend.auth.dto.GoogleLoginRequest;
 import com.theadbasket.backend.auth.dto.LoginRequest;
 import com.theadbasket.backend.auth.dto.RefreshRequest;
 import com.theadbasket.backend.auth.dto.RegisterRequest;
+import com.theadbasket.backend.auth.dto.ResetPasswordRequest;
 import com.theadbasket.backend.auth.dto.UserResponse;
 import com.theadbasket.backend.common.error.ErrorCode;
 import com.theadbasket.backend.common.exception.TokenRefreshException;
@@ -29,10 +31,13 @@ public class AuthController {
 
     private final AuthService authService;
     private final AuthCookieService cookieService;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(AuthService authService, AuthCookieService cookieService) {
+    public AuthController(AuthService authService, AuthCookieService cookieService,
+            PasswordResetService passwordResetService) {
         this.authService = authService;
         this.cookieService = cookieService;
+        this.passwordResetService = passwordResetService;
     }
 
     @PostMapping("/register")
@@ -60,6 +65,23 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(response);
+    }
+
+    /**
+     * Starts a password reset. Always responds 204 regardless of whether the email is registered,
+     * so the endpoint cannot be used to discover which addresses have accounts.
+     */
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetService.requestReset(request.email());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Completes a password reset with the emailed one-time code and a new password. */
+    @PostMapping("/reset-password")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.resetPassword(request.email(), request.otp(), request.newPassword());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/refresh")
