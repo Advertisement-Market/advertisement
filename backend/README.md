@@ -111,6 +111,8 @@ java -jar target/backend-0.0.1-SNAPSHOT.jar
 | GET    | `/api/lov/audience-types`       | —    | Config-driven audience-type options                |
 | GET    | `/api/lov/facing-directions`    | —    | Static facing-direction options (8 compass points) |
 | GET    | `/api/lov/booking-duration-units` | — | Static min-booking units (Days / Weeks / Months)   |
+| POST   | `/api/auth/forgot-password` | — | Start a password reset → always `204` (no account enumeration) |
+| POST   | `/api/auth/reset-password`  | — | Complete a reset with the emailed code + new password → `204` |
 | POST   | `/api/auth/refresh`    | —    | Exchange refresh token for a new pair (rotates)    |
 | POST   | `/api/auth/logout`     | —    | Revoke a refresh token → `204`                     |
 | GET    | `/api/auth/me`         | ✅   | Current user (Bearer access token)                 |
@@ -254,6 +256,24 @@ Recipient addresses are masked in logs (`j***@example.com`).
 - **Usage:** `emailService.sendHtmlEmail(to, subject, htmlBody)` returns a
   `CompletableFuture<Void>` callers may ignore (fire-and-forget) or await.
 
+## Password reset (OTP)
+
+Self-service reset via an emailed one-time code, handled by `auth/PasswordResetService`:
+
+- **`POST /api/auth/forgot-password`** `{ email }` → always `204`. If an enabled account exists,
+  a 6-digit code is emailed (through `EmailService`); otherwise nothing is sent. The response is
+  identical either way, so the endpoint cannot be used to discover which emails have accounts.
+- **`POST /api/auth/reset-password`** `{ email, otp, newPassword }` → `204` on success. The code
+  is checked **constant-time**, the new password runs through the `app.auth.*` policy, and on
+  success the account's refresh tokens are revoked (other sessions are signed out). A wrong code
+  **and** an unknown account both return the same generic `RESET_CODE_INVALID` (400).
+
+> **Interim code.** Per-account code generation, persistence, expiry, and rate limiting are
+> tracked in issue #76. Until that lands, a single fixed code is accepted for every account —
+> `app.auth.password-reset.fixed-code` (`AUTH_PASSWORD_RESET_CODE`, default `123456`). The code
+> is never generated per request and never stored. Swapping in real, persisted codes is a
+> drop-in change behind the same constant-time check.
+
 ## Refresh-token cleanup
 
 Refresh tokens are pure housekeeping once expired/rotated, so old rows are deleted after **30 days**.
@@ -282,7 +302,8 @@ mvn verify            # also runs the Testcontainers IT (needs Docker)
 ```
 
 - `AuthServiceTest` — Mockito unit test for registration (no Spring context).
-- `AuthFlowIntegrationTest` — full MockMvc flow (register → login → `/me`, 409/401/400 cases) on H2.
+- `AuthFlowIntegrationTest` — full MockMvc flow (register → login → `/me`, forgot → reset → login, 409/401/400 cases) on H2.
+- `PasswordResetServiceTest` — Mockito unit test for OTP reset: non-enumerating dispatch, constant-time code check, password-policy delegation, and session revocation.
 - `RefreshTokenRepositoryTest` — `@DataJpaTest` (H2) for the age-based cleanup DELETE predicate.
 - `TheAdBasketApplicationTests` — context boots under H2 + Flyway.
 - `UserRepositoryIT` — runs against real PostgreSQL 18 via Testcontainers (**Docker required**).
