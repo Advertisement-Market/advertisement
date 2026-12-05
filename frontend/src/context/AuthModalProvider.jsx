@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { AuthModalContext } from './AuthModalContext';
 
 /**
- * Controls which auth modal view is open (login / register / success / gate).
+ * Controls which auth modal view is open (login / register / forgot / reset / success / gate).
  * The <AuthModal /> component reads this state and renders inside the page scope.
  */
 export function AuthModalProvider({ children }) {

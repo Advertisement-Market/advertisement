@@ -122,6 +122,11 @@ app:
     password-max-length: ${AUTH_PASSWORD_MAX_LENGTH:72}
     # Role assigned to a fresh identity-only account.
     default-role: ${AUTH_DEFAULT_ROLE:MEMBER}
+    password-reset:
+      # INTERIM: the reset flow accepts this single fixed code for every account until real
+      # per-account code generation + expiry + rate limiting lands (issue #76). The code is
+      # never generated per request and never persisted.
+      fixed-code: ${AUTH_PASSWORD_RESET_CODE:123456}
   mail:
     # Master switch for actually dispatching email. Defaults OFF so dev/CI never send
     # unless a real (or fake) SMTP sink is wired up; when false EmailService logs and skips.

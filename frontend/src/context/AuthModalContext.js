@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 
 /**
- * @typedef {'login'|'register'|'success'|'gate'|null} AuthModalView
+ * @typedef {'login'|'register'|'forgot'|'reset'|'success'|'gate'|null} AuthModalView
  * @typedef {{
  *   view: AuthModalView,
  *   open: (view?: Exclude<AuthModalView, null>) => void,
