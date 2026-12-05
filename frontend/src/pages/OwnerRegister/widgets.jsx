@@ -373,6 +373,16 @@ export function normalizeUploadItem(item) {
   return item;
 }
 
+/**
+ * Extracts a display filename from any supported upload item shape
+ * (raw File, { id, file }, { file, name }, or server-persisted metadata).
+ */
+export function getUploadItemFilename(item) {
+  const normalized = normalizeUploadItem(item);
+  if (!normalized) return '';
+  return normalized.file?.name || normalized.originalName || normalized.name || '';
+}
+
 export function ThumbnailCard({
   item,
   isExisting = false,

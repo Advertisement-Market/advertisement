@@ -271,8 +271,10 @@ public class OwnerMediaTransactionalService {
         Set<Long> existingIds = new HashSet<>();
         Map<Long, BillboardMedia> mediaMap = new HashMap<>();
         for (BillboardMedia m : allMedia) {
-            existingIds.add(m.getId());
-            mediaMap.put(m.getId(), m);
+            if (MediaCategory.isPublicCategory(m.getCategory())) {
+                existingIds.add(m.getId());
+                mediaMap.put(m.getId(), m);
+            }
         }
 
         if (mediaIds.size() != existingIds.size() || !existingIds.containsAll(mediaIds)) {

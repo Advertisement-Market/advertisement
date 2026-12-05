@@ -2,19 +2,20 @@ package com.theadbasket.backend.owner;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
-import com.theadbasket.backend.availability.AvailabilityBlockType;
-import com.theadbasket.backend.availability.BillboardAvailabilityBlock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
-import org.springframework.stereotype.Repository;
 
 @Repository
 public interface BillboardListingRepository extends JpaRepository<BillboardListing, Long> {
@@ -71,4 +72,7 @@ public interface BillboardListingRepository extends JpaRepository<BillboardListi
         @Param("to") LocalDate to,
         @Param("now") Instant now
     );
+
+    @Query("SELECT b.id FROM BillboardListing b WHERE b.id IN :ids")
+    Set<Long> findExistingIds(@Param("ids") Collection<Long> ids);
 }

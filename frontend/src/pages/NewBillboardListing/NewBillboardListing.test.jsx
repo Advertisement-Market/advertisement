@@ -1791,4 +1791,94 @@ describe('NewBillboardListing - Canonical Codes & Step 1 Validation', () => {
       expect(showToast).not.toHaveBeenCalled();
     });
   });
+
+  describe('Chunked media sync in NewBillboardListing', () => {
+    it('chunks large payloads across sequential syncMedia calls and surfaces partial-edit error on mid-sequence failure', async () => {
+      window.scrollTo = vi.fn();
+      const stateListing = {
+        id: 95,
+        name: 'Chunked Edit Billboard',
+        status: 'ACTIVE',
+        addressLine1: 'MG Road',
+        city: 'Pune',
+        state: 'Maharashtra',
+        pincode: '411001',
+        type: 'UNIPOLE',
+        widthFt: 30,
+        heightFt: 15,
+        facing: 'North',
+        trafficType: 'City / Urban',
+        audienceType: 'Commuters',
+        startPrice: 5000,
+        minBookingValue: 1,
+        minBookingUnit: 'MONTHS',
+        media: [
+          { id: 10, category: 'DAY_PHOTO', isCover: true, fileUrl: 'a.jpg' },
+          { id: 11, category: 'DAY_PHOTO', isCover: false, fileUrl: 'b.jpg' },
+        ],
+      };
+
+      vi.spyOn(ownerListingApi, 'getListing').mockResolvedValueOnce(stateListing);
+      const updateSpy = vi.spyOn(ownerListingApi, 'updateListing').mockResolvedValueOnce({});
+      const syncMediaSpy = vi
+        .spyOn(ownerListingApi, 'syncMedia')
+        .mockResolvedValueOnce([{ id: 12 }])
+        .mockRejectedValueOnce(new Error('Chunk 2 failed'));
+
+      render(
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/owner/listings/95/edit',
+              state: { listing: stateListing },
+            },
+          ]}
+        >
+          <Routes>
+            <Route path="/owner/listings/:id/edit" element={<NewBillboardListing />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      // Navigate to Step 3 (Media Uploads)
+      fireEvent.click(screen.getByRole('button', { name: /continue to pricing & availability/i }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /continue to media uploads/i })).toBeDefined();
+      });
+      fireEvent.click(screen.getByRole('button', { name: /continue to media uploads/i }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /submit billboard listing/i })).toBeDefined();
+      });
+
+      const makeSizedFile = (name, type, sizeBytes) => {
+        const f = new File(['x'], name, { type });
+        Object.defineProperty(f, 'size', { value: sizeBytes });
+        return f;
+      };
+      const fileInputs = document.querySelectorAll('input[type="file"]');
+      fireEvent.change(fileInputs[0], {
+        target: {
+          files: [
+            makeSizedFile('day1.jpg', 'image/jpeg', 9 * 1024 * 1024),
+            makeSizedFile('day2.jpg', 'image/jpeg', 9 * 1024 * 1024),
+          ],
+        },
+      });
+      fireEvent.change(fileInputs[3], {
+        target: {
+          files: [makeSizedFile('tour.mp4', 'video/mp4', 35 * 1024 * 1024)],
+        },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /submit billboard listing/i }));
+
+      await waitFor(() => {
+        expect(updateSpy).toHaveBeenCalledTimes(1);
+        expect(syncMediaSpy).toHaveBeenCalledTimes(2);
+        expect(
+          screen.getByText(/Some changes were saved \(2 of 3 files uploaded\)/i),
+        ).toBeDefined();
+      });
+    });
+  });
 });

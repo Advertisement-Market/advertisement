@@ -18,6 +18,7 @@ import {
   isValidCityOrState,
 } from '@/lib/validators';
 import { ownerListingApi } from '@/features/owner/ownerListingApi';
+import { planMediaSyncBatches, executeMediaSyncBatches } from '@/features/owner/mediaSyncBatcher';
 import { normalizeUploadItem } from './widgets';
 import {
   saveOwnerRegisterDraft,
@@ -276,20 +277,39 @@ function DraftAndAuthSync({ user, pendingAnonHandoffRef }) {
   return null;
 }
 
-function WizardBody({ partialFailure }) {
+function WizardBody({ partialFailure, onRetryMedia, retryingMedia }) {
   const { currentStep, submitted } = useRegister();
   if (submitted) {
     if (partialFailure?.stage === 'media' && partialFailure.listingId) {
+      const progress = partialFailure.partialUpload;
+      const desc = partialFailure.isNonRetryable
+        ? partialFailure.message ||
+          'One of your files exceeds the server upload size limit. Open your draft listing to replace it.'
+        : progress && progress.totalFiles > 0
+          ? `Your owner account and billboard draft are saved (${progress.uploadedFiles} of ${progress.totalFiles} files uploaded). Retry the remaining uploads or finish from your listing.`
+          : 'Your owner account and billboard draft are saved, but photo upload could not finish. Finish uploading photos to submit your listing for review.';
       return (
         <div>
           <SuccessScreen
             accent="var(--teal)"
             title="Account Activated — Draft Saved"
-            desc="Your owner account and billboard draft are saved, but photo upload could not finish. Finish uploading photos to submit your listing for review."
+            desc={desc}
             timeline={SUCCESS_TIMELINE}
             dashboardTo={ROUTES.editBillboardListing(partialFailure.listingId)}
             dashboardLabel="Finish Uploading Photos"
           />
+          {!partialFailure.isNonRetryable && onRetryMedia && (
+            <div style={{ textAlign: 'center', marginTop: 12 }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={onRetryMedia}
+                disabled={retryingMedia}
+              >
+                {retryingMedia ? 'Retrying Uploads...' : 'Retry Remaining Uploads'}
+              </button>
+            </div>
+          )}
           <div style={{ textAlign: 'center', marginTop: 12 }}>
             <Link to={ROUTES.ownerListingsTab} className="cancel-link">
               Go to My Listings
@@ -331,10 +351,16 @@ export function OwnerRegister({ initialData: customInitialData, initialStep = 1 
   const navigate = useNavigate();
 
   const [partialFailure, setPartialFailure] = useState(null);
+  const [retryingMedia, setRetryingMedia] = useState(false);
   const [pendingPostLoginRedirect, setPendingPostLoginRedirect] = useState(null);
   const clearedForReLoginRef = useRef(false);
   const modalWasOpenForRedirectRef = useRef(false);
   const pendingAnonHandoffRef = useRef(false);
+  const isSubmittingRef = useRef(false);
+  const createdListingIdRef = useRef(null);
+  const completedUploadIdsRef = useRef(new Set());
+  const completedDeleteIdsRef = useRef(new Set());
+  const lastMediaPayloadRef = useRef(null);
 
   // Manage lost-201 post-login redirect: wait for clearSessionLocal() to take effect (user === null),
   // then navigate ONLY once user.role === 'OWNER' is in state; clear immediately on modal close
@@ -391,127 +417,188 @@ export function OwnerRegister({ initialData: customInitialData, initialStep = 1 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onSubmit = async ({ data, showToast }) => {
-    let authRes;
-    try {
-      if (user) {
-        authRes = await onboardOwner(mapOwnerOnboarding(data));
-      } else {
-        authRes = await registerOwner(mapOwner(data));
-      }
-    } catch (err) {
-      // Let RegisterProvider suppress duplicate toast when interceptor already handled session expiry.
-      if (err?.isSessionExpired || err?.code === 'SESSION_EXPIRED') {
-        throw err;
-      }
+  const runMediaSyncAndSubmit = async ({
+    listingId,
+    allNewFiles,
+    selectedCover,
+    dayPhotoCount,
+    showToast,
+  }) => {
+    lastMediaPayloadRef.current = {
+      listingId,
+      allNewFiles,
+      selectedCover,
+      dayPhotoCount,
+      showToast,
+    };
 
-      const status = err?.response?.status;
-      const errorCode = err?.response?.data?.errorCode;
+    const batches = planMediaSyncBatches({
+      items: allNewFiles,
+      stagedDeleteIds: [],
+      listingStatus: 'DRAFT',
+    });
 
-      // Anonymous dead-end recovery: email already exists -> save draft, arm handoff flag, and open login modal.
-      if (!user && status === 409 && errorCode === 'EMAIL_ALREADY_EXISTS') {
-        saveOwnerRegisterDraft(data, null);
-        pendingAnonHandoffRef.current = true;
-        showToast(apiErrorMessage(err), 'error');
-        authModal?.openLogin?.();
-        return false;
-      }
-
-      // Lost-201 retry recovery: backend already promoted user and revoked the old MEMBER refresh token.
-      // Clear stale MEMBER session, prompt re-login, and route to My Listings once signed in as OWNER.
-      if (user && status === 409 && errorCode === 'ALREADY_REGISTERED') {
-        clearSessionLocal?.();
-        clearOwnerRegisterDraft();
-        showToast(
-          'Your owner account is already active. Please sign in again to continue.',
-          'info',
-        );
-        setPendingPostLoginRedirect(ROUTES.ownerListingsTab);
-        authModal?.openLogin?.();
-        return false;
-      }
-
-      throw new Error(apiErrorMessage(err), { cause: err });
-    }
-
-    // Account + initial listing are now committed; clear wizard draft immediately.
-    clearOwnerRegisterDraft();
-
-    const listingId = authRes?.initialListingId;
-    if (!listingId) {
-      console.warn('Owner onboarding succeeded without initialListingId in response.');
-      setPartialFailure({ listingId: null, stage: 'missing_listing' });
-      if (showToast) {
-        showToast(
-          'Account activated! Open My Listings to review and complete your billboard.',
-          'warning',
-        );
-      }
+    if (batches.length === 0) {
       return;
     }
 
-    const dayPhotos = (data.f_dayPhotos || []).map(normalizeUploadItem).filter(Boolean);
-    const nightPhotos = (data.f_nightPhotos || []).map(normalizeUploadItem).filter(Boolean);
-    const surroundingPhotos = (data.f_surroundingPhotos || [])
-      .map(normalizeUploadItem)
-      .filter(Boolean);
-    const video = (data.f_video || []).map(normalizeUploadItem).filter(Boolean);
-    const ownershipDocs = (data.f_ownershipDocs || []).map(normalizeUploadItem).filter(Boolean);
-    const approvalDocs = (data.f_approvalDocs || []).map(normalizeUploadItem).filter(Boolean);
+    try {
+      await executeMediaSyncBatches({
+        listingId,
+        batches,
+        syncMediaFn: ownerListingApi.syncMedia,
+        selectedCover,
+        completedUploadIds: completedUploadIdsRef.current,
+        completedDeleteIds: completedDeleteIdsRef.current,
+      });
 
-    const allNewFiles = [
-      ...dayPhotos.map((it) => ({ ...it, category: 'DAY_PHOTO' })),
-      ...nightPhotos.map((it) => ({ ...it, category: 'NIGHT_PHOTO' })),
-      ...surroundingPhotos.map((it) => ({ ...it, category: 'SURROUNDING_PHOTO' })),
-      ...video.map((it) => ({ ...it, category: 'VIDEO' })),
-      ...ownershipDocs.map((it) => ({ ...it, category: 'OWNERSHIP_DOC' })),
-      ...approvalDocs.map((it) => ({ ...it, category: 'APPROVAL_DOC' })),
-    ];
+      setPartialFailure(null);
 
-    const selectedCover = data.f_selectedCover;
-
-    if (allNewFiles.length > 0) {
-      try {
-        const fileMappings = allNewFiles.map((item, idx) => ({
-          clientIndex: idx,
-          category: item.category,
-          uploadId: item.id,
-          isCover:
-            item.category === 'DAY_PHOTO' &&
-            selectedCover?.type === 'NEW' &&
-            selectedCover.uploadId === item.id,
-        }));
-        const filesToSend = allNewFiles.map((item) => item.file);
-        const manifest = {
-          stagedDeleteIds: [],
-          fileMappings,
-        };
-        await ownerListingApi.syncMedia(listingId, manifest, filesToSend);
-
-        if (dayPhotos.length >= 2) {
-          try {
-            await ownerListingApi.submitListing(listingId);
-          } catch (submitErr) {
-            console.warn('Auto-submit listing failed after registration:', submitErr);
-            setPartialFailure({ listingId, stage: 'submit' });
-            if (showToast) {
-              showToast(
-                'Listing created & photos saved, but submit for review failed. You can submit from My Listings.',
-                'warning',
-              );
-            }
+      if (dayPhotoCount >= 2) {
+        try {
+          await ownerListingApi.submitListing(listingId);
+        } catch (submitErr) {
+          console.warn('Auto-submit listing failed after registration:', submitErr);
+          setPartialFailure({ listingId, stage: 'submit' });
+          if (showToast) {
+            showToast(
+              'Listing created & photos saved, but submit for review failed. You can submit from My Listings.',
+              'warning',
+            );
           }
         }
-      } catch (mediaErr) {
-        console.warn('Post-registration media sync failed:', mediaErr);
-        setPartialFailure({ listingId, stage: 'media' });
-        if (showToast) {
-          showToast(
-            'Account created, but media upload failed. You can add photos from My Listings.',
-            'warning',
-          );
-        }
       }
+    } catch (mediaErr) {
+      console.warn('Post-registration media sync failed:', mediaErr);
+      setPartialFailure({
+        listingId,
+        stage: 'media',
+        isNonRetryable: Boolean(mediaErr?.isNonRetryable),
+        message: mediaErr?.message,
+        partialUpload: mediaErr?.partialUpload,
+      });
+      if (showToast) {
+        const progress = mediaErr?.partialUpload;
+        const msg = mediaErr?.isNonRetryable
+          ? mediaErr.message
+          : progress && progress.uploadedFiles > 0
+            ? `Account created, but media upload stopped after ${progress.uploadedFiles} of ${progress.totalFiles} files.`
+            : 'Account created, but media upload failed. You can add photos from My Listings.';
+        showToast(msg, 'warning');
+      }
+    }
+  };
+
+  const handleRetryMedia = async () => {
+    const last = lastMediaPayloadRef.current;
+    if (!last || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    setRetryingMedia(true);
+    try {
+      await runMediaSyncAndSubmit(last);
+    } finally {
+      isSubmittingRef.current = false;
+      setRetryingMedia(false);
+    }
+  };
+
+  const onSubmit = async ({ data, showToast }) => {
+    if (isSubmittingRef.current) {
+      return false;
+    }
+    isSubmittingRef.current = true;
+
+    try {
+      let listingId = createdListingIdRef.current;
+
+      if (!listingId) {
+        let authRes;
+        try {
+          if (user) {
+            authRes = await onboardOwner(mapOwnerOnboarding(data));
+          } else {
+            authRes = await registerOwner(mapOwner(data));
+          }
+        } catch (err) {
+          // Let RegisterProvider suppress duplicate toast when interceptor already handled session expiry.
+          if (err?.isSessionExpired || err?.code === 'SESSION_EXPIRED') {
+            throw err;
+          }
+
+          const status = err?.response?.status;
+          const errorCode = err?.response?.data?.errorCode;
+
+          // Anonymous dead-end recovery: email already exists -> save draft, arm handoff flag, and open login modal.
+          if (!user && status === 409 && errorCode === 'EMAIL_ALREADY_EXISTS') {
+            saveOwnerRegisterDraft(data, null);
+            pendingAnonHandoffRef.current = true;
+            showToast(apiErrorMessage(err), 'error');
+            authModal?.openLogin?.();
+            return false;
+          }
+
+          // Lost-201 retry recovery: backend already promoted user and revoked the old MEMBER refresh token.
+          // Clear stale MEMBER session, prompt re-login, and route to My Listings once signed in as OWNER.
+          if (user && status === 409 && errorCode === 'ALREADY_REGISTERED') {
+            clearSessionLocal?.();
+            clearOwnerRegisterDraft();
+            showToast(
+              'Your owner account is already active. Please sign in again to continue.',
+              'info',
+            );
+            setPendingPostLoginRedirect(ROUTES.ownerListingsTab);
+            authModal?.openLogin?.();
+            return false;
+          }
+
+          throw new Error(apiErrorMessage(err), { cause: err });
+        }
+
+        // Account + initial listing are now committed; clear wizard draft immediately.
+        clearOwnerRegisterDraft();
+
+        listingId = authRes?.initialListingId;
+        if (!listingId) {
+          console.warn('Owner onboarding succeeded without initialListingId in response.');
+          setPartialFailure({ listingId: null, stage: 'missing_listing' });
+          if (showToast) {
+            showToast(
+              'Account activated! Open My Listings to review and complete your billboard.',
+              'warning',
+            );
+          }
+          return;
+        }
+        createdListingIdRef.current = listingId;
+      }
+
+      const dayPhotos = (data.f_dayPhotos || []).map(normalizeUploadItem).filter(Boolean);
+      const nightPhotos = (data.f_nightPhotos || []).map(normalizeUploadItem).filter(Boolean);
+      const surroundingPhotos = (data.f_surroundingPhotos || [])
+        .map(normalizeUploadItem)
+        .filter(Boolean);
+      const video = (data.f_video || []).map(normalizeUploadItem).filter(Boolean);
+      const ownershipDocs = (data.f_ownershipDocs || []).map(normalizeUploadItem).filter(Boolean);
+      const approvalDocs = (data.f_approvalDocs || []).map(normalizeUploadItem).filter(Boolean);
+
+      const allNewFiles = [
+        ...dayPhotos.map((it) => ({ ...it, category: 'DAY_PHOTO' })),
+        ...nightPhotos.map((it) => ({ ...it, category: 'NIGHT_PHOTO' })),
+        ...surroundingPhotos.map((it) => ({ ...it, category: 'SURROUNDING_PHOTO' })),
+        ...video.map((it) => ({ ...it, category: 'VIDEO' })),
+        ...ownershipDocs.map((it) => ({ ...it, category: 'OWNERSHIP_DOC' })),
+        ...approvalDocs.map((it) => ({ ...it, category: 'APPROVAL_DOC' })),
+      ];
+
+      await runMediaSyncAndSubmit({
+        listingId,
+        allNewFiles,
+        selectedCover: data.f_selectedCover,
+        dayPhotoCount: dayPhotos.length,
+        showToast,
+      });
+    } finally {
+      isSubmittingRef.current = false;
     }
   };
 
@@ -533,7 +620,11 @@ export function OwnerRegister({ initialData: customInitialData, initialStep = 1 
           cancelTo={ROUTES.owners}
           onCancel={clearOwnerRegisterDraft}
         >
-          <WizardBody partialFailure={partialFailure} />
+          <WizardBody
+            partialFailure={partialFailure}
+            onRetryMedia={handleRetryMedia}
+            retryingMedia={retryingMedia}
+          />
         </RegisterShell>
       </RegisterProvider>
       {authModal && <AuthModal submitVariant="primary" />}

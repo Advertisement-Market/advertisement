@@ -169,15 +169,15 @@ public class OwnerMediaSyncService {
 
                 FileStorageService.StoredFile stored;
                 if (m.category() == MediaCategory.VIDEO) {
-                    stored = fileStorageService.storeVideo("billboards/" + listingId, file, preferredFilename);
+                    stored = fileStorageService.storeVideo(StoragePaths.billboardsDir(listingId), file, preferredFilename);
                 } else if (m.category().isDocument()) {
                     // Private legal documents are stored under a separate documents/ prefix so the
                     // public media path can deny them with a cheap prefix check (no DB lookup).
-                    String docSubDir = "documents/" + listingId;
+                    String docSubDir = StoragePaths.documentsDir(listingId);
                     String docFilename = m.category().name().toLowerCase() + "_" + preferredFilename;
                     stored = fileStorageService.storeDocument(docSubDir, file, docFilename);
                 } else {
-                    stored = fileStorageService.storeImage("billboards/" + listingId, file, preferredFilename);
+                    stored = fileStorageService.storeImage(StoragePaths.billboardsDir(listingId), file, preferredFilename);
                 }
 
                 Path writtenPath = fileStorageService.resolvePath(stored.storageKey());
