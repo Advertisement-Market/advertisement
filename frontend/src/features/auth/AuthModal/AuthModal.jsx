@@ -545,6 +545,19 @@ function ResetView({ headingId, email, notice, onBack, onSubmit, submitClass, su
           onSubmit(new FormData(e.currentTarget));
         }}
       >
+        {!email && (
+          <div className="form-group">
+            <label>Email Address</label>
+            <input
+              type="email"
+              name="email"
+              className="form-control"
+              placeholder="you@company.com"
+              autoComplete="email"
+              required
+            />
+          </div>
+        )}
         <div className="form-group">
           <label>Verification Code</label>
           <input
@@ -977,7 +990,11 @@ export function AuthModal({ submitVariant = 'amber' }) {
             <ResetView
               headingId={headingId}
               email={resetEmail}
-              notice={`Demo build: email delivery is off, so use code ${DEMO_RESET_CODE}.`}
+              notice={
+                import.meta.env.DEV
+                  ? `Demo build: email delivery is off, so use code ${DEMO_RESET_CODE}.`
+                  : null
+              }
               onBack={() => handleSwitch('login')}
               onSubmit={handleReset}
               submitClass={submitClass}
