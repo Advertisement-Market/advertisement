@@ -33,10 +33,12 @@ spring:
           auth: ${MAIL_SMTP_AUTH:false}
           starttls:
             enable: ${MAIL_SMTP_STARTTLS:false}
-        # Fail fast instead of hanging a worker thread if the SMTP host is unreachable.
-        connectiontimeout: 5000
-        timeout: 5000
-        writetimeout: 5000
+          # Fail fast instead of hanging a worker thread if the SMTP host is unreachable.
+          # These MUST sit under mail.smtp.* — Jakarta Mail's SMTPTransport only reads the
+          # mail.smtp.* keys, so nesting them under mail.* leaves socket timeouts unbounded.
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
   jpa:
     # Flyway owns the schema; Hibernate only validates entities against it.
     hibernate:

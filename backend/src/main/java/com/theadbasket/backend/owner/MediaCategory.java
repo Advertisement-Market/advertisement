@@ -52,4 +52,9 @@ public enum MediaCategory {
     public boolean isDocument() {
         return !isPublic;
     }
+
+    /** Single source of truth for whether a nullable category belongs to the public gallery. */
+    public static boolean isPublicCategory(MediaCategory category) {
+        return category == null || category.isPublic();
+    }
 }

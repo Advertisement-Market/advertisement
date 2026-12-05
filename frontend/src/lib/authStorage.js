@@ -29,6 +29,14 @@ export const authStorage = {
     }
     if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
   },
+  /** Persist just the current user (e.g. after a profile edit) without touching the token. */
+  setUser: (user) => {
+    try {
+      if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+    } catch {
+      // Ignore storage errors
+    }
+  },
   clear: () => {
     try {
       localStorage.removeItem(ACCESS_KEY);

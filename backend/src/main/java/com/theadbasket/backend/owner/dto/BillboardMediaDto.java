@@ -21,7 +21,7 @@ public record BillboardMediaDto(
 ) {
     public static BillboardMediaDto from(BillboardMedia media, String baseUrl, Long listingId) {
         MediaCategory category = media.getCategory();
-        boolean isPublic = category == null || category.isPublic();
+        boolean isPublic = MediaCategory.isPublicCategory(category);
 
         String url;
         if (isPublic) {
