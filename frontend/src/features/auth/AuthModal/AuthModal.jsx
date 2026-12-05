@@ -136,7 +136,16 @@ function TabBar({ active, onSwitch }) {
   );
 }
 
-function LoginView({ headingId, onSwitch, onForgot, onSubmit, onGoogle, submitClass, submitting, error }) {
+function LoginView({
+  headingId,
+  onSwitch,
+  onForgot,
+  onSubmit,
+  onGoogle,
+  submitClass,
+  submitting,
+  error,
+}) {
   return (
     <>
       <h3 id={headingId}>Welcome back</h3>
