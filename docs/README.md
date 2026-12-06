@@ -32,7 +32,10 @@ docs/
 ├── templates/                  # Standard templates
 │   ├── adr-template.md
 │   ├── backend-pr-document-template.md
-│   └── frontend-pr-document-template.md
+│   ├── backend-technical-document-template.md
+│   ├── frontend-pr-document-template.md
+│   ├── frontend-technical-document-template.md
+│   └── functional-document-template.md
 ├── GUIDELINES.md               # Mandatory developer documentation rules
 └── README.md                   # This navigation hub
 ```
@@ -45,3 +48,6 @@ docs/
 2. **Writing a backend feature:** Copy [Backend PR Document Template](templates/backend-pr-document-template.md).
 3. **Writing a frontend feature:** Copy [Frontend PR Document Template](templates/frontend-pr-document-template.md).
 4. **Proposing an architectural change:** Copy [ADR Template](templates/adr-template.md) to `decisions/`.
+5. **Writing living functional docs (flow-wise):** Copy [Functional Document Template](templates/functional-document-template.md) to `functional/`.
+6. **Writing living backend technical docs (module-wise):** Copy [Backend Technical Document Template](templates/backend-technical-document-template.md) to `backend/`.
+7. **Writing living frontend technical docs (feature/module-wise):** Copy [Frontend Technical Document Template](templates/frontend-technical-document-template.md) to `frontend/`.
