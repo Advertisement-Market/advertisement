@@ -63,10 +63,12 @@ public record BillboardListingRequest(
         @Size(max = 120)
         String typeOther,
         @NotNull(message = "Width is required.")
-        @Positive
+        @Positive(message = "Width must be positive.")
+        @Digits(integer = 6, fraction = 2, message = "Width must have at most 6 integer digits and 2 decimal places.")
         BigDecimal widthFt,
         @NotNull(message = "Height is required.")
-        @Positive
+        @Positive(message = "Height must be positive.")
+        @Digits(integer = 6, fraction = 2, message = "Height must have at most 6 integer digits and 2 decimal places.")
         BigDecimal heightFt,
         @PositiveOrZero
         @DecimalMax(value = "300", message = "Ground height must be at most 300 ft.")
@@ -96,7 +98,8 @@ public record BillboardListingRequest(
         @Size(max = 60)
         String footfall,
         @NotNull(message = "Starting price is required.")
-        @Positive
+        @Positive(message = "Starting price must be positive.")
+        @Digits(integer = 12, fraction = 2, message = "Starting price must have at most 12 integer digits and 2 decimal places.")
         BigDecimal startPrice,
         @NotNull(message = "Minimum booking duration is required.")
         @Positive(message = "Minimum booking duration must be a positive number.")
