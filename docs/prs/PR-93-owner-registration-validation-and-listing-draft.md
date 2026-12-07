@@ -19,7 +19,7 @@
 - **Goal:** Resolve end-to-end validation mismatches, missing error feedback, silent submission failures, and decimal/step UX bugs across the **Billboard Owner Registration** wizard (`OwnerRegister`) and the **New Billboard Listing** flow (`NewBillboardListing`), and align backend DTO numeric precision bounds with frontend constraints.
 - **User Impact:**
   - **Billboard Owners registering a new account & first listing** now get immediate, scenario-specific inline validation (red field borders + clear contextual warning messages) instead of cryptic `"This field is required."` errors on malformed numbers, silent Step 6 payload mismatches, or broken OTP resend state.
-  - **Existing Owners adding a new billboard listing** no longer experience a silent no-op when clicking **Submit Listing** without uploading at least 2 day photos; they receive both an inline error and a toast message, or they can use **Save as Draft** to save an incomplete listing without images.
+  - **Existing Owners adding a new billboard listing** no longer experience a silent no-op when clicking **Submit Listing** without uploading at least 2 day photos; the listing is accepted and automatically saved as a **Draft** with a clear message (`Saved as draft — at least 2 daylight photos are required for verification. Add photos later from My Listings to submit for review.`) and a `Draft Saved!` screen, or they can click **Save as Draft** directly. They can later edit the draft from My Listings, upload photos, and submit it for review.
 - **Core Requirements Addressed:**
   1. Surface scenario-specific error messages for empty, malformed (`validity.badInput` such as `780000-`), decimal-precision (`maxDecimals`), under-minimum, and over-maximum inputs.
   2. Enforce integer-only stepping (`step="1"`) on billboard width, height, and ground height inputs while still validating numeric bounds.
@@ -63,10 +63,10 @@ flowchart TD
     J -- "FieldFormatError" --> K["Map backend field error back to Step & Field"]
     J -- "200/201" --> L["Registration Complete"]
 
-    I -- "NewBillboardListing" --> M{"Action Chosen"}
-    M -- "Submit Listing (< 2 day photos)" --> N["Set inline photo error + Toast warning"]
-    M -- "Submit Listing (>= 2 day photos)" --> O["Publish / Submit Listing"]
-    M -- "Save as Draft" --> P["Submit with draft option -> 'Draft Saved!' SuccessScreen"]
+    I -- "NewBillboardListing" --> M{"Has >= 2 day photos & not Draft?"}
+    M -- "No (< 2 day photos on new listing)" --> N["Create DRAFT listing + Show draft notice + 'Draft Saved!' SuccessScreen"]
+    M -- "Yes (>= 2 day photos)" --> O["Publish / Submit Listing for Review"]
+    M -- "Explicit Save as Draft" --> P["Submit with draft option -> 'Draft Saved!' SuccessScreen"]
 ```
 
 ---
@@ -127,8 +127,8 @@ Added Bean Validation `@Digits` annotations to prevent oversized numeric payload
 ### 3.4 New Billboard Listing & Draft Flow (`de3b719`)
 
 - **`frontend/src/pages/NewBillboardListing/NewBillboardListing.jsx` & `steps.jsx`:**
-  - Added `validateSubmit` so **Submit Listing** stays clickable and surfaces both an inline photo error and a toast notification when fewer than 2 day photos are uploaded.
-  - Added **Save as Draft** button that submits with the draft option and transitions to a `"Draft Saved!"` `SuccessScreen` without requiring photos.
+  - Updated `validateSubmit` and `onSubmit` so clicking **Submit Billboard Listing →** on a brand-new listing with fewer than 2 day photos automatically saves the listing as a `DRAFT`, displays a warning toast explaining that at least 2 daylight photos are required for verification, and shows the `"Draft Saved!"` `SuccessScreen` so the owner can edit it later from My Listings and submit for review.
+  - Added an informational hint under Day Photos on Step 3 and a **Save as Draft** button that submits with the draft option without requiring photos.
 
 ---
 

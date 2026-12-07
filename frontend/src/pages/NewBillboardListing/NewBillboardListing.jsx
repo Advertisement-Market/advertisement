@@ -19,7 +19,20 @@ import { planMediaSyncBatches, executeMediaSyncBatches } from '@/features/owner/
 import { normalizeUploadItem } from '../OwnerRegister/widgets';
 import { LISTINGS } from '@/pages/OwnerDashboard/data';
 import { apiErrorMessage } from '@/lib/apiClient';
-import { isOther, isBlank, FieldFormatError, decimalRange, isValidPincode } from '@/lib/validators';
+import {
+  isOther,
+  isBlank,
+  FieldFormatError,
+  decimalRange,
+  isValidPincode,
+  isValidCityOrState,
+  integer,
+  maxDecimals,
+} from '@/lib/validators';
+import {
+  maxDurationForUnit,
+  validatePricingPackages,
+} from '@/features/auth/pricingPackageDefaults';
 import './NewBillboardListing.css';
 
 const STEPS = [
@@ -118,42 +131,91 @@ export function validate(step, { data, showToast }) {
   };
   if (step === 1) {
     if (!d('f_bbName')) return fail('Please enter a billboard name.');
+    if (d('f_bbName').length > 150) return fail('Billboard name must be at most 150 characters.');
     if (!d('f_bbAddr')) return fail('Please enter the billboard address.');
+    if (d('f_bbAddr').length > 300)
+      return fail('Billboard address must be at most 300 characters.');
+    if (d('f_bbLandmark').length > 200)
+      return fail('Nearby landmark must be at most 200 characters.');
     if (!d('f_bbCity')) return fail('Please enter the billboard city.');
+    if (!isValidCityOrState(d('f_bbCity')))
+      return fail('Please enter a valid billboard city name (letters and spaces only).');
     if (!d('f_bbState')) return fail('Please enter the billboard state.');
+    if (!isValidCityOrState(d('f_bbState')))
+      return fail('Please enter a valid billboard state name (letters and spaces only).');
     if (!d('f_bbPin')) return fail('Please enter the billboard pincode.');
     if (!isValidPincode(d('f_bbPin')))
       return fail('Please enter a valid 6-digit billboard pincode (cannot start with 0).');
     if (!d('f_bbType')) return fail('Please select a billboard type.');
-    if (isOther(d('f_bbType')) && isBlank(d('f_bbTypeOther')))
-      return fail('Please describe the billboard type.');
-    if (!d('f_bbWidth') || Number(d('f_bbWidth')) <= 0)
-      return fail('Please enter a valid width in feet.');
-    if (!d('f_bbHeight') || Number(d('f_bbHeight')) <= 0)
-      return fail('Please enter a valid height in feet.');
-    if (d('f_bbGroundHeight') && decimalRange(0, 300)(d('f_bbGroundHeight')))
-      return fail('Please enter a valid height from ground (0–300 ft).');
+    if (isOther(d('f_bbType'))) {
+      if (isBlank(d('f_bbTypeOther'))) return fail('Please describe the billboard type.');
+      if (d('f_bbTypeOther').length > 120)
+        return fail('Billboard type must be at most 120 characters.');
+      if (!/^[a-zA-Z\s]+$/.test(d('f_bbTypeOther')))
+        return fail('Billboard type must contain letters only.');
+    }
+    if (!d('f_bbWidth') || !d('f_bbHeight')) return fail('Please enter the billboard dimensions.');
+    if (integer()(d('f_bbWidth'))) return fail('Width must be a whole number.');
+    if (Number(d('f_bbWidth')) < 1) return fail('Width must be at least 1 ft.');
+    if (Number(d('f_bbWidth')) > 200) return fail('Width cannot exceed 200 ft.');
+    if (integer()(d('f_bbHeight'))) return fail('Height must be a whole number.');
+    if (Number(d('f_bbHeight')) < 1) return fail('Height must be at least 1 ft.');
+    if (Number(d('f_bbHeight')) > 100) return fail('Height cannot exceed 100 ft.');
+    if (d('f_bbGroundHeight')) {
+      if (integer()(d('f_bbGroundHeight'))) return fail('Ground height must be a whole number.');
+      if (Number(d('f_bbGroundHeight')) < 0) return fail('Ground height cannot be negative.');
+      if (Number(d('f_bbGroundHeight')) > 300) return fail('Ground height cannot exceed 300 ft.');
+    }
     if (!d('f_facing')) return fail('Please select a facing direction.');
     if (!d('f_trafficType')) return fail('Please select a traffic type.');
-    if (isOther(d('f_trafficType')) && isBlank(d('f_trafficOther')))
-      return fail('Please describe the traffic type.');
+    if (isOther(d('f_trafficType'))) {
+      if (isBlank(d('f_trafficOther'))) return fail('Please describe the traffic type.');
+      if (d('f_trafficOther').length > 120)
+        return fail('Traffic type description must be at most 120 characters.');
+    }
     if (!d('f_audience')) return fail('Please select an audience type.');
-    if (isOther(d('f_audience')) && isBlank(d('f_audienceOther')))
-      return fail('Please describe the audience type.');
+    if (isOther(d('f_audience'))) {
+      if (isBlank(d('f_audienceOther'))) return fail('Please describe the audience type.');
+      if (d('f_audienceOther').length > 120)
+        return fail('Audience type description must be at most 120 characters.');
+    }
+    if (d('f_footfall').length > 60) return fail('Daily footfall must be at most 60 characters.');
   }
   if (step === 2) {
-    if (!d('f_startPrice') || Number(d('f_startPrice')) <= 0)
-      return fail('Please enter a starting price.');
+    if (!d('f_startPrice')) return fail('Please enter a starting price.');
+    const spErr = decimalRange(100, 10000000)(d('f_startPrice'));
+    if (spErr) {
+      const spNum = Number(d('f_startPrice'));
+      if (Number.isNaN(spNum))
+        return fail('Enter a valid starting price (digits only, e.g. 9500).');
+      if (spNum < 100) return fail('Starting price must be at least ₹100/day.');
+      if (spNum > 10000000) return fail('Starting price cannot exceed ₹1,00,00,000/day.');
+      return fail('Enter a valid starting price (digits only, e.g. 9500).');
+    }
+    if (maxDecimals(2)(d('f_startPrice')))
+      return fail('Starting price can have at most 2 decimal places.');
     const minVal = d('f_minBookingValue') ?? (d('f_minBooking') ? 1 : null);
     const numMin = Number(minVal);
     if (!minVal || Number.isNaN(numMin) || numMin <= 0)
       return fail('Please enter a valid minimum booking duration.');
     if (!Number.isInteger(numMin) || String(minVal).includes('.'))
       return fail('Minimum booking duration must be a whole number.');
-    if (numMin > 1000) return fail('Minimum booking duration cannot exceed 1000.');
     const minUnit = d('f_minBookingUnit') || 'MONTHS';
     if (!['DAYS', 'WEEKS', 'MONTHS', 'YEARS'].includes(minUnit))
       return fail('Please select a valid booking duration unit.');
+    const maxMinVal = maxDurationForUnit(minUnit);
+    if (numMin > maxMinVal)
+      return fail(
+        minUnit === 'YEARS'
+          ? 'Minimum booking duration cannot exceed 100 years.'
+          : 'Minimum booking duration cannot exceed 1000.',
+      );
+    if (Array.isArray(data.f_pricingPackages) && data.f_pricingPackages.length > 0) {
+      const { firstError } = validatePricingPackages(data.f_pricingPackages);
+      if (firstError) return fail(firstError);
+    }
+    if (d('f_discountNote').length > 500)
+      return fail('Discount note must be at most 500 characters.');
   }
   if (step === 3) {
     const isDraft = data.status === 'DRAFT';
@@ -361,15 +423,20 @@ export function NewBillboardListing() {
     };
   }, [id, isEdit, navigate, stateListing]);
 
-  const onSubmit = async ({ data, options }) => {
+  const onSubmit = async ({ data, showToast, options }) => {
     if (isSubmittingRef.current) {
       return false;
     }
-    const saveAsDraft = !isEdit && Boolean(options?.saveAsDraft);
+    const dayPhotos = data.f_dayPhotos || [];
+    const existingDayCount = Array.isArray(data.f_existingDayPhotos)
+      ? data.f_existingDayPhotos.length
+      : 0;
+    const totalDayPhotos = existingDayCount + dayPhotos.length;
+    const autoSavedAsDraft = !isEdit && !options?.saveAsDraft && totalDayPhotos < 2;
+    const saveAsDraft = !isEdit && (Boolean(options?.saveAsDraft) || totalDayPhotos < 2);
     isSubmittingRef.current = true;
     try {
       const stagedDeleteIds = data.f_stagedDeleteIds || [];
-      const dayPhotos = data.f_dayPhotos || [];
       const nightPhotos = data.f_nightPhotos || [];
       const surroundingPhotos = data.f_surroundingPhotos || [];
       const video = data.f_video || [];
@@ -532,6 +599,12 @@ export function NewBillboardListing() {
 
         if (saveAsDraft) {
           setSavedAsDraft(true);
+          if (autoSavedAsDraft && showToast) {
+            showToast(
+              'Saved as draft — at least 2 daylight photos are required for verification. Add photos later from My Listings to submit for review.',
+              'warning',
+            );
+          }
         } else {
           setSavedAsDraft(false);
           // Submit listing for moderation approval
@@ -579,8 +652,8 @@ export function NewBillboardListing() {
         key={id ?? 'new'}
         totalSteps={3}
         validate={validate}
-        validateSubmit={({ data, showToast, options }) => {
-          if (!isEdit && options?.saveAsDraft) return true;
+        validateSubmit={({ data, showToast }) => {
+          if (!isEdit) return true;
           return validate(3, { data, showToast });
         }}
         initialData={initialData}

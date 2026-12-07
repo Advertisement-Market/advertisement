@@ -156,6 +156,9 @@ const AUDIENCE = [
 
 function FootfallField() {
   const { field, setField } = useRegister();
+  const err = useFieldError('f_footfall', [
+    v.maxLength(60, 'Daily footfall must be at most 60 characters.'),
+  ]);
   return (
     <div className="form-group">
       <label>
@@ -163,11 +166,41 @@ function FootfallField() {
       </label>
       <input
         type="text"
-        className="form-control"
+        className={cn('form-control', err.invalidClass)}
         placeholder="e.g., 80,000"
+        maxLength={60}
         value={field('f_footfall')}
         onChange={(e) => setField('f_footfall', e.target.value.replace(/[^0-9,]/g, ''))}
+        onBlur={err.onBlur}
       />
+      <FieldError show={err.show} error={err.error} />
+    </div>
+  );
+}
+
+function OtherBillboardTypeField() {
+  const { field, setField } = useRegister();
+  const err = useFieldError('f_bbTypeOther', [
+    v.required('Please describe the billboard type.'),
+    v.maxLength(120, 'Billboard type must be at most 120 characters.'),
+    (val) =>
+      !val || /^[a-zA-Z\s]+$/.test(val) ? null : 'Billboard type must contain letters only.',
+  ]);
+  return (
+    <div className="form-group" style={{ marginTop: 12 }}>
+      <label>
+        Specify Billboard Type <span className="req">*</span>
+      </label>
+      <input
+        type="text"
+        className={cn('form-control', err.invalidClass)}
+        placeholder="e.g., Bridge Panel, Skywalk, Pillar"
+        maxLength={120}
+        value={field('f_bbTypeOther')}
+        onChange={(e) => setField('f_bbTypeOther', e.target.value.replace(/[^a-zA-Z\s]/g, ''))}
+        onBlur={err.onBlur}
+      />
+      <FieldError show={err.show} error={err.error} />
     </div>
   );
 }
@@ -175,8 +208,14 @@ function FootfallField() {
 /* ── STEP 1: BILLBOARD DETAILS ── */
 export function ListingStep1() {
   const bb = usePincode('f_bbPin', 'f_bbCity', 'f_bbState', 'f_bbArea');
-  const cityErr = useFieldError('f_bbCity', [v.required(), v.city()]);
-  const stateErr = useFieldError('f_bbState', [v.required(), v.state()]);
+  const cityErr = useFieldError('f_bbCity', [
+    v.required('Please enter the billboard city.'),
+    v.city(),
+  ]);
+  const stateErr = useFieldError('f_bbState', [
+    v.required('Please enter the billboard state.'),
+    v.state(),
+  ]);
   const { field, setField } = useRegister();
 
   return (
@@ -192,19 +231,25 @@ export function ListingStep1() {
         <Field
           name="f_bbName"
           label="Billboard Name / Title"
-          required
+          required="Please enter a billboard name."
+          maxLength={150}
+          rules={[v.maxLength(150, 'Billboard name must be at most 150 characters.')]}
           placeholder="e.g., Andheri Flyover — West Side Hoarding"
         />
         <Field
           name="f_bbAddr"
           label="Address / Street Name"
-          required
+          required="Please enter the billboard address."
+          maxLength={300}
+          rules={[v.maxLength(300, 'Address must be at most 300 characters.')]}
           placeholder="Road / Street / Highway name"
         />
         <Field
           name="f_bbLandmark"
           label="Nearby Landmark"
           optional
+          maxLength={200}
+          rules={[v.maxLength(200, 'Landmark must be at most 200 characters.')]}
           placeholder="e.g., Andheri Station flyover"
         />
         <div className="form-group">
@@ -237,6 +282,7 @@ export function ListingStep1() {
               type="text"
               className={cn('form-control', cityErr.invalidClass, bb.autoFilled && 'locked-field')}
               placeholder="Mumbai"
+              maxLength={50}
               value={field('f_bbCity')}
               onChange={(e) => setField('f_bbCity', e.target.value)}
               onBlur={cityErr.onBlur}
@@ -258,6 +304,7 @@ export function ListingStep1() {
               type="text"
               className={cn('form-control', stateErr.invalidClass, bb.autoFilled && 'locked-field')}
               placeholder="Maharashtra"
+              maxLength={50}
               value={field('f_bbState')}
               onChange={(e) => setField('f_bbState', e.target.value)}
               onBlur={stateErr.onBlur}
@@ -344,24 +391,8 @@ export function ListingStep1() {
             Billboard Type <span className="req">*</span>
           </label>
         </div>
-        <TypeGrid name="f_bbType" options={TYPE_OPTIONS} />
-        {v.isOther(field('f_bbType')) && (
-          <div className="form-group" style={{ marginTop: 12 }}>
-            <label>
-              Specify Billboard Type <span className="req">*</span>
-            </label>
-            <input
-              type="text"
-              className="form-control"
-              placeholder="e.g., Bridge Panel, Skywalk, Pillar"
-              maxLength={120}
-              value={field('f_bbTypeOther')}
-              onChange={(e) =>
-                setField('f_bbTypeOther', e.target.value.replace(/[^a-zA-Z\s]/g, ''))
-              }
-            />
-          </div>
-        )}
+        <TypeGrid name="f_bbType" options={TYPE_OPTIONS} required />
+        {v.isOther(field('f_bbType')) && <OtherBillboardTypeField />}
       </FormSection>
 
       <FormSection last title="Dimensions & Traffic">
@@ -370,20 +401,30 @@ export function ListingStep1() {
             name="f_bbWidth"
             type="number"
             label="Width (ft)"
-            required
+            required="Please enter the billboard width."
+            badInputMessage="Enter a valid width (whole number, 1–200 ft)."
+            minMessage="Width must be at least 1 ft."
+            maxMessage="Width cannot exceed 200 ft."
             placeholder="40"
             min="1"
             max="200"
+            step="1"
+            rules={[v.integer('Width must be a whole number.')]}
             hint="Typical range: 1–200 ft"
           />
           <Field
             name="f_bbHeight"
             type="number"
             label="Height (ft)"
-            required
+            required="Please enter the billboard height."
+            badInputMessage="Enter a valid height (whole number, 1–100 ft)."
+            minMessage="Height must be at least 1 ft."
+            maxMessage="Height cannot exceed 100 ft."
             placeholder="20"
             min="1"
             max="100"
+            step="1"
+            rules={[v.integer('Height must be a whole number.')]}
             hint="Typical range: 1–100 ft"
           />
         </FormRow>
@@ -393,9 +434,14 @@ export function ListingStep1() {
             type="number"
             label="Height from Ground (ft)"
             optional
+            badInputMessage="Enter a valid ground height (whole number, 0–300 ft)."
+            minMessage="Ground height cannot be negative."
+            maxMessage="Ground height cannot exceed 300 ft."
             placeholder="30"
             min="0"
             max="300"
+            step="1"
+            rules={[v.integer('Ground height must be a whole number.')]}
             hint="Typical range: 0–300 ft"
           />
           <div className="form-group" />
@@ -405,14 +451,21 @@ export function ListingStep1() {
             name="f_facing"
             type="select"
             label="Facing Direction"
-            required
+            required="Please select a facing direction."
             options={[{ value: '', label: 'Select direction' }, ...FACING]}
           />
           <div className="form-group">
             <label>
               Traffic Type <span className="req">*</span>
             </label>
-            <SelectWithOther name="f_trafficType" otherName="f_trafficOther" options={TRAFFIC} />
+            <SelectWithOther
+              name="f_trafficType"
+              otherName="f_trafficOther"
+              options={TRAFFIC}
+              required
+              requiredMessage="Please select a traffic type."
+              otherRequiredMessage="Please describe the traffic type."
+            />
           </div>
         </FormRow>
         <FormRow>
@@ -420,7 +473,14 @@ export function ListingStep1() {
             <label>
               Audience Type <span className="req">*</span>
             </label>
-            <SelectWithOther name="f_audience" otherName="f_audienceOther" options={AUDIENCE} />
+            <SelectWithOther
+              name="f_audience"
+              otherName="f_audienceOther"
+              options={AUDIENCE}
+              required
+              requiredMessage="Please select an audience type."
+              otherRequiredMessage="Please describe the audience type."
+            />
           </div>
           <FootfallField />
         </FormRow>
@@ -447,11 +507,17 @@ export function ListingStep2() {
           <Field
             name="f_startPrice"
             type="number"
+            validateAs="decimal"
             label="Starting From Price (₹/Day)"
-            required
+            required="Please enter a starting price."
+            badInputMessage="Enter a valid starting price (digits only, e.g. 9500)."
+            minMessage="Starting price must be at least ₹100/day."
+            maxMessage="Starting price cannot exceed ₹1,00,00,000/day."
             placeholder="9500"
             min="100"
             max="10000000"
+            step="0.01"
+            rules={[v.maxDecimals(2, 'Starting price can have at most 2 decimal places.')]}
             hint={'₹100 – ₹1,00,00,000 per day. This is the "from" price shown on listings'}
           />
           <MinBookingInput />
@@ -482,6 +548,8 @@ export function ListingStep2() {
             name="f_discountNote"
             label="Long-term Discount Note"
             optional
+            maxLength={500}
+            rules={[v.maxLength(500, 'Discount note must be at most 500 characters.')]}
             placeholder="e.g., Special rates for annual contracts — discuss on connect"
           />
         </div>
@@ -917,11 +985,17 @@ export function ListingStep3() {
           onUndoDelete={handleUndoDelete}
           onPreviewItem={handleOpenPreview}
         />
-        {showNewListingPhotoWarning && (
+        {isNewListing && !hasMinDayPhotos && (
+          <div className="form-hint" style={{ marginTop: 10 }}>
+            At least 2 daylight photos are required for verification (currently{' '}
+            {totalSurvivingDayPhotos}). Submitting without 2 daylight photos will save your listing
+            as a draft so you can add photos later from My Listings and submit for review.
+          </div>
+        )}
+        {showNewListingPhotoWarning && !isNewListing && (
           <div className="field-error" style={{ marginTop: 10 }}>
             At least 2 daylight photos are required to submit for verification (currently{' '}
-            {totalSurvivingDayPhotos}). Upload at least 2 daylight photos
-            {isNewListing ? ' or save as a draft below' : ''}.
+            {totalSurvivingDayPhotos}). Upload at least 2 daylight photos.
           </div>
         )}
       </FormSection>
@@ -933,7 +1007,7 @@ export function ListingStep3() {
           icon={MoonIcon}
           title="Drag & drop or click to browse"
           instruction="Must show actual illumination"
-          formatHint="JPG, PNG, WEBP · Max 10MB"
+          formatHint="JPG, PNG · Max 10MB"
           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
           category="NIGHT_PHOTO"
           maxCount={5}
@@ -955,7 +1029,7 @@ export function ListingStep3() {
           icon={GlobeIcon}
           title="Drag & drop or click to browse"
           instruction="Shows billboard with its surroundings"
-          formatHint="JPG, PNG, WEBP · Max 10MB"
+          formatHint="JPG, PNG · Max 10MB"
           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
           category="SURROUNDING_PHOTO"
           maxCount={5}
