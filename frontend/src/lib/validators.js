@@ -177,6 +177,18 @@ export const decimalRange = (min, max, msg) => {
   };
 };
 
+export const maxDecimals =
+  (n = 2, msg) =>
+  (v) => {
+    if (isEmpty(v)) return null;
+    const str = String(v).trim();
+    if (!DECIMAL_RE.test(str)) return MSG.number;
+    const dotIdx = str.indexOf('.');
+    if (dotIdx === -1) return null;
+    const frac = str.slice(dotIdx + 1);
+    return frac.length <= n ? null : msg || `Enter at most ${n} decimal places.`;
+  };
+
 /** Runs validators in order and returns the first error, or null. */
 export function runValidators(value, validators = []) {
   for (const validate of validators) {

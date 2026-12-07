@@ -31,6 +31,21 @@ export function RegisterProvider({
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [revealErrors, setRevealErrors] = useState(false);
+  const [badInputs, setBadInputs] = useState({});
+
+  const setBadInput = useCallback((key, message) => {
+    setBadInputs((prev) => {
+      const nextVal = message || false;
+      if (!nextVal) {
+        if (!(key in prev)) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      if (prev[key] === nextVal) return prev;
+      return { ...prev, [key]: nextVal };
+    });
+  }, []);
 
   const [toast, setToast] = useState({ message: '', type: '', show: false });
   const toastTimer = useRef(null);
@@ -78,8 +93,23 @@ export function RegisterProvider({
   }, []);
 
   const runValidate = useCallback(
-    (step) => (validate ? validate(step, { data, selections, showToast }) : true),
-    [validate, data, selections, showToast],
+    (step) => {
+      if (validate && !validate(step, { data, selections, showToast, badInputs })) {
+        return false;
+      }
+      const activeBadMsg = Object.values(badInputs).find(Boolean);
+      if (activeBadMsg) {
+        showToast(
+          typeof activeBadMsg === 'string'
+            ? activeBadMsg
+            : 'Please fix invalid numeric values before continuing.',
+          'error',
+        );
+        return false;
+      }
+      return true;
+    },
+    [validate, data, selections, showToast, badInputs],
   );
 
   const goToStep = useCallback(
@@ -127,37 +157,53 @@ export function RegisterProvider({
     scrollTop();
   }, []);
 
-  const submit = useCallback(async () => {
-    if (submittingRef.current) return;
-    const ok = validateSubmit ? validateSubmit({ data, selections, showToast }) : true;
-    if (!ok) {
-      setRevealErrors(true);
-      return;
-    }
-    if (!onSubmit) {
-      setSubmitted(true);
-      scrollTop();
-      return;
-    }
-    submittingRef.current = true;
-    setSubmitting(true);
-    try {
-      const result = await onSubmit({ data, selections, showToast });
-      if (result === false) {
+  const submit = useCallback(
+    async (options) => {
+      if (submittingRef.current) return;
+      const submitOptions =
+        options && typeof options === 'object' && !('nativeEvent' in options) ? options : {};
+      const ok = validateSubmit
+        ? validateSubmit({ data, selections, showToast, options: submitOptions, badInputs })
+        : true;
+      const activeBadMsg = ok ? Object.values(badInputs).find(Boolean) : null;
+      if (!ok || activeBadMsg) {
+        if (ok && activeBadMsg) {
+          showToast(
+            typeof activeBadMsg === 'string'
+              ? activeBadMsg
+              : 'Please fix invalid numeric values before continuing.',
+            'error',
+          );
+        }
+        setRevealErrors(true);
         return;
       }
-      setSubmitted(true);
-      scrollTop();
-    } catch (err) {
-      if (err?.isSessionExpired || err?.code === 'SESSION_EXPIRED') {
+      if (!onSubmit) {
+        setSubmitted(true);
+        scrollTop();
         return;
       }
-      showToast(err?.message || 'Registration failed. Please try again.', 'error');
-    } finally {
-      submittingRef.current = false;
-      setSubmitting(false);
-    }
-  }, [validateSubmit, onSubmit, data, selections, showToast]);
+      submittingRef.current = true;
+      setSubmitting(true);
+      try {
+        const result = await onSubmit({ data, selections, showToast, options: submitOptions });
+        if (result === false) {
+          return;
+        }
+        setSubmitted(true);
+        scrollTop();
+      } catch (err) {
+        if (err?.isSessionExpired || err?.code === 'SESSION_EXPIRED') {
+          return;
+        }
+        showToast(err?.message || 'Registration failed. Please try again.', 'error');
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
+    },
+    [validateSubmit, onSubmit, data, selections, showToast, badInputs],
+  );
 
   useEffect(() => {
     if (!submitting) return;
@@ -180,6 +226,8 @@ export function RegisterProvider({
       submitting,
       toast,
       revealErrors,
+      badInputs,
+      setBadInput,
       field,
       setField,
       mergeData,
@@ -203,6 +251,8 @@ export function RegisterProvider({
       submitting,
       toast,
       revealErrors,
+      badInputs,
+      setBadInput,
       field,
       setField,
       mergeData,

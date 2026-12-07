@@ -843,36 +843,140 @@ describe('NewBillboardListing - Canonical Codes & Step 1 Validation', () => {
       expect(screen.getByRole('button', { name: /save draft changes/i }).disabled).toBe(false);
     });
 
-    it('disables submit button proactively on brand-new listing until at least 2 day photos are uploaded', () => {
-      globalThis.URL.createObjectURL = vi.fn(() => 'blob:mock');
-      globalThis.URL.revokeObjectURL = vi.fn();
+    it('saves brand-new listing as draft and displays message when submitted without 2 day photos', async () => {
+      const createSpy = vi.spyOn(ownerListingApi, 'createListing').mockResolvedValueOnce({
+        id: 205,
+        status: 'DRAFT',
+      });
+      const submitSpy = vi.spyOn(ownerListingApi, 'submitListing');
 
-      const { unmount } = render(
-        <RegisterProvider totalSteps={3} initialData={{ status: '' }}>
-          <ListingStep3 />
-        </RegisterProvider>,
-      );
-
-      const submitBtn = screen.getByRole('button', { name: /submit billboard listing/i });
-      expect(submitBtn.disabled).toBe(true);
-
-      unmount();
-
-      // When 2 day photos are provided, the submit button is enabled
       render(
-        <RegisterProvider
-          totalSteps={3}
-          initialData={{
-            status: '',
-            f_dayPhotos: [new File(['a'], 'day1.jpg'), new File(['b'], 'day2.jpg')],
-          }}
-        >
-          <ListingStep3 />
-        </RegisterProvider>,
+        <MemoryRouter initialEntries={['/owners/listings/new']}>
+          <Routes>
+            <Route path="/owners/listings/new" element={<NewBillboardListing />} />
+          </Routes>
+        </MemoryRouter>,
       );
 
-      const enabledBtn = screen.getByRole('button', { name: /submit billboard listing/i });
-      expect(enabledBtn.disabled).toBe(false);
+      // Step 1
+      fireEvent.change(screen.getByPlaceholderText(/andheri flyover/i), {
+        target: { value: 'Draft Test Billboard' },
+      });
+      fireEvent.change(screen.getByPlaceholderText(/road \/ street/i), {
+        target: { value: 'MG Road' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('400053'), {
+        target: { value: '411001' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('Mumbai'), {
+        target: { value: 'Pune' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('Maharashtra'), {
+        target: { value: 'Maharashtra' },
+      });
+      fireEvent.click(screen.getByText('Unipole').closest('.type-option'));
+      fireEvent.change(screen.getByPlaceholderText('40'), { target: { value: '30' } });
+      fireEvent.change(screen.getByPlaceholderText('20'), { target: { value: '15' } });
+      fireEvent.change(screen.getByLabelText(/facing direction/i), {
+        target: { value: 'North' },
+      });
+      const selects = document.querySelectorAll('select');
+      fireEvent.change(selects[1], { target: { value: 'Highway' } });
+      fireEvent.change(selects[2], { target: { value: 'Commuters' } });
+      fireEvent.click(screen.getByRole('button', { name: /continue to pricing & availability/i }));
+
+      // Step 2
+      await waitFor(() => {
+        expect(screen.getByPlaceholderText('9500')).toBeDefined();
+      });
+      fireEvent.change(screen.getByPlaceholderText('9500'), { target: { value: '5000' } });
+      fireEvent.click(screen.getByRole('button', { name: /continue to media uploads/i }));
+
+      // Step 3: Hint explains submitting without 2 day photos saves as draft
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /submit billboard listing/i })).toBeDefined();
+      });
+      expect(
+        screen.getByText(/submitting without 2 daylight photos will save your listing as a draft/i),
+      ).toBeDefined();
+
+      // Clicking Submit without 2 day photos saves as DRAFT, shows message, and does not call submitListing
+      const submitBtn = screen.getByRole('button', { name: /submit billboard listing/i });
+      expect(submitBtn.disabled).toBe(false);
+      fireEvent.click(submitBtn);
+
+      await waitFor(() => {
+        expect(createSpy).toHaveBeenCalledTimes(1);
+        expect(submitSpy).not.toHaveBeenCalled();
+        expect(
+          screen.getByText(
+            'Saved as draft — at least 2 daylight photos are required for verification. Add photos later from My Listings to submit for review.',
+          ),
+        ).toBeDefined();
+        expect(screen.getByText('Draft Saved!')).toBeDefined();
+      });
+    });
+
+    it('supports explicit Save as Draft button without images on brand-new listing', async () => {
+      const createSpy = vi.spyOn(ownerListingApi, 'createListing').mockResolvedValueOnce({
+        id: 206,
+        status: 'DRAFT',
+      });
+      const submitSpy = vi.spyOn(ownerListingApi, 'submitListing');
+
+      render(
+        <MemoryRouter initialEntries={['/owners/listings/new']}>
+          <Routes>
+            <Route path="/owners/listings/new" element={<NewBillboardListing />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      // Step 1
+      fireEvent.change(screen.getByPlaceholderText(/andheri flyover/i), {
+        target: { value: 'Explicit Draft Billboard' },
+      });
+      fireEvent.change(screen.getByPlaceholderText(/road \/ street/i), {
+        target: { value: 'MG Road' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('400053'), {
+        target: { value: '411001' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('Mumbai'), {
+        target: { value: 'Pune' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('Maharashtra'), {
+        target: { value: 'Maharashtra' },
+      });
+      fireEvent.click(screen.getByText('Unipole').closest('.type-option'));
+      fireEvent.change(screen.getByPlaceholderText('40'), { target: { value: '30' } });
+      fireEvent.change(screen.getByPlaceholderText('20'), { target: { value: '15' } });
+      fireEvent.change(screen.getByLabelText(/facing direction/i), {
+        target: { value: 'North' },
+      });
+      const selects = document.querySelectorAll('select');
+      fireEvent.change(selects[1], { target: { value: 'Highway' } });
+      fireEvent.change(selects[2], { target: { value: 'Commuters' } });
+      fireEvent.click(screen.getByRole('button', { name: /continue to pricing & availability/i }));
+
+      // Step 2
+      await waitFor(() => {
+        expect(screen.getByPlaceholderText('9500')).toBeDefined();
+      });
+      fireEvent.change(screen.getByPlaceholderText('9500'), { target: { value: '5000' } });
+      fireEvent.click(screen.getByRole('button', { name: /continue to media uploads/i }));
+
+      // Step 3: Click Save as Draft
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /save as draft/i })).toBeDefined();
+      });
+      fireEvent.click(screen.getByRole('button', { name: /save as draft/i }));
+
+      await waitFor(() => {
+        expect(createSpy).toHaveBeenCalledTimes(1);
+        expect(submitSpy).not.toHaveBeenCalled();
+        expect(screen.getByText('Draft Saved!')).toBeDefined();
+      });
     });
 
     it('surfaces error banner and remains on Step 3 when submitListing fails after updating a draft', async () => {
@@ -1392,14 +1496,14 @@ describe('NewBillboardListing - Canonical Codes & Step 1 Validation', () => {
       fireEvent.blur(groundInput);
 
       // Verify inline error appears
-      expect(screen.getByText('Enter a value between 0 and 300.')).toBeDefined();
+      expect(screen.getByText('Ground height cannot exceed 300 ft.')).toBeDefined();
 
       // Attempt to click Continue
       fireEvent.click(screen.getByRole('button', { name: /continue to pricing & availability/i }));
 
       // Wizard must be blocked on Step 1
       expect(screen.queryByRole('button', { name: /continue to media uploads/i })).toBeNull();
-      expect(screen.getByText('Enter a value between 0 and 300.')).toBeDefined();
+      expect(screen.getAllByText('Ground height cannot exceed 300 ft.').length).toBeGreaterThan(0);
     });
 
     it('allows wizard progression when f_bbGroundHeight has valid decimal formats (.5 and 15.)', async () => {
@@ -1879,6 +1983,77 @@ describe('NewBillboardListing - Canonical Codes & Step 1 Validation', () => {
           screen.getByText(/Some changes were saved \(2 of 3 files uploaded\)/i),
         ).toBeDefined();
       });
+    });
+
+    it('blocks non-draft edit submit when staging a day photo for deletion drops surviving day photos below 2', async () => {
+      const stateListing = {
+        id: 210,
+        name: 'Active Staged Delete Check',
+        status: 'ACTIVE',
+        addressLine1: 'Link Road',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400053',
+        type: 'HOARDING',
+        widthFt: 40,
+        heightFt: 20,
+        facing: 'North',
+        trafficType: 'City / Urban',
+        audienceType: 'Commuters',
+        startPrice: 10000,
+        minBookingValue: 1,
+        minBookingUnit: 'MONTHS',
+        media: [
+          { id: 501, category: 'DAY_PHOTO', url: 'https://example.com/day1.jpg', isCover: true },
+          { id: 502, category: 'DAY_PHOTO', url: 'https://example.com/day2.jpg', isCover: false },
+        ],
+      };
+
+      vi.spyOn(ownerListingApi, 'getListing').mockResolvedValueOnce(stateListing);
+      const updateSpy = vi.spyOn(ownerListingApi, 'updateListing');
+
+      render(
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/owners/listings/210/edit',
+              state: { listing: stateListing },
+            },
+          ]}
+        >
+          <Routes>
+            <Route path={ROUTES.editBillboardListingPath} element={<NewBillboardListing />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Edit Billboard Listing')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /continue to pricing & availability/i }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /continue to media uploads/i })).toBeDefined();
+      });
+      fireEvent.click(screen.getByRole('button', { name: /continue to media uploads/i }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /submit billboard listing/i })).toBeDefined();
+      });
+
+      // Stage 1 of the 2 existing day photos for deletion (leaving only 1 surviving day photo)
+      const removeBtns = screen.getAllByRole('button', { name: /remove photo/i });
+      fireEvent.click(removeBtns[0]);
+
+      // Clicking Submit must be blocked before calling updateListing
+      fireEvent.click(screen.getByRole('button', { name: /submit billboard listing/i }));
+      await waitFor(() => {
+        expect(
+          screen.getByText(
+            'At least 2 daylight photos are required to submit a billboard listing.',
+          ),
+        ).toBeDefined();
+      });
+      expect(updateSpy).not.toHaveBeenCalled();
     });
   });
 });

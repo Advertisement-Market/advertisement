@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { cn } from '@/lib/cn';
 import { minLength, required as requiredRule, validatorsForType } from '@/lib/validators';
 import { useRegister } from '../RegisterContext';
@@ -86,27 +86,89 @@ export function Field({
   rows,
   groupStyle,
   rules = [],
+  badInputMessage,
+  minMessage,
+  maxMessage,
   onChange: customOnChange,
   ...rest
 }) {
-  const { field, setField } = useRegister();
+  const { field, setField, setBadInput: registerBadInput } = useRegister();
   const value = field(name);
+  const [badInput, setBadInput] = useState(false);
+
+  const syncBadInput = (isBad) => {
+    setBadInput(isBad);
+    if (registerBadInput) {
+      registerBadInput(name, isBad ? badInputMessage || 'Enter a valid number.' : false);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (registerBadInput) registerBadInput(name, false);
+    };
+  }, [registerBadInput, name]);
+
   const onChange = (e) => {
+    if (type === 'number') {
+      syncBadInput(Boolean(e.target.validity?.badInput));
+    }
     setField(name, e.target.value);
     if (customOnChange) customOnChange(e);
   };
 
   const validationType = validateAs || type;
+  const hasCustomBounds = minMessage != null || maxMessage != null;
+  const boundRules = [];
+  if (hasCustomBounds && (type === 'number' || validationType === 'decimal')) {
+    const minVal = rest.min != null ? Number(rest.min) : null;
+    const maxVal = rest.max != null ? Number(rest.max) : null;
+    boundRules.push((val) => {
+      if (val == null || String(val).trim() === '') return null;
+      const n = Number(val);
+      if (Number.isNaN(n)) return 'Enter a valid number.';
+      if (minVal != null && n < minVal) {
+        return minMessage || `Must be at least ${minVal}.`;
+      }
+      if (maxVal != null && n > maxVal) {
+        return maxMessage || `Cannot exceed ${maxVal}.`;
+      }
+      return null;
+    });
+  }
+
+  const requiredMsg = typeof required === 'string' ? required : undefined;
   const validators = [
-    ...(required ? [requiredRule()] : []),
-    ...validatorsForType(validationType, { min: rest.min, max: rest.max }),
+    ...(required ? [requiredRule(requiredMsg)] : []),
+    ...(hasCustomBounds
+      ? boundRules
+      : validatorsForType(validationType, { min: rest.min, max: rest.max })),
     ...rules,
   ];
-  const { error, show, invalidClass, onBlur } = useFieldError(name, validators);
+  const {
+    error: fieldError,
+    show: baseShow,
+    invalidClass: baseInvalid,
+    onBlur,
+  } = useFieldError(name, validators);
+  const [numberTouched, setNumberTouched] = useState(false);
+  const { revealErrors } = useRegister();
+  const showBadInput = badInput && (numberTouched || revealErrors);
+  const error = showBadInput ? badInputMessage || 'Enter a valid number.' : fieldError;
+  const show = showBadInput || baseShow;
+  const invalidClass = show ? 'invalid' : baseInvalid;
   const controlClass = cn('form-control', invalidClass);
   // Forward name + id to the native control so labels, autofill and password
   // managers can associate with the field (WCAG 1.3.1 / 4.1.2).
   const fieldId = rest.id ?? name;
+
+  const handleBlur = (e) => {
+    if (type === 'number') {
+      syncBadInput(Boolean(e.target.validity?.badInput));
+      setNumberTouched(true);
+    }
+    onBlur(e);
+  };
 
   let control;
   if (type === 'textarea') {
@@ -119,7 +181,7 @@ export function Field({
         placeholder={placeholder}
         value={value}
         onChange={onChange}
-        onBlur={onBlur}
+        onBlur={handleBlur}
         {...rest}
       />
     );
@@ -131,7 +193,7 @@ export function Field({
         className={controlClass}
         value={value}
         onChange={onChange}
-        onBlur={onBlur}
+        onBlur={handleBlur}
         {...rest}
       >
         {options.map((o) =>
@@ -158,7 +220,7 @@ export function Field({
         placeholder={placeholder}
         value={value}
         onChange={onChange}
-        onBlur={onBlur}
+        onBlur={handleBlur}
         {...domProps}
       />
     );
@@ -167,7 +229,12 @@ export function Field({
   return (
     <div className="form-group" style={groupStyle}>
       {label && (
-        <FieldLabel htmlFor={fieldId} label={label} required={required} optional={optional} />
+        <FieldLabel
+          htmlFor={fieldId}
+          label={label}
+          required={Boolean(required)}
+          optional={optional}
+        />
       )}
       {control}
       {show ? (

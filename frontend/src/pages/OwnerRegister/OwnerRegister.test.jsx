@@ -674,8 +674,8 @@ describe('OwnerRegister Component, Authenticated Onboarding & Recovery Flows', (
     const dragDropPrompts = screen.getAllByText(/Drag & drop or click to browse/i);
     expect(dragDropPrompts.length).toBeGreaterThanOrEqual(3);
 
-    // Surrounding area photo includes 10MB size limit
-    expect(screen.getAllByText(/JPG, PNG, WEBP · Max 10MB/i).length).toBeGreaterThanOrEqual(1);
+    // Surrounding area photo includes 10MB size limit (WEBP is not advertised)
+    expect(screen.getAllByText(/JPG, PNG · Max 10MB/i).length).toBeGreaterThanOrEqual(1);
 
     // Media reference guide link
     const refGuideLink = screen.getByRole('link', { name: /View Media Reference Guide \(PDF\)/i });
@@ -1785,5 +1785,344 @@ describe('OwnerRegister Step 7 Legal Data document summary', () => {
 
     expect(screen.getByText(/Ownership doc: None uploaded/)).toBeDefined();
     expect(screen.getByText(/Approval doc: None uploaded/)).toBeDefined();
+  });
+});
+
+describe('OwnerRegister Wiring & Input Constraints', () => {
+  const mockRegisterOwner = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    localStorage.clear();
+    useAuth.mockReturnValue({
+      registerOwner: mockRegisterOwner,
+      onboardOwner: vi.fn(),
+      clearSessionLocal: vi.fn(),
+      user: null,
+      isAuthenticated: false,
+    });
+    window.scrollTo = vi.fn();
+  });
+
+  it('defaults f_ownership to "owned" and f_approval to "approved" in submission payload when untouched', async () => {
+    mockRegisterOwner.mockResolvedValueOnce({
+      accessToken: 'jwt',
+      initialListingId: 101,
+      user: { id: 1, email: 'o@example.com', role: 'OWNER' },
+    });
+
+    render(
+      <MemoryRouter>
+        <OwnerRegister
+          initialStep={7}
+          initialData={{
+            f_firstName: 'Raj',
+            f_lastName: 'Patel',
+            f_email: 'o@example.com',
+            f_phone: '9876543210',
+            f_password: 'Password123!',
+            f_confirmPassword: 'Password123!',
+            f_companyName: 'Patel OOH',
+            f_bizAddr1: '10 MG Rd',
+            f_bizCity: 'Pune',
+            f_bizState: 'Maharashtra',
+            f_bizPin: '411001',
+            f_bbName: 'FC Road Board',
+            f_bbAddr: 'FC Road',
+            f_bbCity: 'Pune',
+            f_bbState: 'Maharashtra',
+            f_bbPin: '411004',
+            f_bbType: 'UNIPOLE',
+            f_bbWidth: '40',
+            f_bbHeight: '20',
+            f_facing: 'North',
+            f_trafficType: 'Highway',
+            f_audience: 'Commuters',
+            f_startPrice: '5000',
+            f_minBookingValue: 1,
+            f_minBookingUnit: 'MONTHS',
+            f_termsAccept: true,
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /submit for verification/i }));
+
+    await waitFor(() => {
+      expect(mockRegisterOwner).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ownershipType: 'owned',
+          regulatoryApprovals: 'approved',
+        }),
+      );
+    });
+  });
+
+  it('surfaces FieldFormatError.userMessage instead of generic error when mapper rejects invalid format', async () => {
+    render(
+      <MemoryRouter>
+        <OwnerRegister
+          initialStep={7}
+          initialData={{
+            f_firstName: 'Raj',
+            f_lastName: 'Patel',
+            f_email: 'o@example.com',
+            f_phone: '9876543210',
+            f_password: 'Password123!',
+            f_confirmPassword: 'Password123!',
+            f_companyName: 'Patel OOH',
+            f_bizAddr1: '10 MG Rd',
+            f_bizCity: 'Pune',
+            f_bizState: 'Maharashtra',
+            f_bizPin: '411001',
+            f_bbName: 'FC Road Board',
+            f_bbAddr: 'FC Road',
+            f_bbCity: 'Pune',
+            f_bbState: 'Maharashtra',
+            f_bbPin: '411004',
+            f_bbType: 'UNIPOLE',
+            f_bbWidth: '40',
+            f_bbHeight: '20',
+            f_bbGroundHeight: '15abc',
+            f_facing: 'North',
+            f_trafficType: 'Highway',
+            f_audience: 'Commuters',
+            f_startPrice: '5000',
+            f_minBookingValue: 1,
+            f_minBookingUnit: 'MONTHS',
+            f_termsAccept: true,
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /submit for verification/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Ground height must be a valid number \(e\.g\. 15 or 24\.5\)\./i),
+      ).toBeDefined();
+    });
+    expect(mockRegisterOwner).not.toHaveBeenCalled();
+  });
+
+  it('rejects passwords longer than 72 characters in Step 1 and displays inline invalid state', () => {
+    const showToast = vi.fn();
+    const longPw = 'A1!' + 'a'.repeat(70); // 73 chars
+    expect(
+      validate(1, {
+        data: {
+          f_phone: '9876543210',
+          f_phoneVerified: true,
+          f_email: 'owner@example.com',
+          f_emailVerified: true,
+          f_firstName: 'Raj',
+          f_lastName: 'Patel',
+          f_password: longPw,
+          f_confirmPassword: longPw,
+        },
+        showToast,
+      }),
+    ).toBe(false);
+    expect(showToast).toHaveBeenCalledWith('Password must be at most 72 characters long.', 'error');
+  });
+
+  it('marks company phone invalid with inline warning on blur and blocks Step 2 Next when malformed', () => {
+    render(
+      <MemoryRouter>
+        <OwnerRegister initialStep={2} />
+      </MemoryRouter>,
+    );
+
+    const compPhoneInput = screen.getByPlaceholderText(/20 2222 3333 or 98765 43210/i);
+    fireEvent.change(compPhoneInput, { target: { value: '123' } });
+    fireEvent.blur(compPhoneInput);
+
+    expect(compPhoneInput.classList.contains('invalid')).toBe(true);
+    expect(screen.getByText('Enter a valid phone number.')).toBeDefined();
+
+    const showToast = vi.fn();
+    expect(
+      validate(2, {
+        data: {
+          f_companyName: 'Acme OOH',
+          f_companyPhone: '123',
+          f_bizAddr1: '10 MG Rd',
+          f_bizPin: '411001',
+          f_bizCity: 'Pune',
+          f_bizState: 'Maharashtra',
+        },
+        showToast,
+      }),
+    ).toBe(false);
+    expect(showToast).toHaveBeenCalledWith('Please enter a valid company phone number.', 'error');
+  });
+
+  it('enforces Step 3 integer dimension ranges (step=1, no decimals) and marks invalid Step 3 fields red', () => {
+    const showToast = vi.fn();
+    const validStep3 = {
+      f_bbName: 'Prime Board',
+      f_bbAddr: 'MG Road',
+      f_bbPin: '411001',
+      f_bbCity: 'Pune',
+      f_bbState: 'Maharashtra',
+      f_bbType: 'UNIPOLE',
+      f_bbWidth: '40',
+      f_bbHeight: '20',
+      f_bbGroundHeight: '15',
+      f_facing: 'North',
+      f_trafficType: 'Highway',
+      f_audience: 'Commuters',
+    };
+
+    expect(validate(3, { data: validStep3, showToast })).toBe(true);
+    expect(validate(3, { data: { ...validStep3, f_bbWidth: '0' }, showToast })).toBe(false);
+    expect(validate(3, { data: { ...validStep3, f_bbWidth: '250' }, showToast })).toBe(false);
+    expect(validate(3, { data: { ...validStep3, f_bbWidth: '40.5' }, showToast })).toBe(false);
+    expect(validate(3, { data: { ...validStep3, f_bbHeight: '105' }, showToast })).toBe(false);
+    expect(validate(3, { data: { ...validStep3, f_bbHeight: '20.5' }, showToast })).toBe(false);
+    expect(validate(3, { data: { ...validStep3, f_bbGroundHeight: '301' }, showToast })).toBe(
+      false,
+    );
+    expect(validate(3, { data: { ...validStep3, f_bbGroundHeight: '15.25' }, showToast })).toBe(
+      false,
+    );
+
+    render(
+      <MemoryRouter>
+        <OwnerRegister initialStep={3} />
+      </MemoryRouter>,
+    );
+
+    const widthInput = screen.getByPlaceholderText('40');
+    const heightInput = screen.getByPlaceholderText('20');
+    const groundHeightInput = screen.getByPlaceholderText('30');
+    expect(widthInput.getAttribute('step')).toBe('1');
+    expect(heightInput.getAttribute('step')).toBe('1');
+    expect(groundHeightInput.getAttribute('step')).toBe('1');
+
+    fireEvent.change(widthInput, { target: { value: '250' } });
+    fireEvent.blur(widthInput);
+    expect(widthInput.classList.contains('invalid')).toBe(true);
+    expect(screen.getByText('Width cannot exceed 200 ft.')).toBeDefined();
+
+    fireEvent.change(widthInput, { target: { value: '0' } });
+    fireEvent.blur(widthInput);
+    expect(screen.getByText('Width must be at least 1 ft.')).toBeDefined();
+
+    fireEvent.change(groundHeightInput, { target: { value: '12.5' } });
+    fireEvent.blur(groundHeightInput);
+    expect(groundHeightInput.classList.contains('invalid')).toBe(true);
+    expect(screen.getByText('Ground height must be a whole number.')).toBeDefined();
+
+    // Clicking Next with missing selections reveals inline errors & invalid styles on Step 3
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing & Availability/i }));
+    expect(document.querySelector('.type-grid.invalid')).not.toBeNull();
+    expect(screen.getByText('Please select a billboard type.')).toBeDefined();
+  });
+
+  it('shows distinct messages on Starting Price for empty, malformed (badInput), below min, above max, and >2 decimals', () => {
+    render(
+      <MemoryRouter>
+        <OwnerRegister initialStep={4} />
+      </MemoryRouter>,
+    );
+
+    const startPriceInput = screen.getByPlaceholderText('9500');
+
+    // 1. Empty on blur
+    fireEvent.blur(startPriceInput);
+    expect(startPriceInput.classList.contains('invalid')).toBe(true);
+    expect(screen.getByText('Please enter a starting price.')).toBeDefined();
+
+    // 2. Malformed input (e.g. "780000-") where browser sets value="" and validity.badInput=true
+    Object.defineProperty(startPriceInput, 'validity', {
+      configurable: true,
+      get: () => ({ badInput: true }),
+    });
+    fireEvent.change(startPriceInput, { target: { value: '' } });
+    fireEvent.blur(startPriceInput);
+    expect(
+      screen.getByText('Enter a valid starting price (digits only, e.g. 9500).'),
+    ).toBeDefined();
+
+    // Clear badInput
+    Object.defineProperty(startPriceInput, 'validity', {
+      configurable: true,
+      get: () => ({ badInput: false }),
+    });
+
+    // 3. Below minimum (< 100)
+    fireEvent.change(startPriceInput, { target: { value: '50' } });
+    fireEvent.blur(startPriceInput);
+    expect(screen.getByText('Starting price must be at least ₹100/day.')).toBeDefined();
+
+    // 4. Above maximum (> 10000000)
+    fireEvent.change(startPriceInput, { target: { value: '20000000' } });
+    fireEvent.blur(startPriceInput);
+    expect(screen.getByText('Starting price cannot exceed ₹1,00,00,000/day.')).toBeDefined();
+
+    // 5. More than 2 decimal places
+    fireEvent.change(startPriceInput, { target: { value: '9500.123' } });
+    fireEvent.blur(startPriceInput);
+    expect(screen.getByText('Starting price can have at most 2 decimal places.')).toBeDefined();
+  });
+
+  it('enforces Step 4 startPrice bounds, YEARS 100-max, and pricing package limits & errors', () => {
+    const showToast = vi.fn();
+    expect(
+      validate(4, {
+        data: { f_startPrice: '50', f_minBookingValue: '1', f_minBookingUnit: 'MONTHS' },
+        showToast,
+      }),
+    ).toBe(false);
+    expect(
+      validate(4, {
+        data: { f_startPrice: '5000', f_minBookingValue: '101', f_minBookingUnit: 'YEARS' },
+        showToast,
+      }),
+    ).toBe(false);
+    expect(showToast).toHaveBeenCalledWith(
+      'Minimum booking duration cannot exceed 100 years.',
+      'error',
+    );
+    expect(
+      validate(4, {
+        data: { f_startPrice: '5000', f_minBookingValue: '100', f_minBookingUnit: 'YEARS' },
+        showToast,
+      }),
+    ).toBe(true);
+
+    // Duplicate duration in configured packages fails Step 4 validation
+    expect(
+      validate(4, {
+        data: {
+          f_startPrice: '5000',
+          f_minBookingValue: '1',
+          f_minBookingUnit: 'MONTHS',
+          f_pricingPackages: [
+            { id: 1, num: '1', unit: 'months', rate: '', note: '', isBase: true },
+            { id: 2, num: '30', unit: 'days', rate: '120000', note: '', isBase: false },
+          ],
+        },
+        showToast,
+      }),
+    ).toBe(false);
+
+    // PricingTable caps at 10 packages and highlights duplicate/missing-rate fields red
+    render(
+      <MemoryRouter>
+        <OwnerRegister initialStep={4} />
+      </MemoryRouter>,
+    );
+    const addBtn = screen.getByRole('button', { name: /Add Package/i });
+    for (let i = 0; i < 7; i++) {
+      fireEvent.click(addBtn);
+    }
+    expect(screen.getAllByLabelText(/Package duration value/i).length).toBe(10);
+    expect(addBtn.disabled).toBe(true);
+    expect(screen.getByText(/Maximum 10 pricing packages reached\./i)).toBeDefined();
   });
 });

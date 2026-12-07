@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { useRegister } from '@/features/register';
 import { RegisterContext } from '@/features/register/RegisterContext';
@@ -9,7 +9,12 @@ import {
   isBefore,
   isValidDateKey,
 } from '@/features/availability/availabilityUtils';
-import { buildDefaultPackages } from '@/features/auth/pricingPackageDefaults';
+import {
+  buildDefaultPackages,
+  MAX_PRICING_PACKAGES,
+  maxDurationForUnit,
+  validatePricingPackages,
+} from '@/features/auth/pricingPackageDefaults';
 
 const MONTHS = [
   'January',
@@ -298,7 +303,20 @@ export function AvailabilityCalendar() {
 const UNIT_DAYS = { days: 1, weeks: 7, months: 30, years: 365 };
 
 export function PricingTable() {
-  const { field, setField } = useRegister();
+  const { field, setField, revealErrors, setBadInput: registerBadInput } = useRegister();
+  const [touchedRows, setTouchedRows] = useState({});
+  const [badInputs, setBadInputs] = useState({});
+  const activeBadKeysRef = useRef(new Set());
+
+  useEffect(() => {
+    const keysRef = activeBadKeysRef;
+    return () => {
+      if (registerBadInput) {
+        keysRef.current.forEach((k) => registerBadInput(k, false));
+        keysRef.current.clear();
+      }
+    };
+  }, [registerBadInput]);
   const daily = Number(field('f_startPrice')) || 0;
 
   const rawPackages = field('f_pricingPackages');
@@ -321,6 +339,39 @@ export function PricingTable() {
       isBase: p.isBase,
     }));
   }, [rawPackages, startPrice, minBookingValue, minBookingUnit]);
+
+  const { errorsByRowId } = useMemo(() => validatePricingPackages(packages), [packages]);
+  const atPackageLimit = packages.length >= MAX_PRICING_PACKAGES;
+
+  const markTouched = (id, fieldKey) => {
+    setTouchedRows((prev) => ({
+      ...prev,
+      [`${id}:${fieldKey}`]: true,
+    }));
+  };
+
+  const setRowBadInput = (id, fieldKey, isBad) => {
+    const key = `${id}:${fieldKey}`;
+    const regKey = `pricing:${key}`;
+    if (registerBadInput) {
+      if (isBad) {
+        activeBadKeysRef.current.add(regKey);
+        registerBadInput(
+          regKey,
+          fieldKey === 'num'
+            ? 'Enter a valid whole number for package duration.'
+            : 'Enter a valid package rate.',
+        );
+      } else {
+        activeBadKeysRef.current.delete(regKey);
+        registerBadInput(regKey, false);
+      }
+    }
+    setBadInputs((prev) => {
+      if (Boolean(prev[key]) === Boolean(isBad)) return prev;
+      return { ...prev, [key]: Boolean(isBad) };
+    });
+  };
 
   // 1. Identify base package (Row 1)
   const basePkg = packages.find((p) => p.isBase) || packages[0];
@@ -349,6 +400,7 @@ export function PricingTable() {
   };
 
   const handleAddPackage = () => {
+    if (packages.length >= MAX_PRICING_PACKAGES) return;
     const next = [
       ...packages,
       {
@@ -365,6 +417,8 @@ export function PricingTable() {
   };
 
   const handleRemovePackage = (id) => {
+    setRowBadInput(id, 'num', false);
+    setRowBadInput(id, 'rate', false);
     const next = packages.filter((p) => p.id !== id);
     setField('f_pricingPackages', next);
   };
@@ -403,131 +457,179 @@ export function PricingTable() {
             }
           }
 
+          const rowErr = errorsByRowId[pkg.id] || {};
+          const badNum = Boolean(badInputs[`${pkg.id}:num`]);
+          const badRate = Boolean(badInputs[`${pkg.id}:rate`]);
+          const numMsg = badNum ? 'Enter a valid whole number for package duration.' : rowErr.num;
+          const rateMsg = badRate ? 'Enter a valid package rate.' : rowErr.rate;
+          const showNumErr = Boolean(numMsg && (revealErrors || touchedRows[`${pkg.id}:num`]));
+          const showRateErr = Boolean(
+            rateMsg &&
+            (revealErrors || touchedRows[`${pkg.id}:rate`] || touchedRows[`${pkg.id}:note`]),
+          );
+          const showNoteErr = Boolean(
+            rowErr.note && (revealErrors || touchedRows[`${pkg.id}:note`]),
+          );
+          const rowMessage =
+            (showNumErr && numMsg) ||
+            (showRateErr && rateMsg) ||
+            (showNoteErr && rowErr.note) ||
+            null;
+          const maxNumForRow = maxDurationForUnit(pkg.unit);
+
           return (
-            <div className="pricing-table-row" key={pkg.id}>
-              {/* 1. Duration */}
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center', width: '100%' }}>
+            <div key={pkg.id}>
+              <div className="pricing-table-row">
+                {/* 1. Duration */}
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center', width: '100%' }}>
+                  <input
+                    type="number"
+                    className={cn('price-input', showNumErr && 'invalid')}
+                    value={pkg.num}
+                    min="1"
+                    max={maxNumForRow}
+                    step="1"
+                    style={{ width: 52, textAlign: 'center', padding: '8px 4px', flexShrink: 0 }}
+                    aria-label="Package duration value"
+                    onChange={(e) => {
+                      setRowBadInput(pkg.id, 'num', e.target.validity?.badInput);
+                      handleUpdate(pkg.id, 'num', e.target.value);
+                    }}
+                    onBlur={(e) => {
+                      setRowBadInput(pkg.id, 'num', e.target.validity?.badInput);
+                      markTouched(pkg.id, 'num');
+                    }}
+                  />
+                  <select
+                    className={cn('price-input', showNumErr && 'invalid')}
+                    style={{ padding: '8px 10px', cursor: 'pointer', flex: 1, minWidth: 95 }}
+                    aria-label="Package duration unit"
+                    value={pkg.unit}
+                    onChange={(e) => handleUpdate(pkg.id, 'unit', e.target.value)}
+                    onBlur={() => markTouched(pkg.id, 'num')}
+                  >
+                    <option value="days">Days</option>
+                    <option value="weeks">Weeks</option>
+                    <option value="months">Months</option>
+                    <option value="years">Years</option>
+                  </select>
+                </div>
+
+                {/* 2. Rate */}
                 <input
                   type="number"
-                  className="price-input"
-                  value={pkg.num}
+                  className={cn('price-input', showRateErr && 'invalid')}
+                  placeholder={isBase ? 'auto' : ''}
                   min="1"
-                  style={{ width: 52, textAlign: 'center', padding: '8px 4px', flexShrink: 0 }}
-                  aria-label="Package duration value"
-                  onChange={(e) => handleUpdate(pkg.id, 'num', e.target.value)}
+                  step="0.01"
+                  aria-label="Package rate"
+                  value={displayRate}
+                  style={{ width: '100%' }}
+                  onChange={(e) => {
+                    setRowBadInput(pkg.id, 'rate', e.target.validity?.badInput);
+                    handleUpdate(pkg.id, 'rate', e.target.value);
+                  }}
+                  onBlur={(e) => {
+                    setRowBadInput(pkg.id, 'rate', e.target.validity?.badInput);
+                    markTouched(pkg.id, 'rate');
+                  }}
                 />
-                <select
-                  className="price-input"
-                  style={{ padding: '8px 10px', cursor: 'pointer', flex: 1, minWidth: 95 }}
-                  aria-label="Package duration unit"
-                  value={pkg.unit}
-                  onChange={(e) => handleUpdate(pkg.id, 'unit', e.target.value)}
-                >
-                  <option value="days">Days</option>
-                  <option value="weeks">Weeks</option>
-                  <option value="months">Months</option>
-                  <option value="years">Years</option>
-                </select>
-              </div>
 
-              {/* 2. Rate */}
-              <input
-                type="number"
-                className="price-input"
-                placeholder={isBase ? 'auto' : ''}
-                aria-label="Package rate"
-                value={displayRate}
-                style={{ width: '100%' }}
-                onChange={(e) => handleUpdate(pkg.id, 'rate', e.target.value)}
-              />
-
-              {/* 3. Discount vs Base */}
-              <div
-                className="discount-badge"
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: isBase ? 'var(--ink-faint)' : 'var(--teal)',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {discount}
-              </div>
-
-              {/* 4. Notes & Action */}
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', width: '100%' }}>
-                <input
-                  type="text"
-                  className="price-input"
-                  placeholder={pkg.notePlaceholder}
-                  aria-label="Package notes"
-                  value={pkg.note}
-                  maxLength={150}
-                  style={{ flex: 1, minWidth: 0, width: '100%' }}
-                  onChange={(e) => handleUpdate(pkg.id, 'note', e.target.value)}
-                />
+                {/* 3. Discount vs Base */}
                 <div
+                  className="discount-badge"
                   style={{
-                    width: 28,
-                    height: 28,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: isBase ? 'var(--ink-faint)' : 'var(--teal)',
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  {!isBase && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePackage(pkg.id)}
-                      title="Remove package"
-                      aria-label="Remove package"
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--ink-faint)',
-                        cursor: 'pointer',
-                        padding: '4px',
-                        borderRadius: 6,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.color = '#dc2626';
-                        e.currentTarget.style.background = 'rgba(220, 38, 38, 0.08)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.color = 'var(--ink-faint)';
-                        e.currentTarget.style.background = 'none';
-                      }}
-                    >
-                      <svg
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
+                  {discount}
+                </div>
+
+                {/* 4. Notes & Action */}
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', width: '100%' }}>
+                  <input
+                    type="text"
+                    className={cn('price-input', showNoteErr && 'invalid')}
+                    placeholder={pkg.notePlaceholder}
+                    aria-label="Package notes"
+                    value={pkg.note}
+                    maxLength={150}
+                    style={{ flex: 1, minWidth: 0, width: '100%' }}
+                    onChange={(e) => handleUpdate(pkg.id, 'note', e.target.value)}
+                    onBlur={() => markTouched(pkg.id, 'note')}
+                  />
+                  <div
+                    style={{
+                      width: 28,
+                      height: 28,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {!isBase && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePackage(pkg.id)}
+                        title="Remove package"
+                        aria-label="Remove package"
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--ink-faint)',
+                          cursor: 'pointer',
+                          padding: '4px',
+                          borderRadius: 6,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          transition: 'all 0.15s ease',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.color = '#dc2626';
+                          e.currentTarget.style.background = 'rgba(220, 38, 38, 0.08)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.color = 'var(--ink-faint)';
+                          e.currentTarget.style.background = 'none';
+                        }}
                       >
-                        <line x1="18" y1="6" x2="6" y2="18" />
-                        <line x1="6" y1="6" x2="18" y2="18" />
-                      </svg>
-                    </button>
-                  )}
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <line x1="18" y1="6" x2="6" y2="18" />
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
+              {rowMessage && (
+                <div className="field-error" style={{ padding: '0 14px 10px' }}>
+                  {rowMessage}
+                </div>
+              )}
             </div>
           );
         })}
       </div>
-      <div style={{ marginTop: 8 }}>
+      <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 10 }}>
         <button
           type="button"
           onClick={handleAddPackage}
+          disabled={atPackageLimit}
           className="cal-inline-btn"
           style={{
             display: 'inline-flex',
@@ -535,7 +637,8 @@ export function PricingTable() {
             gap: 6,
             padding: '7px 14px',
             fontSize: 12.5,
-            cursor: 'pointer',
+            cursor: atPackageLimit ? 'not-allowed' : 'pointer',
+            opacity: atPackageLimit ? 0.55 : 1,
           }}
         >
           <svg
@@ -553,6 +656,11 @@ export function PricingTable() {
           </svg>
           Add Package
         </button>
+        {atPackageLimit && (
+          <span style={{ fontSize: 12, color: 'var(--ink-faint)' }}>
+            Maximum {MAX_PRICING_PACKAGES} pricing packages reached.
+          </span>
+        )}
       </div>
       <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 8 }}>
         ℹ️ Base rate automatically tracks your starting price until customized. Once published,

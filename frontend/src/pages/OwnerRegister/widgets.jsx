@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import * as v from '@/lib/validators';
 import { useRegister, useFieldError, FieldError, FieldLabel } from '@/features/register';
+import { maxDurationForUnit } from '@/features/auth/pricingPackageDefaults';
 import { MAX_VIDEO_BYTES, MAX_VIDEO_LABEL, VIDEO_ACCEPT_TYPES } from '@/lib/config';
 
 /* ── 6-box OTP ── */
@@ -53,6 +54,8 @@ export function OtpBoxes({ channel, dest, disabled }) {
       setField(verifiedFieldName, true);
       setInternalStage('idle');
       clearInterval(timer.current);
+      setCountdown(0);
+      setDigits(['', '', '', '', '', '']);
       showToast(
         `${channel === 'email' ? 'Email' : 'Mobile number'} verified successfully.`,
         'success',
@@ -160,7 +163,7 @@ const EyeHide = (
   </svg>
 );
 
-function PwWrap({ name, placeholder, invalidClass, onBlur }) {
+function PwWrap({ name, placeholder, invalidClass, onBlur, maxLength }) {
   const { field, setField } = useRegister();
   const [visible, setVisible] = useState(false);
   return (
@@ -169,6 +172,7 @@ function PwWrap({ name, placeholder, invalidClass, onBlur }) {
         type={visible ? 'text' : 'password'}
         className={cn('form-control', invalidClass)}
         placeholder={placeholder}
+        maxLength={maxLength}
         value={field(name)}
         onChange={(e) => setField(name, e.target.value)}
         onBlur={onBlur}
@@ -190,8 +194,14 @@ export function PasswordRulesField({ name, placeholder }) {
   const { field } = useRegister();
   const val = field(name);
   const err = useFieldError(name, [
-    v.required(),
+    v.required('Please set a password for your account.'),
     v.minLength(8, 'Password must be at least 8 characters.'),
+    v.maxLength(72, 'Password must be at most 72 characters.'),
+    (pw) =>
+      !pw || /[A-Z]/.test(pw) ? null : 'Password must contain at least one uppercase letter.',
+    (pw) => (!pw || /[0-9]/.test(pw) ? null : 'Password must contain at least one number.'),
+    (pw) =>
+      !pw || /[^A-Za-z0-9]/.test(pw) ? null : 'Password must contain at least one special symbol.',
   ]);
   const rules = [
     { key: 'length', text: '8+ characters', ok: val.length >= 8 },
@@ -207,6 +217,7 @@ export function PasswordRulesField({ name, placeholder }) {
       <PwWrap
         name={name}
         placeholder={placeholder}
+        maxLength={72}
         invalidClass={err.invalidClass}
         onBlur={err.onBlur}
       />
@@ -228,7 +239,7 @@ export function ConfirmPwField({ name, placeholder, against = 'f_password' }) {
   const value = field(name);
   const other = field(against);
   const err = useFieldError(name, [
-    v.required(),
+    v.required('Please re-enter your password to confirm.'),
     (val) => (!val || val === other ? null : 'Passwords do not match.'),
   ]);
   const matches = value && value === other;
@@ -240,6 +251,7 @@ export function ConfirmPwField({ name, placeholder, against = 'f_password' }) {
       <PwWrap
         name={name}
         placeholder={placeholder}
+        maxLength={72}
         invalidClass={!matches ? err.invalidClass : ''}
         onBlur={err.onBlur}
       />
@@ -253,35 +265,75 @@ export function ConfirmPwField({ name, placeholder, against = 'f_password' }) {
 }
 
 /* ── Structure type grid (single select) ── */
-export function TypeGrid({ name, options }) {
+export function TypeGrid({ name, options, required = false }) {
   const { field, setField } = useRegister();
   const value = field(name);
+  const err = useFieldError(name, required ? [v.required('Please select a billboard type.')] : []);
   return (
-    <div className="type-grid">
-      {options.map((opt) => (
-        <div
-          key={opt.code}
-          className={cn('type-option', value === opt.code && 'selected')}
-          onClick={() => setField(name, opt.code)}
-        >
-          <div className="type-option-icon">{opt.icon}</div>
-          <div className="type-option-label">{opt.label}</div>
-        </div>
-      ))}
-    </div>
+    <>
+      <div className={cn('type-grid', err.invalidClass)}>
+        {options.map((opt) => (
+          <div
+            key={opt.code}
+            className={cn('type-option', value === opt.code && 'selected')}
+            onClick={() => {
+              setField(name, opt.code);
+              err.onBlur();
+            }}
+          >
+            <div className="type-option-icon">{opt.icon}</div>
+            <div className="type-option-label">{opt.label}</div>
+          </div>
+        ))}
+      </div>
+      <FieldError show={err.show} error={err.error} />
+    </>
+  );
+}
+
+function OtherTextField({ name, requiredMessage }) {
+  const { field, setField } = useRegister();
+  const err = useFieldError(name, [
+    v.required(requiredMessage || 'Please specify a value.'),
+    v.maxLength(120, 'Description must be at most 120 characters.'),
+  ]);
+  return (
+    <>
+      <input
+        type="text"
+        className={cn('form-control', err.invalidClass)}
+        placeholder="Describe"
+        maxLength={120}
+        style={{ marginTop: 8 }}
+        value={field(name)}
+        onChange={(e) => setField(name, e.target.value)}
+        onBlur={err.onBlur}
+      />
+      <FieldError show={err.show} error={err.error} />
+    </>
   );
 }
 
 /* ── Select with an "Other" text reveal ── */
-export function SelectWithOther({ name, otherName, options, placeholder = 'Select' }) {
+export function SelectWithOther({
+  name,
+  otherName,
+  options,
+  placeholder = 'Select',
+  required = false,
+  requiredMessage,
+  otherRequiredMessage,
+}) {
   const { field, setField } = useRegister();
   const value = field(name);
+  const err = useFieldError(name, required ? [v.required(requiredMessage)] : []);
   return (
     <>
       <select
-        className="form-control"
+        className={cn('form-control', err.invalidClass)}
         value={value}
         onChange={(e) => setField(name, e.target.value)}
+        onBlur={err.onBlur}
       >
         <option value="">{placeholder}</option>
         {options.map((o) =>
@@ -294,16 +346,9 @@ export function SelectWithOther({ name, otherName, options, placeholder = 'Selec
           ),
         )}
       </select>
+      <FieldError show={err.show} error={err.error} />
       {v.isOther(value) && (
-        <input
-          type="text"
-          className="form-control"
-          placeholder="Describe"
-          maxLength={120}
-          style={{ marginTop: 8 }}
-          value={field(otherName)}
-          onChange={(e) => setField(otherName, e.target.value)}
-        />
+        <OtherTextField name={otherName} requiredMessage={otherRequiredMessage} />
       )}
     </>
   );
@@ -414,11 +459,12 @@ export function ThumbnailCard({
     if (isExisting) return;
     const file = item?.file || (item instanceof File ? item : null);
     if (!file || isVideo || isPdf) return;
+    if (typeof URL?.createObjectURL !== 'function') return;
     const url = URL.createObjectURL(file);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPreviewUrl(url);
     return () => {
-      URL.revokeObjectURL(url);
+      URL?.revokeObjectURL?.(url);
     };
   }, [isExisting, item, isVideo, isPdf]);
 
@@ -756,6 +802,10 @@ export function UploadZone({
   };
 
   const validateFile = (file) => {
+    if (!file || file.size === 0) {
+      showToast(`File "${file?.name || 'selected'}" is empty and cannot be uploaded.`, 'error');
+      return false;
+    }
     const ext = (file.name.split('.').pop() || '').toLowerCase();
     // Legal document validation (PDF or image, up to 20MB). Checked before the video branch
     // so a video dropped into a document dropzone is rejected on the client, instead of
@@ -965,14 +1015,26 @@ export const BOOKING_DURATION_UNITS = [
 ];
 
 export function MinBookingInput() {
-  const { field, setField } = useRegister();
+  const { field, setField, revealErrors } = useRegister();
   const value = field('f_minBookingValue') ?? '';
   const unit = field('f_minBookingUnit') || 'MONTHS';
-  const { error, show, invalidClass, onBlur } = useFieldError('f_minBookingValue', [
+  const maxVal = maxDurationForUnit(unit);
+  const [badInput, setBadInput] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const {
+    error: baseError,
+    show: baseShow,
+    invalidClass: baseInvalid,
+    onBlur,
+  } = useFieldError('f_minBookingValue', [
     v.required('Please enter a minimum booking duration.'),
     v.integer('Must be a whole number.'),
-    v.range(1, 1000, 'Must be between 1 and 1000.'),
+    v.range(1, maxVal, `Must be between 1 and ${maxVal}.`),
   ]);
+  const showBadInput = badInput && (touched || revealErrors);
+  const show = showBadInput || baseShow;
+  const error = showBadInput ? 'Enter a valid whole number.' : baseError;
+  const invalidClass = show ? 'invalid' : baseInvalid;
 
   return (
     <div className="form-group">
@@ -981,14 +1043,21 @@ export function MinBookingInput() {
         <input
           type="number"
           min="1"
-          max="1000"
+          max={maxVal}
           step="1"
           className={cn('form-control', invalidClass)}
           style={{ flex: 1, minWidth: 0 }}
           placeholder="1"
           value={value}
-          onChange={(e) => setField('f_minBookingValue', e.target.value)}
-          onBlur={onBlur}
+          onChange={(e) => {
+            setBadInput(Boolean(e.target.validity?.badInput));
+            setField('f_minBookingValue', e.target.value);
+          }}
+          onBlur={(e) => {
+            setBadInput(Boolean(e.target.validity?.badInput));
+            setTouched(true);
+            onBlur(e);
+          }}
         />
         <select
           className="form-control"
