@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { useRegister } from '@/features/register';
 import { RegisterContext } from '@/features/register/RegisterContext';
@@ -303,9 +303,20 @@ export function AvailabilityCalendar() {
 const UNIT_DAYS = { days: 1, weeks: 7, months: 30, years: 365 };
 
 export function PricingTable() {
-  const { field, setField, revealErrors } = useRegister();
+  const { field, setField, revealErrors, setBadInput: registerBadInput } = useRegister();
   const [touchedRows, setTouchedRows] = useState({});
   const [badInputs, setBadInputs] = useState({});
+  const activeBadKeysRef = useRef(new Set());
+
+  useEffect(() => {
+    const keysRef = activeBadKeysRef;
+    return () => {
+      if (registerBadInput) {
+        keysRef.current.forEach((k) => registerBadInput(k, false));
+        keysRef.current.clear();
+      }
+    };
+  }, [registerBadInput]);
   const daily = Number(field('f_startPrice')) || 0;
 
   const rawPackages = field('f_pricingPackages');
@@ -340,8 +351,23 @@ export function PricingTable() {
   };
 
   const setRowBadInput = (id, fieldKey, isBad) => {
+    const key = `${id}:${fieldKey}`;
+    const regKey = `pricing:${key}`;
+    if (registerBadInput) {
+      if (isBad) {
+        activeBadKeysRef.current.add(regKey);
+        registerBadInput(
+          regKey,
+          fieldKey === 'num'
+            ? 'Enter a valid whole number for package duration.'
+            : 'Enter a valid package rate.',
+        );
+      } else {
+        activeBadKeysRef.current.delete(regKey);
+        registerBadInput(regKey, false);
+      }
+    }
     setBadInputs((prev) => {
-      const key = `${id}:${fieldKey}`;
       if (Boolean(prev[key]) === Boolean(isBad)) return prev;
       return { ...prev, [key]: Boolean(isBad) };
     });
@@ -391,6 +417,8 @@ export function PricingTable() {
   };
 
   const handleRemovePackage = (id) => {
+    setRowBadInput(id, 'num', false);
+    setRowBadInput(id, 'rate', false);
     const next = packages.filter((p) => p.id !== id);
     setField('f_pricingPackages', next);
   };

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { cn } from '@/lib/cn';
 import { minLength, required as requiredRule, validatorsForType } from '@/lib/validators';
 import { useRegister } from '../RegisterContext';
@@ -92,13 +92,26 @@ export function Field({
   onChange: customOnChange,
   ...rest
 }) {
-  const { field, setField } = useRegister();
+  const { field, setField, setBadInput: registerBadInput } = useRegister();
   const value = field(name);
   const [badInput, setBadInput] = useState(false);
 
+  const syncBadInput = (isBad) => {
+    setBadInput(isBad);
+    if (registerBadInput) {
+      registerBadInput(name, isBad ? badInputMessage || 'Enter a valid number.' : false);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (registerBadInput) registerBadInput(name, false);
+    };
+  }, [registerBadInput, name]);
+
   const onChange = (e) => {
     if (type === 'number') {
-      setBadInput(Boolean(e.target.validity?.badInput));
+      syncBadInput(Boolean(e.target.validity?.badInput));
     }
     setField(name, e.target.value);
     if (customOnChange) customOnChange(e);
@@ -151,7 +164,7 @@ export function Field({
 
   const handleBlur = (e) => {
     if (type === 'number') {
-      setBadInput(Boolean(e.target.validity?.badInput));
+      syncBadInput(Boolean(e.target.validity?.badInput));
       setNumberTouched(true);
     }
     onBlur(e);

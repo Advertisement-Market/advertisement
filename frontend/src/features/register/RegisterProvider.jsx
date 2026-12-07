@@ -31,6 +31,21 @@ export function RegisterProvider({
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [revealErrors, setRevealErrors] = useState(false);
+  const [badInputs, setBadInputs] = useState({});
+
+  const setBadInput = useCallback((key, message) => {
+    setBadInputs((prev) => {
+      const nextVal = message || false;
+      if (!nextVal) {
+        if (!(key in prev)) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      if (prev[key] === nextVal) return prev;
+      return { ...prev, [key]: nextVal };
+    });
+  }, []);
 
   const [toast, setToast] = useState({ message: '', type: '', show: false });
   const toastTimer = useRef(null);
@@ -78,8 +93,23 @@ export function RegisterProvider({
   }, []);
 
   const runValidate = useCallback(
-    (step) => (validate ? validate(step, { data, selections, showToast }) : true),
-    [validate, data, selections, showToast],
+    (step) => {
+      if (validate && !validate(step, { data, selections, showToast, badInputs })) {
+        return false;
+      }
+      const activeBadMsg = Object.values(badInputs).find(Boolean);
+      if (activeBadMsg) {
+        showToast(
+          typeof activeBadMsg === 'string'
+            ? activeBadMsg
+            : 'Please fix invalid numeric values before continuing.',
+          'error',
+        );
+        return false;
+      }
+      return true;
+    },
+    [validate, data, selections, showToast, badInputs],
   );
 
   const goToStep = useCallback(
@@ -133,9 +163,18 @@ export function RegisterProvider({
       const submitOptions =
         options && typeof options === 'object' && !('nativeEvent' in options) ? options : {};
       const ok = validateSubmit
-        ? validateSubmit({ data, selections, showToast, options: submitOptions })
+        ? validateSubmit({ data, selections, showToast, options: submitOptions, badInputs })
         : true;
-      if (!ok) {
+      const activeBadMsg = ok ? Object.values(badInputs).find(Boolean) : null;
+      if (!ok || activeBadMsg) {
+        if (ok && activeBadMsg) {
+          showToast(
+            typeof activeBadMsg === 'string'
+              ? activeBadMsg
+              : 'Please fix invalid numeric values before continuing.',
+            'error',
+          );
+        }
         setRevealErrors(true);
         return;
       }
@@ -163,7 +202,7 @@ export function RegisterProvider({
         setSubmitting(false);
       }
     },
-    [validateSubmit, onSubmit, data, selections, showToast],
+    [validateSubmit, onSubmit, data, selections, showToast, badInputs],
   );
 
   useEffect(() => {
@@ -187,6 +226,8 @@ export function RegisterProvider({
       submitting,
       toast,
       revealErrors,
+      badInputs,
+      setBadInput,
       field,
       setField,
       mergeData,
@@ -210,6 +251,8 @@ export function RegisterProvider({
       submitting,
       toast,
       revealErrors,
+      badInputs,
+      setBadInput,
       field,
       setField,
       mergeData,

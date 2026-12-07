@@ -1984,5 +1984,76 @@ describe('NewBillboardListing - Canonical Codes & Step 1 Validation', () => {
         ).toBeDefined();
       });
     });
+
+    it('blocks non-draft edit submit when staging a day photo for deletion drops surviving day photos below 2', async () => {
+      const stateListing = {
+        id: 210,
+        name: 'Active Staged Delete Check',
+        status: 'ACTIVE',
+        addressLine1: 'Link Road',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400053',
+        type: 'HOARDING',
+        widthFt: 40,
+        heightFt: 20,
+        facing: 'North',
+        trafficType: 'City / Urban',
+        audienceType: 'Commuters',
+        startPrice: 10000,
+        minBookingValue: 1,
+        minBookingUnit: 'MONTHS',
+        media: [
+          { id: 501, category: 'DAY_PHOTO', url: 'https://example.com/day1.jpg', isCover: true },
+          { id: 502, category: 'DAY_PHOTO', url: 'https://example.com/day2.jpg', isCover: false },
+        ],
+      };
+
+      vi.spyOn(ownerListingApi, 'getListing').mockResolvedValueOnce(stateListing);
+      const updateSpy = vi.spyOn(ownerListingApi, 'updateListing');
+
+      render(
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/owners/listings/210/edit',
+              state: { listing: stateListing },
+            },
+          ]}
+        >
+          <Routes>
+            <Route path={ROUTES.editBillboardListingPath} element={<NewBillboardListing />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Edit Billboard Listing')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /continue to pricing & availability/i }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /continue to media uploads/i })).toBeDefined();
+      });
+      fireEvent.click(screen.getByRole('button', { name: /continue to media uploads/i }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /submit billboard listing/i })).toBeDefined();
+      });
+
+      // Stage 1 of the 2 existing day photos for deletion (leaving only 1 surviving day photo)
+      const removeBtns = screen.getAllByRole('button', { name: /remove photo/i });
+      fireEvent.click(removeBtns[0]);
+
+      // Clicking Submit must be blocked before calling updateListing
+      fireEvent.click(screen.getByRole('button', { name: /submit billboard listing/i }));
+      await waitFor(() => {
+        expect(
+          screen.getByText(
+            'At least 2 daylight photos are required to submit a billboard listing.',
+          ),
+        ).toBeDefined();
+      });
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
   });
 });

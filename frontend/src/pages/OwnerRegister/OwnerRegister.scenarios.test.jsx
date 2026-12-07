@@ -291,6 +291,76 @@ describe('OwnerRegister — Real-World Human Scenarios & Error Handling', () => 
     expect(screen.getByText(/Rate Card/i)).toBeDefined();
   });
 
+  it('Step 3 & Step 4: blocks advancing when optional numeric inputs (ground height / PricingTable rate) have validity.badInput', async () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <OwnerRegister initialStep={3} />
+      </MemoryRouter>,
+    );
+
+    // Fill all required Step 3 fields validly
+    fireEvent.change(screen.getByPlaceholderText(/Andheri Flyover/i), {
+      target: { value: 'Bandra Hoarding' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Road \/ Street/i), {
+      target: { value: 'Hill Road' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('400053'), { target: { value: '400050' } });
+    fireEvent.change(screen.getByPlaceholderText('Mumbai'), { target: { value: 'Mumbai' } });
+    fireEvent.change(screen.getByPlaceholderText('Maharashtra'), {
+      target: { value: 'Maharashtra' },
+    });
+    fireEvent.click(screen.getByText('Unipole').closest('.type-option'));
+    fireEvent.change(screen.getByPlaceholderText('40'), { target: { value: '40' } });
+    fireEvent.change(screen.getByPlaceholderText('20'), { target: { value: '20' } });
+    const selects = document.querySelectorAll('select');
+    fireEvent.change(selects[0], { target: { value: 'North' } });
+    fireEvent.change(selects[1], { target: { value: 'Highway' } });
+    fireEvent.change(selects[2], { target: { value: 'Commuters' } });
+
+    // Enter malformed number into optional ground height (browser coerces value to "" with badInput=true)
+    const groundInput = screen.getByPlaceholderText('30');
+    Object.defineProperty(groundInput, 'validity', {
+      configurable: true,
+      get: () => ({ badInput: true }),
+    });
+    fireEvent.blur(groundInput);
+
+    // Must block advancing to Step 4 and show the badInput error
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing & Availability/i }));
+    expect(screen.getByText(/Dimensions & Traffic/i)).toBeDefined();
+    expect(
+      screen.getAllByText('Enter a valid ground height (whole number, 0–300 ft).').length,
+    ).toBeGreaterThanOrEqual(1);
+
+    // Clear badInput -> now advances to Step 4
+    Object.defineProperty(groundInput, 'validity', {
+      configurable: true,
+      get: () => ({ badInput: false }),
+    });
+    fireEvent.blur(groundInput);
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing & Availability/i }));
+    expect(screen.getByText(/Rate Card/i)).toBeDefined();
+
+    // Fill required Step 4 price
+    fireEvent.change(screen.getByPlaceholderText('9500'), { target: { value: '5000' } });
+
+    // Enter malformed number into optional PricingTable Row 2 rate cell
+    const rateInputs = screen.getAllByLabelText(/Package rate/i);
+    Object.defineProperty(rateInputs[1], 'validity', {
+      configurable: true,
+      get: () => ({ badInput: true }),
+    });
+    fireEvent.blur(rateInputs[1]);
+
+    // Must block advancing to Step 5
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Media Uploads/i }));
+    expect(screen.getByText(/Rate Card/i)).toBeDefined();
+    expect(screen.getAllByText('Enter a valid package rate.').length).toBeGreaterThanOrEqual(1);
+
+    unmount();
+  });
+
   it('Step 5 & Step 6: rejects unsupported formats (.webp, .avi, .docx), 0-byte files, and oversized files', () => {
     const { unmount } = render(
       <MemoryRouter>

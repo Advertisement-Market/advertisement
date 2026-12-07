@@ -221,8 +221,11 @@ export function validate(step, { data, showToast }) {
     const isDraft = data.status === 'DRAFT';
     const isSavingDraftOnly = isDraft && !data.f_submitForReview;
     if (!isSavingDraftOnly) {
+      const stagedDeletes = Array.isArray(data.f_stagedDeleteIds) ? data.f_stagedDeleteIds : [];
       const existingDay = Array.isArray(data.f_existingDayPhotos)
-        ? data.f_existingDayPhotos.length
+        ? data.f_existingDayPhotos.filter(
+            (m) => !stagedDeletes.some((sid) => String(sid) === String(m?.id)),
+          ).length
         : 0;
       const newDay = Array.isArray(data.f_dayPhotos) ? data.f_dayPhotos.length : 0;
       if (existingDay + newDay < 2) {
@@ -654,7 +657,16 @@ export function NewBillboardListing() {
         validate={validate}
         validateSubmit={({ data, showToast }) => {
           if (!isEdit) return true;
-          return validate(3, { data, showToast });
+          const stagedDeletes = Array.isArray(data.f_stagedDeleteIds) ? data.f_stagedDeleteIds : [];
+          const existingDayPhotos = Array.isArray(data.f_existingDayPhotos)
+            ? data.f_existingDayPhotos.filter(
+                (m) => !stagedDeletes.some((sid) => String(sid) === String(m?.id)),
+              )
+            : [];
+          return validate(3, {
+            data: { ...data, f_existingDayPhotos: existingDayPhotos },
+            showToast,
+          });
         }}
         initialData={initialData}
         onSubmit={onSubmit}
