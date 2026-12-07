@@ -127,37 +127,44 @@ export function RegisterProvider({
     scrollTop();
   }, []);
 
-  const submit = useCallback(async () => {
-    if (submittingRef.current) return;
-    const ok = validateSubmit ? validateSubmit({ data, selections, showToast }) : true;
-    if (!ok) {
-      setRevealErrors(true);
-      return;
-    }
-    if (!onSubmit) {
-      setSubmitted(true);
-      scrollTop();
-      return;
-    }
-    submittingRef.current = true;
-    setSubmitting(true);
-    try {
-      const result = await onSubmit({ data, selections, showToast });
-      if (result === false) {
+  const submit = useCallback(
+    async (options) => {
+      if (submittingRef.current) return;
+      const submitOptions =
+        options && typeof options === 'object' && !('nativeEvent' in options) ? options : {};
+      const ok = validateSubmit
+        ? validateSubmit({ data, selections, showToast, options: submitOptions })
+        : true;
+      if (!ok) {
+        setRevealErrors(true);
         return;
       }
-      setSubmitted(true);
-      scrollTop();
-    } catch (err) {
-      if (err?.isSessionExpired || err?.code === 'SESSION_EXPIRED') {
+      if (!onSubmit) {
+        setSubmitted(true);
+        scrollTop();
         return;
       }
-      showToast(err?.message || 'Registration failed. Please try again.', 'error');
-    } finally {
-      submittingRef.current = false;
-      setSubmitting(false);
-    }
-  }, [validateSubmit, onSubmit, data, selections, showToast]);
+      submittingRef.current = true;
+      setSubmitting(true);
+      try {
+        const result = await onSubmit({ data, selections, showToast, options: submitOptions });
+        if (result === false) {
+          return;
+        }
+        setSubmitted(true);
+        scrollTop();
+      } catch (err) {
+        if (err?.isSessionExpired || err?.code === 'SESSION_EXPIRED') {
+          return;
+        }
+        showToast(err?.message || 'Registration failed. Please try again.', 'error');
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
+    },
+    [validateSubmit, onSubmit, data, selections, showToast],
+  );
 
   useEffect(() => {
     if (!submitting) return;

@@ -1,3 +1,106 @@
+export const MAX_PRICING_PACKAGES = 10;
+
+export const MAX_DURATION_BY_UNIT = Object.freeze({
+  DAYS: 1000,
+  WEEKS: 1000,
+  MONTHS: 1000,
+  YEARS: 100,
+});
+
+export function maxDurationForUnit(unit) {
+  const key = String(unit || 'MONTHS').toUpperCase();
+  return MAX_DURATION_BY_UNIT[key] ?? 1000;
+}
+
+const MAX_PACKAGE_RATE = 999999999999.99;
+const DECIMAL_RE = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
+
+/**
+ * Validates wizard pricing packages against backend PricingPackageService / PricingPackageRequest rules.
+ * Returns per-row field error info (`errorsByRowId`) and the first overall error message (`firstError`).
+ */
+export function validatePricingPackages(packages) {
+  const errorsByRowId = {};
+  if (!Array.isArray(packages) || packages.length === 0) {
+    return { errorsByRowId, firstError: null };
+  }
+
+  let firstError = null;
+  const setRowError = (id, fieldKey, message) => {
+    if (!errorsByRowId[id]) errorsByRowId[id] = {};
+    if (!errorsByRowId[id][fieldKey]) errorsByRowId[id][fieldKey] = message;
+    if (!firstError) firstError = message;
+  };
+
+  if (packages.length > MAX_PRICING_PACKAGES) {
+    firstError = `Cannot specify more than ${MAX_PRICING_PACKAGES} pricing packages.`;
+  }
+
+  const seenDays = new Map();
+
+  for (const pkg of packages) {
+    const id = pkg?.id;
+    const isBase = Boolean(pkg?.isBase);
+    const rawRate = pkg?.rate != null ? String(pkg.rate).trim() : '';
+    const rawNote = pkg?.note != null ? String(pkg.note).trim() : '';
+    const isConfigured = isBase || rawRate !== '' || rawNote !== '';
+
+    const rawNum = pkg?.num != null ? String(pkg.num).trim() : String(pkg?.durationValue ?? '').trim();
+    const numVal = Number(rawNum);
+    const rawUnit = String(pkg?.unit || pkg?.durationUnit || 'months').toUpperCase();
+    const maxForUnit = maxDurationForUnit(rawUnit);
+
+    let validDuration = true;
+    if (!rawNum || !/^\d+$/.test(rawNum) || !Number.isInteger(numVal) || numVal < 1) {
+      validDuration = false;
+      setRowError(id, 'num', 'Duration must be a whole number of at least 1.');
+    } else if (numVal > maxForUnit) {
+      validDuration = false;
+      setRowError(
+        id,
+        'num',
+        `Duration cannot exceed ${maxForUnit} ${rawUnit.toLowerCase()}.`,
+      );
+    }
+
+    if (!isConfigured) continue;
+
+    if (validDuration) {
+      const days = toDays(numVal, rawUnit);
+      if (seenDays.has(days)) {
+        const msg = `Duplicate package duration (${numVal} ${rawUnit.toLowerCase()}).`;
+        setRowError(id, 'num', msg);
+        setRowError(seenDays.get(days), 'num', msg);
+      } else {
+        seenDays.set(days, id);
+      }
+    }
+
+    if (rawRate !== '') {
+      const cleanRate = rawRate.replace(/,/g, '');
+      const parsedRate = Number(cleanRate);
+      if (!DECIMAL_RE.test(cleanRate) || !Number.isFinite(parsedRate) || parsedRate <= 0) {
+        setRowError(id, 'rate', 'Package rate must be a positive number.');
+      } else if (parsedRate > MAX_PACKAGE_RATE) {
+        setRowError(id, 'rate', 'Package rate exceeds the maximum allowed limit.');
+      } else {
+        const dotIdx = cleanRate.indexOf('.');
+        if (dotIdx !== -1 && cleanRate.slice(dotIdx + 1).length > 2) {
+          setRowError(id, 'rate', 'Package rate can have at most 2 decimal places.');
+        }
+      }
+    } else if (!isBase) {
+      setRowError(id, 'rate', 'Rate is required when adding notes to a package.');
+    }
+
+    if (rawNote.length > 150) {
+      setRowError(id, 'note', 'Package note must be at most 150 characters.');
+    }
+  }
+
+  return { errorsByRowId, firstError };
+}
+
 export const CANDIDATE_TIERS = [
   {
     durationValue: 1,
