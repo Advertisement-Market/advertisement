@@ -562,7 +562,7 @@ const VideoIcon = (
 const EMPTY_ARRAY = [];
 
 export function ListingStep3() {
-  const { field, setField, submit, submitting } = useRegister();
+  const { field, setField, submit, submitting, revealErrors } = useRegister();
 
   const dayPhotos = field('f_dayPhotos') || EMPTY_ARRAY;
   const nightPhotos = field('f_nightPhotos') || EMPTY_ARRAY;
@@ -585,13 +585,14 @@ export function ListingStep3() {
   );
 
   const totalSurvivingDayPhotos = survivingExistingDayPhotos.length + dayPhotos.length;
-  const isDraft = field('status') === 'DRAFT';
+  const status = field('status');
+  const isNewListing = !status;
+  const isDraft = status === 'DRAFT';
   const submitForReview = Boolean(field('f_submitForReview'));
   const hasMinDayPhotos = totalSurvivingDayPhotos >= 2;
   const isSubmitDisabled =
-    submitting ||
-    (!isDraft && !hasMinDayPhotos) ||
-    (isDraft && submitForReview && !hasMinDayPhotos);
+    submitting || (isDraft && submitForReview && !hasMinDayPhotos);
+  const showNewListingPhotoWarning = !isDraft && revealErrors && !hasMinDayPhotos;
 
   const hasPendingMediaChanges =
     dayPhotos.length > 0 ||
@@ -902,7 +903,7 @@ export function ListingStep3() {
           icon={SunIcon}
           title="Drag & drop or click to browse"
           instruction="Clear angle required"
-          formatHint="JPG, PNG, WEBP · Max 10MB each"
+          formatHint="JPG, PNG · Max 10MB each"
           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
           category="DAY_PHOTO"
           maxCount={10}
@@ -917,6 +918,13 @@ export function ListingStep3() {
           onUndoDelete={handleUndoDelete}
           onPreviewItem={handleOpenPreview}
         />
+        {showNewListingPhotoWarning && (
+          <div className="field-error" style={{ marginTop: 10 }}>
+            At least 2 daylight photos are required to submit for verification (currently{' '}
+            {totalSurvivingDayPhotos}). Upload at least 2 daylight photos
+            {isNewListing ? ' or save as a draft below' : ''}.
+          </div>
+        )}
       </FormSection>
 
       <FormSection title="Night Photos">
@@ -1023,20 +1031,32 @@ export function ListingStep3() {
       />
 
       <RegNav showBack={true}>
-        <button
-          type="button"
-          className="btn-next btn-submit"
-          onClick={submit}
-          disabled={isSubmitDisabled}
-        >
-          {submitting
-            ? 'Submitting...'
-            : isDraft && !submitForReview
-              ? 'Save Draft Changes →'
-              : isDraft
-                ? 'Save & Submit for Review →'
-                : 'Submit Billboard Listing →'}
-        </button>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          {isNewListing && (
+            <button
+              type="button"
+              className="btn-back"
+              onClick={() => submit({ saveAsDraft: true })}
+              disabled={submitting}
+            >
+              {submitting ? 'Saving...' : 'Save as Draft'}
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn-next btn-submit"
+            onClick={submit}
+            disabled={isSubmitDisabled}
+          >
+            {submitting
+              ? 'Submitting...'
+              : isDraft && !submitForReview
+                ? 'Save Draft Changes →'
+                : isDraft
+                  ? 'Save & Submit for Review →'
+                  : 'Submit Billboard Listing →'}
+          </button>
+        </div>
       </RegNav>
     </div>
   );

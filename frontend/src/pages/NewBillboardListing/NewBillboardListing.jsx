@@ -91,6 +91,24 @@ const EDIT_SUCCESS_TIMELINE = [
   },
 ];
 
+const DRAFT_SUCCESS_TIMELINE = [
+  {
+    title: 'Draft saved',
+    text: 'Your billboard details and pricing have been saved as a draft.',
+    icon: tIcon(<polyline points="20 6 9 17 4 12" />),
+  },
+  {
+    title: 'Upload photos to publish',
+    text: 'Add at least 2 daylight photos from My Listings to submit for verification.',
+    icon: tIcon(
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </>,
+    ),
+  },
+];
+
 // eslint-disable-next-line react-refresh/only-export-components
 export function validate(step, { data, showToast }) {
   const d = (k) => String(data[k] ?? '').trim();
@@ -197,9 +215,21 @@ function EditAvailabilityHydrator({ isEdit, listingId }) {
   return null;
 }
 
-function WizardBody({ isEdit, listingId, initialStatus }) {
+function WizardBody({ isEdit, listingId, initialStatus, savedAsDraft }) {
   const { currentStep, submitted, field } = useRegister();
   if (submitted) {
+    if (!isEdit && savedAsDraft) {
+      return (
+        <SuccessScreen
+          accent="var(--teal)"
+          title="Draft Saved!"
+          desc="Your billboard listing has been saved as a draft. Add at least 2 daylight photos from My Listings when you are ready to submit for verification."
+          timeline={DRAFT_SUCCESS_TIMELINE}
+          dashboardTo={ROUTES.ownerListingsTab}
+          dashboardLabel="Back to Dashboard"
+        />
+      );
+    }
     const isResubmitted =
       isEdit &&
       (initialStatus === 'REJECTED' ||
@@ -277,6 +307,7 @@ export function NewBillboardListing() {
     return null;
   });
   const [loading, setLoading] = useState(() => isEdit && !stateListing);
+  const [savedAsDraft, setSavedAsDraft] = useState(false);
   const isSubmittingRef = useRef(false);
   const createdListingIdRef = useRef(null);
   const completedUploadIdsRef = useRef(new Set());
@@ -330,10 +361,11 @@ export function NewBillboardListing() {
     };
   }, [id, isEdit, navigate, stateListing]);
 
-  const onSubmit = async ({ data }) => {
+  const onSubmit = async ({ data, options }) => {
     if (isSubmittingRef.current) {
       return false;
     }
+    const saveAsDraft = !isEdit && Boolean(options?.saveAsDraft);
     isSubmittingRef.current = true;
     try {
       const stagedDeleteIds = data.f_stagedDeleteIds || [];
@@ -498,8 +530,13 @@ export function NewBillboardListing() {
           });
         }
 
-        // Submit listing for moderation approval
-        await ownerListingApi.submitListing(newListingId);
+        if (saveAsDraft) {
+          setSavedAsDraft(true);
+        } else {
+          setSavedAsDraft(false);
+          // Submit listing for moderation approval
+          await ownerListingApi.submitListing(newListingId);
+        }
       }
     } catch (err) {
       if (err.isSubmissionFailure) {
@@ -542,6 +579,10 @@ export function NewBillboardListing() {
         key={id ?? 'new'}
         totalSteps={3}
         validate={validate}
+        validateSubmit={({ data, showToast, options }) => {
+          if (!isEdit && options?.saveAsDraft) return true;
+          return validate(3, { data, showToast });
+        }}
         initialData={initialData}
         onSubmit={onSubmit}
       >
@@ -555,6 +596,7 @@ export function NewBillboardListing() {
             isEdit={isEdit}
             listingId={id}
             initialStatus={initialData?.status || stateListing?.status}
+            savedAsDraft={savedAsDraft}
           />
         </RegisterShell>
       </RegisterProvider>

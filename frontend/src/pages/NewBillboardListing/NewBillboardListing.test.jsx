@@ -843,36 +843,83 @@ describe('NewBillboardListing - Canonical Codes & Step 1 Validation', () => {
       expect(screen.getByRole('button', { name: /save draft changes/i }).disabled).toBe(false);
     });
 
-    it('disables submit button proactively on brand-new listing until at least 2 day photos are uploaded', () => {
-      globalThis.URL.createObjectURL = vi.fn(() => 'blob:mock');
-      globalThis.URL.revokeObjectURL = vi.fn();
+    it('allows clicking Submit on brand-new listing without 2 day photos to show error message & inline warning, and supports Save as Draft without images', async () => {
+      const createSpy = vi.spyOn(ownerListingApi, 'createListing').mockResolvedValueOnce({
+        id: 205,
+        status: 'DRAFT',
+      });
+      const submitSpy = vi.spyOn(ownerListingApi, 'submitListing');
 
-      const { unmount } = render(
-        <RegisterProvider totalSteps={3} initialData={{ status: '' }}>
-          <ListingStep3 />
-        </RegisterProvider>,
-      );
-
-      const submitBtn = screen.getByRole('button', { name: /submit billboard listing/i });
-      expect(submitBtn.disabled).toBe(true);
-
-      unmount();
-
-      // When 2 day photos are provided, the submit button is enabled
       render(
-        <RegisterProvider
-          totalSteps={3}
-          initialData={{
-            status: '',
-            f_dayPhotos: [new File(['a'], 'day1.jpg'), new File(['b'], 'day2.jpg')],
-          }}
-        >
-          <ListingStep3 />
-        </RegisterProvider>,
+        <MemoryRouter initialEntries={['/owners/listings/new']}>
+          <Routes>
+            <Route path="/owners/listings/new" element={<NewBillboardListing />} />
+          </Routes>
+        </MemoryRouter>,
       );
 
-      const enabledBtn = screen.getByRole('button', { name: /submit billboard listing/i });
-      expect(enabledBtn.disabled).toBe(false);
+      // Step 1
+      fireEvent.change(screen.getByPlaceholderText(/andheri flyover/i), {
+        target: { value: 'Draft Test Billboard' },
+      });
+      fireEvent.change(screen.getByPlaceholderText(/road \/ street/i), {
+        target: { value: 'MG Road' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('400053'), {
+        target: { value: '411001' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('Mumbai'), {
+        target: { value: 'Pune' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('Maharashtra'), {
+        target: { value: 'Maharashtra' },
+      });
+      fireEvent.click(screen.getByText('Unipole').closest('.type-option'));
+      fireEvent.change(screen.getByPlaceholderText('40'), { target: { value: '30' } });
+      fireEvent.change(screen.getByPlaceholderText('20'), { target: { value: '15' } });
+      fireEvent.change(screen.getByLabelText(/facing direction/i), {
+        target: { value: 'North' },
+      });
+      const selects = document.querySelectorAll('select');
+      fireEvent.change(selects[1], { target: { value: 'Highway' } });
+      fireEvent.change(selects[2], { target: { value: 'Commuters' } });
+      fireEvent.click(screen.getByRole('button', { name: /continue to pricing & availability/i }));
+
+      // Step 2
+      await waitFor(() => {
+        expect(screen.getByPlaceholderText('9500')).toBeDefined();
+      });
+      fireEvent.change(screen.getByPlaceholderText('9500'), { target: { value: '5000' } });
+      fireEvent.click(screen.getByRole('button', { name: /continue to media uploads/i }));
+
+      // Step 3: Submit button is clickable (not silently disabled)
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /submit billboard listing/i })).toBeDefined();
+      });
+      const submitBtn = screen.getByRole('button', { name: /submit billboard listing/i });
+      expect(submitBtn.disabled).toBe(false);
+
+      // Clicking Submit without 2 day photos displays toast + inline error and does not call API
+      fireEvent.click(submitBtn);
+      await waitFor(() => {
+        expect(
+          screen.getByText('At least 2 daylight photos are required to submit a billboard listing.'),
+        ).toBeDefined();
+        expect(
+          screen.getByText(/at least 2 daylight photos are required to submit for verification/i),
+        ).toBeDefined();
+      });
+      expect(createSpy).not.toHaveBeenCalled();
+
+      // Clicking Save as Draft without images creates DRAFT listing without calling submitListing
+      const saveDraftBtn = screen.getByRole('button', { name: /save as draft/i });
+      fireEvent.click(saveDraftBtn);
+
+      await waitFor(() => {
+        expect(createSpy).toHaveBeenCalledTimes(1);
+        expect(submitSpy).not.toHaveBeenCalled();
+        expect(screen.getByText('Draft Saved!')).toBeDefined();
+      });
     });
 
     it('surfaces error banner and remains on Step 3 when submitListing fails after updating a draft', async () => {
