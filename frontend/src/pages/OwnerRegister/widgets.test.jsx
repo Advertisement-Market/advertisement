@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { RegisterProvider, useRegister } from '@/features/register';
+import { RegisterContext } from '@/features/register/RegisterContext';
 import {
   TypeGrid,
   SelectWithOther,
@@ -629,6 +630,43 @@ describe('OwnerRegister and Wizard Widgets', () => {
       fireEvent.blur(input);
       expect(screen.queryByText('Must be between 1 and 1000.')).toBeNull();
       expect(screen.queryByText('Must be a whole number.')).toBeNull();
+    });
+
+    it('caps minimum booking duration at 100 when unit is YEARS', () => {
+      render(
+        <RegisterProvider initialData={{ f_minBookingValue: 101, f_minBookingUnit: 'YEARS' }}>
+          <MinBookingInput />
+        </RegisterProvider>,
+      );
+
+      const input = screen.getByPlaceholderText('1');
+      expect(input.getAttribute('max')).toBe('100');
+      fireEvent.blur(input);
+      expect(input.classList.contains('invalid')).toBe(true);
+      expect(screen.getByText('Must be between 1 and 100.')).toBeDefined();
+    });
+  });
+
+  describe('UploadZone empty file rejection', () => {
+    it('rejects 0-byte empty files', () => {
+      const showToast = vi.fn();
+      const onChange = vi.fn();
+
+      render(
+        <RegisterContext.Provider value={{ showToast }}>
+          <UploadZone sectionTitle="Day Photos" category="DAY_PHOTO" files={[]} onChange={onChange} />
+        </RegisterContext.Provider>,
+      );
+
+      const fileInput = document.querySelector('input[type="file"]');
+      const emptyFile = new File([], 'empty.jpg', { type: 'image/jpeg' });
+      fireEvent.change(fileInput, { target: { files: [emptyFile] } });
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(showToast).toHaveBeenCalledWith(
+        'File "empty.jpg" is empty and cannot be uploaded.',
+        'error',
+      );
     });
   });
 });
