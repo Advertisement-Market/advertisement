@@ -8,6 +8,10 @@ import { AuthModalContext } from '@/context/AuthModalContext';
 import { AuthModal } from '@/features/auth/AuthModal';
 import { Toast } from '@/components/ui/Toast';
 import { mapOwner, mapOwnerOnboarding } from '@/features/auth/registrationMappers';
+import {
+  maxDurationForUnit,
+  validatePricingPackages,
+} from '@/features/auth/pricingPackageDefaults';
 import { apiErrorMessage } from '@/lib/apiClient';
 import {
   isOther,
@@ -16,6 +20,11 @@ import {
   isValidCompanyReg,
   isValidGst,
   isValidCityOrState,
+  telephone,
+  integer,
+  decimalRange,
+  maxDecimals,
+  FieldFormatError,
 } from '@/lib/validators';
 import { ownerListingApi } from '@/features/owner/ownerListingApi';
 import { planMediaSyncBatches, executeMediaSyncBatches } from '@/features/owner/mediaSyncBatcher';
@@ -97,15 +106,20 @@ export function validate(step, { data, showToast, user }) {
         return fail('Please verify your mobile number with OTP before continuing.');
       if (!d('f_email').includes('@') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d('f_email')))
         return fail('Please enter a valid email address.');
+      if (d('f_email').length > 180)
+        return fail('Email address must be at most 180 characters.');
       if (!data.f_emailVerified)
         return fail('Please verify your email address with OTP before continuing.');
     }
     if (!d('f_firstName') || !d('f_lastName')) return fail('Please enter your full name.');
+    if (d('f_firstName').length > 80 || d('f_lastName').length > 80)
+      return fail('First and last name must be at most 80 characters.');
     const pw = data.f_password ?? '';
     const confirm = data.f_confirmPassword ?? '';
     if (!user) {
       if (!pw) return fail('Please set a password for your account.');
       if (pw.length < 8) return fail('Password must be at least 8 characters long.');
+      if (pw.length > 72) return fail('Password must be at most 72 characters long.');
       if (!/[A-Z]/.test(pw)) return fail('Password must contain at least one uppercase letter.');
       if (!/[0-9]/.test(pw)) return fail('Password must contain at least one number.');
       if (!/[^A-Za-z0-9]/.test(pw))
@@ -116,11 +130,17 @@ export function validate(step, { data, showToast, user }) {
   }
   if (step === 2) {
     if (!d('f_companyName')) return fail('Please enter your company name.');
+    if (d('f_companyName').length > 150)
+      return fail('Company name must be at most 150 characters.');
     if (d('f_companyReg') && !isValidCompanyReg(d('f_companyReg')))
       return fail('Please enter a valid Company Registration / CIN number.');
+    if (d('f_companyPhone') && (telephone()(d('f_companyPhone')) || d('f_companyPhone').length > 20))
+      return fail('Please enter a valid company phone number.');
     if (d('f_gst') && !isValidGst(d('f_gst')))
       return fail('Please enter a valid 15-character GSTIN.');
     if (!d('f_bizAddr1')) return fail('Please enter your address.');
+    if (d('f_bizAddr1').length > 300 || d('f_bizAddr2').length > 300)
+      return fail('Address lines must be at most 300 characters.');
     if (!d('f_bizPin')) return fail('Please enter your office pincode.');
     if (!isValidPincode(d('f_bizPin')))
       return fail('Please enter a valid 6-digit office pincode (cannot start with 0).');
@@ -133,7 +153,13 @@ export function validate(step, { data, showToast, user }) {
   }
   if (step === 3) {
     if (!d('f_bbName')) return fail('Please enter a billboard name.');
+    if (d('f_bbName').length > 150)
+      return fail('Billboard name must be at most 150 characters.');
     if (!d('f_bbAddr')) return fail('Please enter the billboard address.');
+    if (d('f_bbAddr').length > 300)
+      return fail('Billboard address must be at most 300 characters.');
+    if (d('f_bbLandmark').length > 200)
+      return fail('Nearby landmark must be at most 200 characters.');
     if (!d('f_bbPin')) return fail('Please enter the billboard pincode.');
     if (!isValidPincode(d('f_bbPin')))
       return fail('Please enter a valid 6-digit billboard pincode (cannot start with 0).');
@@ -146,31 +172,78 @@ export function validate(step, { data, showToast, user }) {
     if (!d('f_bbType')) return fail('Please select a billboard type.');
     if (isOther(d('f_bbType'))) {
       if (isBlank(d('f_bbTypeOther'))) return fail('Please describe the billboard type.');
+      if (d('f_bbTypeOther').length > 120)
+        return fail('Billboard type must be at most 120 characters.');
       if (!/^[a-zA-Z\s]+$/.test(d('f_bbTypeOther')))
         return fail('Billboard type must contain letters only.');
     }
     if (!d('f_bbWidth') || !d('f_bbHeight')) return fail('Please enter the billboard dimensions.');
+    if (integer()(d('f_bbWidth'))) return fail('Width must be a whole number.');
+    if (Number(d('f_bbWidth')) < 1) return fail('Width must be at least 1 ft.');
+    if (Number(d('f_bbWidth')) > 200) return fail('Width cannot exceed 200 ft.');
+    if (integer()(d('f_bbHeight'))) return fail('Height must be a whole number.');
+    if (Number(d('f_bbHeight')) < 1) return fail('Height must be at least 1 ft.');
+    if (Number(d('f_bbHeight')) > 100) return fail('Height cannot exceed 100 ft.');
+    if (d('f_bbGroundHeight')) {
+      if (integer()(d('f_bbGroundHeight'))) return fail('Ground height must be a whole number.');
+      if (Number(d('f_bbGroundHeight')) < 0) return fail('Ground height cannot be negative.');
+      if (Number(d('f_bbGroundHeight')) > 300) return fail('Ground height cannot exceed 300 ft.');
+    }
     if (!d('f_facing')) return fail('Please select a facing direction.');
     if (!d('f_trafficType')) return fail('Please select a traffic type.');
-    if (isOther(d('f_trafficType')) && isBlank(d('f_trafficOther')))
-      return fail('Please describe the traffic type.');
+    if (isOther(d('f_trafficType'))) {
+      if (isBlank(d('f_trafficOther'))) return fail('Please describe the traffic type.');
+      if (d('f_trafficOther').length > 120)
+        return fail('Traffic type description must be at most 120 characters.');
+    }
     if (!d('f_audience')) return fail('Please select an audience type.');
-    if (isOther(d('f_audience')) && isBlank(d('f_audienceOther')))
-      return fail('Please describe the audience type.');
+    if (isOther(d('f_audience'))) {
+      if (isBlank(d('f_audienceOther'))) return fail('Please describe the audience type.');
+      if (d('f_audienceOther').length > 120)
+        return fail('Audience type description must be at most 120 characters.');
+    }
+    if (d('f_footfall').length > 60)
+      return fail('Daily footfall must be at most 60 characters.');
   }
   if (step === 4) {
-    if (!d('f_startPrice') || Number(d('f_startPrice')) <= 0)
-      return fail('Please enter a starting price.');
+    if (!d('f_startPrice')) return fail('Please enter a starting price.');
+    const spErr = decimalRange(100, 10000000)(d('f_startPrice'));
+    if (spErr) {
+      const spNum = Number(d('f_startPrice'));
+      if (Number.isNaN(spNum))
+        return fail('Enter a valid starting price (digits only, e.g. 9500).');
+      if (spNum < 100) return fail('Starting price must be at least ₹100/day.');
+      if (spNum > 10000000) return fail('Starting price cannot exceed ₹1,00,00,000/day.');
+      return fail('Enter a valid starting price (digits only, e.g. 9500).');
+    }
+    if (maxDecimals(2)(d('f_startPrice')))
+      return fail('Starting price can have at most 2 decimal places.');
     const minVal = d('f_minBookingValue') ?? (d('f_minBooking') ? 1 : null);
     const numMin = Number(minVal);
     if (!minVal || Number.isNaN(numMin) || numMin <= 0)
       return fail('Please enter a valid minimum booking duration.');
     if (!Number.isInteger(numMin) || String(minVal).includes('.'))
       return fail('Minimum booking duration must be a whole number.');
-    if (numMin > 1000) return fail('Minimum booking duration cannot exceed 1000.');
     const minUnit = d('f_minBookingUnit') || 'MONTHS';
     if (!['DAYS', 'WEEKS', 'MONTHS', 'YEARS'].includes(minUnit))
       return fail('Please select a valid booking duration unit.');
+    const maxMinVal = maxDurationForUnit(minUnit);
+    if (numMin > maxMinVal)
+      return fail(
+        minUnit === 'YEARS'
+          ? 'Minimum booking duration cannot exceed 100 years.'
+          : 'Minimum booking duration cannot exceed 1000.',
+      );
+    if (Array.isArray(data.f_pricingPackages) && data.f_pricingPackages.length > 0) {
+      const { firstError } = validatePricingPackages(data.f_pricingPackages);
+      if (firstError) return fail(firstError);
+    }
+    if (d('f_discountNote').length > 500)
+      return fail('Discount note must be at most 500 characters.');
+  }
+  if (step === 6) {
+    if (d('f_licenseNo').length > 80)
+      return fail('License number must be at most 80 characters.');
   }
   return true;
 }
@@ -189,6 +262,10 @@ function validateSubmit({ data, showToast, user }) {
     }
     if (pw.length < 8) {
       showToast('Password must be at least 8 characters long (set in Step 1).', 'error');
+      return false;
+    }
+    if (pw.length > 72) {
+      showToast('Password must be at most 72 characters long (set in Step 1).', 'error');
       return false;
     }
     if (!/[A-Z]/.test(pw)) {
@@ -246,6 +323,8 @@ function DraftAndAuthSync({ user, pendingAnonHandoffRef }) {
       if (shouldMigrate) {
         const hydrated = migrateAnonDraftToUser(nextId) || loadOwnerRegisterDraft(nextId);
         mergeData({
+          f_ownership: 'owned',
+          f_approval: 'approved',
           ...(hydrated || {}),
           ...userIdentity,
         });
@@ -255,6 +334,8 @@ function DraftAndAuthSync({ user, pendingAnonHandoffRef }) {
         replaceData({
           f_minBookingValue: 1,
           f_minBookingUnit: 'MONTHS',
+          f_ownership: 'owned',
+          f_approval: 'approved',
           ...(userDraft || {}),
           ...userIdentity,
         });
@@ -402,6 +483,8 @@ export function OwnerRegister({ initialData: customInitialData, initialStep = 1 
     return {
       f_minBookingValue: 1,
       f_minBookingUnit: 'MONTHS',
+      f_ownership: 'owned',
+      f_approval: 'approved',
       ...savedDraft,
       ...(user
         ? {
@@ -514,14 +597,26 @@ export function OwnerRegister({ initialData: customInitialData, initialStep = 1 
       if (!listingId) {
         let authRes;
         try {
+          let payload;
+          try {
+            payload = user ? mapOwnerOnboarding(data) : mapOwner(data);
+          } catch (mapErr) {
+            if (mapErr instanceof FieldFormatError) {
+              throw new Error(mapErr.userMessage, { cause: mapErr });
+            }
+            throw mapErr;
+          }
           if (user) {
-            authRes = await onboardOwner(mapOwnerOnboarding(data));
+            authRes = await onboardOwner(payload);
           } else {
-            authRes = await registerOwner(mapOwner(data));
+            authRes = await registerOwner(payload);
           }
         } catch (err) {
           // Let RegisterProvider suppress duplicate toast when interceptor already handled session expiry.
           if (err?.isSessionExpired || err?.code === 'SESSION_EXPIRED') {
+            throw err;
+          }
+          if (err?.cause instanceof FieldFormatError) {
             throw err;
           }
 

@@ -212,7 +212,10 @@ export function Step1() {
   const { isAuthenticated, user } = useAuth();
   const phoneLocked = isAuthenticated && Boolean(user?.phone && String(user.phone).trim());
   const phone = field('f_phone').replace(/\D/g, '');
-  const phoneErr = useFieldError('f_phone', [v.required(), v.phone()]);
+  const phoneErr = useFieldError('f_phone', [
+    v.required('Please enter your mobile number.'),
+    v.phone(),
+  ]);
   return (
     <div className="step-panel active">
       <StepHeader
@@ -263,7 +266,9 @@ export function Step1() {
               name="f_email"
               type="email"
               label="Email Address"
-              required
+              required="Please enter your email address."
+              maxLength={180}
+              rules={[v.maxLength(180, 'Email must be at most 180 characters.')]}
               placeholder="rajesh@sharmaoutdoor.com"
               hint="This will be your login ID"
               groupStyle={{ marginBottom: 8 }}
@@ -305,8 +310,22 @@ export function Step1() {
 
       <FormSection title="Your Name">
         <FormRow>
-          <Field name="f_firstName" label="First Name" required placeholder="Rajesh" />
-          <Field name="f_lastName" label="Last Name" required placeholder="Sharma" />
+          <Field
+            name="f_firstName"
+            label="First Name"
+            required="Please enter your first name."
+            maxLength={80}
+            rules={[v.maxLength(80, 'First name must be at most 80 characters.')]}
+            placeholder="Rajesh"
+          />
+          <Field
+            name="f_lastName"
+            label="Last Name"
+            required="Please enter your last name."
+            maxLength={80}
+            rules={[v.maxLength(80, 'Last name must be at most 80 characters.')]}
+            placeholder="Sharma"
+          />
         </FormRow>
       </FormSection>
 
@@ -361,8 +380,18 @@ function PhoneInput({ invalidClass, onBlur, readOnly = false }) {
 /* ── STEP 2 ── */
 export function Step2() {
   const biz = usePincode('f_bizPin', 'f_bizCity', 'f_bizState');
-  const cityErr = useFieldError('f_bizCity', [v.required(), v.city()]);
-  const stateErr = useFieldError('f_bizState', [v.required(), v.state()]);
+  const cityErr = useFieldError('f_bizCity', [
+    v.required('Please enter your city.'),
+    v.city(),
+  ]);
+  const stateErr = useFieldError('f_bizState', [
+    v.required('Please enter your state.'),
+    v.state(),
+  ]);
+  const companyPhoneErr = useFieldError('f_companyPhone', [
+    v.telephone(),
+    v.maxLength(20, 'Phone number must be at most 20 characters.'),
+  ]);
   const { field, setField } = useRegister();
 
   return (
@@ -378,7 +407,9 @@ export function Step2() {
         <Field
           name="f_companyName"
           label="Company / Agency Name"
-          required
+          required="Please enter your company name."
+          maxLength={150}
+          rules={[v.maxLength(150, 'Company name must be at most 150 characters.')]}
           placeholder="Sharma Outdoor Advertising Pvt. Ltd."
         />
         <FormRow>
@@ -386,6 +417,7 @@ export function Step2() {
             name="f_companyReg"
             label="Company Registration Number"
             optional
+            maxLength={21}
             rules={[v.companyReg()]}
             placeholder="U74999MH2020PTC123456"
           />
@@ -399,13 +431,19 @@ export function Step2() {
                 id="f_companyPhone"
                 type="text"
                 name="f_companyPhone"
-                className="form-control"
+                maxLength={20}
+                className={cn('form-control', companyPhoneErr.invalidClass)}
                 placeholder="20 2222 3333 or 98765 43210"
                 value={field('f_companyPhone')}
                 onChange={(e) => setField('f_companyPhone', e.target.value)}
+                onBlur={companyPhoneErr.onBlur}
               />
             </div>
-            <div className="form-hint">Landline or mobile phone number</div>
+            {companyPhoneErr.show ? (
+              <FieldError show={companyPhoneErr.show} error={companyPhoneErr.error} />
+            ) : (
+              <div className="form-hint">Landline or mobile phone number</div>
+            )}
           </div>
         </FormRow>
         <Field
@@ -415,6 +453,7 @@ export function Step2() {
               GST Number <span className="opt">Optional — boosts trust</span>
             </>
           }
+          maxLength={15}
           placeholder="27AAPFU0939F1Z5"
           hint="Format: 27XXXXXXXXXX1Z5 (15 characters)"
           rules={[v.gst()]}
@@ -426,13 +465,17 @@ export function Step2() {
         <Field
           name="f_bizAddr1"
           label="Address Line 1"
-          required
+          required="Please enter your office address."
+          maxLength={300}
+          rules={[v.maxLength(300, 'Address line 1 must be at most 300 characters.')]}
           placeholder="Office / Shop No., Building Name"
         />
         <Field
           name="f_bizAddr2"
           label="Address Line 2"
           optional
+          maxLength={300}
+          rules={[v.maxLength(300, 'Address line 2 must be at most 300 characters.')]}
           placeholder="Street, Area, Colony"
         />
         <div className="form-group">
@@ -465,6 +508,7 @@ export function Step2() {
               type="text"
               className={cn('form-control', cityErr.invalidClass, biz.autoFilled && 'locked-field')}
               placeholder="Pune"
+              maxLength={50}
               value={field('f_bizCity')}
               onChange={(e) => setField('f_bizCity', e.target.value)}
               onBlur={cityErr.onBlur}
@@ -490,6 +534,7 @@ export function Step2() {
                 biz.autoFilled && 'locked-field',
               )}
               placeholder="Maharashtra"
+              maxLength={50}
               value={field('f_bizState')}
               onChange={(e) => setField('f_bizState', e.target.value)}
               onBlur={stateErr.onBlur}
@@ -508,8 +553,14 @@ export function Step2() {
 /* ── STEP 3 ── */
 export function Step3() {
   const bb = usePincode('f_bbPin', 'f_bbCity', 'f_bbState', 'f_bbArea');
-  const cityErr = useFieldError('f_bbCity', [v.required(), v.city()]);
-  const stateErr = useFieldError('f_bbState', [v.required(), v.state()]);
+  const cityErr = useFieldError('f_bbCity', [
+    v.required('Please enter the billboard city.'),
+    v.city(),
+  ]);
+  const stateErr = useFieldError('f_bbState', [
+    v.required('Please enter the billboard state.'),
+    v.state(),
+  ]);
   const { field, setField } = useRegister();
 
   return (
@@ -525,19 +576,25 @@ export function Step3() {
         <Field
           name="f_bbName"
           label="Billboard Name / Title"
-          required
+          required="Please enter a billboard name."
+          maxLength={150}
+          rules={[v.maxLength(150, 'Billboard name must be at most 150 characters.')]}
           placeholder="e.g., Andheri Flyover — West Side Hoarding"
         />
         <Field
           name="f_bbAddr"
           label="Address / Street Name"
-          required
+          required="Please enter the billboard address."
+          maxLength={300}
+          rules={[v.maxLength(300, 'Address must be at most 300 characters.')]}
           placeholder="Road / Street / Highway name"
         />
         <Field
           name="f_bbLandmark"
           label="Nearby Landmark"
           optional
+          maxLength={200}
+          rules={[v.maxLength(200, 'Landmark must be at most 200 characters.')]}
           placeholder="e.g., Andheri Station flyover"
         />
         <div className="form-group">
@@ -570,6 +627,7 @@ export function Step3() {
               type="text"
               className={cn('form-control', cityErr.invalidClass, bb.autoFilled && 'locked-field')}
               placeholder="Mumbai"
+              maxLength={50}
               value={field('f_bbCity')}
               onChange={(e) => setField('f_bbCity', e.target.value)}
               onBlur={cityErr.onBlur}
@@ -591,6 +649,7 @@ export function Step3() {
               type="text"
               className={cn('form-control', stateErr.invalidClass, bb.autoFilled && 'locked-field')}
               placeholder="Maharashtra"
+              maxLength={50}
               value={field('f_bbState')}
               onChange={(e) => setField('f_bbState', e.target.value)}
               onBlur={stateErr.onBlur}
@@ -677,24 +736,8 @@ export function Step3() {
             Billboard Type <span className="req">*</span>
           </label>
         </div>
-        <TypeGrid name="f_bbType" options={TYPE_OPTIONS} />
-        {v.isOther(field('f_bbType')) && (
-          <div className="form-group" style={{ marginTop: 12 }}>
-            <label>
-              Specify Billboard Type <span className="req">*</span>
-            </label>
-            <input
-              type="text"
-              className="form-control"
-              placeholder="e.g., Bridge Panel, Skywalk, Pillar"
-              maxLength={120}
-              value={field('f_bbTypeOther')}
-              onChange={(e) =>
-                setField('f_bbTypeOther', e.target.value.replace(/[^a-zA-Z\s]/g, ''))
-              }
-            />
-          </div>
-        )}
+        <TypeGrid name="f_bbType" options={TYPE_OPTIONS} required />
+        {v.isOther(field('f_bbType')) && <OtherBillboardTypeField />}
       </FormSection>
 
       <FormSection last title="Dimensions & Traffic">
@@ -703,20 +746,30 @@ export function Step3() {
             name="f_bbWidth"
             type="number"
             label="Width (ft)"
-            required
+            required="Please enter the billboard width."
+            badInputMessage="Enter a valid width (whole number, 1–200 ft)."
+            minMessage="Width must be at least 1 ft."
+            maxMessage="Width cannot exceed 200 ft."
             placeholder="40"
             min="1"
             max="200"
+            step="1"
+            rules={[v.integer('Width must be a whole number.')]}
             hint="Typical range: 1–200 ft"
           />
           <Field
             name="f_bbHeight"
             type="number"
             label="Height (ft)"
-            required
+            required="Please enter the billboard height."
+            badInputMessage="Enter a valid height (whole number, 1–100 ft)."
+            minMessage="Height must be at least 1 ft."
+            maxMessage="Height cannot exceed 100 ft."
             placeholder="20"
             min="1"
             max="100"
+            step="1"
+            rules={[v.integer('Height must be a whole number.')]}
             hint="Typical range: 1–100 ft"
           />
         </FormRow>
@@ -726,9 +779,14 @@ export function Step3() {
             type="number"
             label="Height from Ground (ft)"
             optional
+            badInputMessage="Enter a valid ground height (whole number, 0–300 ft)."
+            minMessage="Ground height cannot be negative."
+            maxMessage="Ground height cannot exceed 300 ft."
             placeholder="30"
             min="0"
             max="300"
+            step="1"
+            rules={[v.integer('Ground height must be a whole number.')]}
             hint="Typical range: 0–300 ft"
           />
           <div className="form-group" />
@@ -738,14 +796,21 @@ export function Step3() {
             name="f_facing"
             type="select"
             label="Facing Direction"
-            required
+            required="Please select a facing direction."
             options={[{ value: '', label: 'Select direction' }, ...FACING]}
           />
           <div className="form-group">
             <label>
               Traffic Type <span className="req">*</span>
             </label>
-            <SelectWithOther name="f_trafficType" otherName="f_trafficOther" options={TRAFFIC} />
+            <SelectWithOther
+              name="f_trafficType"
+              otherName="f_trafficOther"
+              options={TRAFFIC}
+              required
+              requiredMessage="Please select a traffic type."
+              otherRequiredMessage="Please describe the traffic type."
+            />
           </div>
         </FormRow>
         <FormRow>
@@ -753,7 +818,14 @@ export function Step3() {
             <label>
               Audience Type <span className="req">*</span>
             </label>
-            <SelectWithOther name="f_audience" otherName="f_audienceOther" options={AUDIENCE} />
+            <SelectWithOther
+              name="f_audience"
+              otherName="f_audienceOther"
+              options={AUDIENCE}
+              required
+              requiredMessage="Please select an audience type."
+              otherRequiredMessage="Please describe the audience type."
+            />
           </div>
           <FootfallField />
         </FormRow>
@@ -764,8 +836,37 @@ export function Step3() {
   );
 }
 
+function OtherBillboardTypeField() {
+  const { field, setField } = useRegister();
+  const err = useFieldError('f_bbTypeOther', [
+    v.required('Please describe the billboard type.'),
+    v.maxLength(120, 'Billboard type must be at most 120 characters.'),
+    (val) => (!val || /^[a-zA-Z\s]+$/.test(val) ? null : 'Billboard type must contain letters only.'),
+  ]);
+  return (
+    <div className="form-group" style={{ marginTop: 12 }}>
+      <label>
+        Specify Billboard Type <span className="req">*</span>
+      </label>
+      <input
+        type="text"
+        className={cn('form-control', err.invalidClass)}
+        placeholder="e.g., Bridge Panel, Skywalk, Pillar"
+        maxLength={120}
+        value={field('f_bbTypeOther')}
+        onChange={(e) => setField('f_bbTypeOther', e.target.value.replace(/[^a-zA-Z\s]/g, ''))}
+        onBlur={err.onBlur}
+      />
+      <FieldError show={err.show} error={err.error} />
+    </div>
+  );
+}
+
 function FootfallField() {
   const { field, setField } = useRegister();
+  const err = useFieldError('f_footfall', [
+    v.maxLength(60, 'Daily footfall must be at most 60 characters.'),
+  ]);
   return (
     <div className="form-group">
       <label>
@@ -773,11 +874,14 @@ function FootfallField() {
       </label>
       <input
         type="text"
-        className="form-control"
+        className={cn('form-control', err.invalidClass)}
         placeholder="e.g., 80,000"
+        maxLength={60}
         value={field('f_footfall')}
         onChange={(e) => setField('f_footfall', e.target.value.replace(/[^0-9,]/g, ''))}
+        onBlur={err.onBlur}
       />
+      <FieldError show={err.show} error={err.error} />
     </div>
   );
 }
@@ -798,11 +902,17 @@ export function Step4() {
           <Field
             name="f_startPrice"
             type="number"
+            validateAs="decimal"
             label="Starting From Price (₹/Day)"
-            required
+            required="Please enter a starting price."
+            badInputMessage="Enter a valid starting price (digits only, e.g. 9500)."
+            minMessage="Starting price must be at least ₹100/day."
+            maxMessage="Starting price cannot exceed ₹1,00,00,000/day."
             placeholder="9500"
             min="100"
             max="10000000"
+            step="0.01"
+            rules={[v.maxDecimals(2, 'Starting price can have at most 2 decimal places.')]}
             hint={'₹100 – ₹1,00,00,000 per day. This is the "from" price shown on listings'}
           />
           <MinBookingInput />
@@ -832,6 +942,8 @@ export function Step4() {
             name="f_discountNote"
             label="Long-term Discount Note"
             optional
+            maxLength={500}
+            rules={[v.maxLength(500, 'Discount note must be at most 500 characters.')]}
             placeholder="e.g., Special rates for annual contracts — discuss on connect"
           />
         </div>
@@ -1065,7 +1177,7 @@ export function Step5() {
           icon={SunIcon}
           title="Drag & drop or click to browse"
           instruction="Clear angle required"
-          formatHint="JPG, PNG, WEBP · Max 10MB each"
+          formatHint="JPG, PNG · Max 10MB each"
           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
           category="DAY_PHOTO"
           maxCount={10}
@@ -1084,7 +1196,7 @@ export function Step5() {
           icon={MoonIcon}
           title="Drag & drop or click to browse"
           instruction="Must show actual illumination"
-          formatHint="JPG, PNG, WEBP · Max 10MB"
+          formatHint="JPG, PNG · Max 10MB"
           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
           category="NIGHT_PHOTO"
           maxCount={5}
@@ -1101,7 +1213,7 @@ export function Step5() {
           icon={GlobeIcon}
           title="Drag & drop or click to browse"
           instruction="Shows billboard with its surroundings"
-          formatHint="JPG, PNG, WEBP · Max 10MB"
+          formatHint="JPG, PNG · Max 10MB"
           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
           category="SURROUNDING_PHOTO"
           maxCount={5}
@@ -1225,6 +1337,8 @@ export function Step6() {
           name="f_licenseNo"
           label="License Number"
           optional
+          maxLength={80}
+          rules={[v.maxLength(80, 'License number must be at most 80 characters.')]}
           placeholder="e.g., MCGM/OA/2024/MU-1234"
           hint="Municipal or state advertising license number, if issued"
         />

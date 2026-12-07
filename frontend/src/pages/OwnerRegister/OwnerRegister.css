@@ -1887,6 +1887,14 @@
     transform: translateY(-1px);
   }
 
+  .btn-next:disabled,
+  .btn-submit:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
   .btn-large {
     font-size: 15px !important;
     padding: 14px 36px !important;
@@ -2062,10 +2070,17 @@
     background: #fff;
   }
 
-  /* Toast validation */
-  .field-error {
-    border-color: #ef4444 !important;
-    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
+  .type-grid.invalid .type-option {
+    border-color: rgba(229, 57, 53, 0.55);
+  }
+
+  .price-input.invalid {
+    border-color: var(--rose, #e53935) !important;
+    background: rgba(229, 57, 53, 0.04);
+  }
+
+  .price-input.invalid:focus {
+    box-shadow: 0 0 0 2px rgba(229, 57, 53, 0.15);
   }
 
   /* Toast */
