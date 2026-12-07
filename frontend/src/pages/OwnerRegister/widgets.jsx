@@ -197,7 +197,8 @@ export function PasswordRulesField({ name, placeholder }) {
     v.required('Please set a password for your account.'),
     v.minLength(8, 'Password must be at least 8 characters.'),
     v.maxLength(72, 'Password must be at most 72 characters.'),
-    (pw) => (!pw || /[A-Z]/.test(pw) ? null : 'Password must contain at least one uppercase letter.'),
+    (pw) =>
+      !pw || /[A-Z]/.test(pw) ? null : 'Password must contain at least one uppercase letter.',
     (pw) => (!pw || /[0-9]/.test(pw) ? null : 'Password must contain at least one number.'),
     (pw) =>
       !pw || /[^A-Za-z0-9]/.test(pw) ? null : 'Password must contain at least one special symbol.',
@@ -1020,14 +1021,16 @@ export function MinBookingInput() {
   const maxVal = maxDurationForUnit(unit);
   const [badInput, setBadInput] = useState(false);
   const [touched, setTouched] = useState(false);
-  const { error: baseError, show: baseShow, invalidClass: baseInvalid, onBlur } = useFieldError(
-    'f_minBookingValue',
-    [
-      v.required('Please enter a minimum booking duration.'),
-      v.integer('Must be a whole number.'),
-      v.range(1, maxVal, `Must be between 1 and ${maxVal}.`),
-    ],
-  );
+  const {
+    error: baseError,
+    show: baseShow,
+    invalidClass: baseInvalid,
+    onBlur,
+  } = useFieldError('f_minBookingValue', [
+    v.required('Please enter a minimum booking duration.'),
+    v.integer('Must be a whole number.'),
+    v.range(1, maxVal, `Must be between 1 and ${maxVal}.`),
+  ]);
   const showBadInput = badInput && (touched || revealErrors);
   const show = showBadInput || baseShow;
   const error = showBadInput ? 'Enter a valid whole number.' : baseError;

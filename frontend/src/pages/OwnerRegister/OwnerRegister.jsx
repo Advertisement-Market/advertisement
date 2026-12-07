@@ -106,8 +106,7 @@ export function validate(step, { data, showToast, user }) {
         return fail('Please verify your mobile number with OTP before continuing.');
       if (!d('f_email').includes('@') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d('f_email')))
         return fail('Please enter a valid email address.');
-      if (d('f_email').length > 180)
-        return fail('Email address must be at most 180 characters.');
+      if (d('f_email').length > 180) return fail('Email address must be at most 180 characters.');
       if (!data.f_emailVerified)
         return fail('Please verify your email address with OTP before continuing.');
     }
@@ -134,7 +133,10 @@ export function validate(step, { data, showToast, user }) {
       return fail('Company name must be at most 150 characters.');
     if (d('f_companyReg') && !isValidCompanyReg(d('f_companyReg')))
       return fail('Please enter a valid Company Registration / CIN number.');
-    if (d('f_companyPhone') && (telephone()(d('f_companyPhone')) || d('f_companyPhone').length > 20))
+    if (
+      d('f_companyPhone') &&
+      (telephone()(d('f_companyPhone')) || d('f_companyPhone').length > 20)
+    )
       return fail('Please enter a valid company phone number.');
     if (d('f_gst') && !isValidGst(d('f_gst')))
       return fail('Please enter a valid 15-character GSTIN.');
@@ -153,8 +155,7 @@ export function validate(step, { data, showToast, user }) {
   }
   if (step === 3) {
     if (!d('f_bbName')) return fail('Please enter a billboard name.');
-    if (d('f_bbName').length > 150)
-      return fail('Billboard name must be at most 150 characters.');
+    if (d('f_bbName').length > 150) return fail('Billboard name must be at most 150 characters.');
     if (!d('f_bbAddr')) return fail('Please enter the billboard address.');
     if (d('f_bbAddr').length > 300)
       return fail('Billboard address must be at most 300 characters.');
@@ -202,8 +203,7 @@ export function validate(step, { data, showToast, user }) {
       if (d('f_audienceOther').length > 120)
         return fail('Audience type description must be at most 120 characters.');
     }
-    if (d('f_footfall').length > 60)
-      return fail('Daily footfall must be at most 60 characters.');
+    if (d('f_footfall').length > 60) return fail('Daily footfall must be at most 60 characters.');
   }
   if (step === 4) {
     if (!d('f_startPrice')) return fail('Please enter a starting price.');
@@ -242,8 +242,7 @@ export function validate(step, { data, showToast, user }) {
       return fail('Discount note must be at most 500 characters.');
   }
   if (step === 6) {
-    if (d('f_licenseNo').length > 80)
-      return fail('License number must be at most 80 characters.');
+    if (d('f_licenseNo').length > 80) return fail('License number must be at most 80 characters.');
   }
   return true;
 }

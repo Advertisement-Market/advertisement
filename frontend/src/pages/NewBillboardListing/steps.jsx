@@ -590,8 +590,7 @@ export function ListingStep3() {
   const isDraft = status === 'DRAFT';
   const submitForReview = Boolean(field('f_submitForReview'));
   const hasMinDayPhotos = totalSurvivingDayPhotos >= 2;
-  const isSubmitDisabled =
-    submitting || (isDraft && submitForReview && !hasMinDayPhotos);
+  const isSubmitDisabled = submitting || (isDraft && submitForReview && !hasMinDayPhotos);
   const showNewListingPhotoWarning = !isDraft && revealErrors && !hasMinDayPhotos;
 
   const hasPendingMediaChanges =

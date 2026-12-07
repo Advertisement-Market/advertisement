@@ -434,11 +434,10 @@ export function PricingTable() {
           const badRate = Boolean(badInputs[`${pkg.id}:rate`]);
           const numMsg = badNum ? 'Enter a valid whole number for package duration.' : rowErr.num;
           const rateMsg = badRate ? 'Enter a valid package rate.' : rowErr.rate;
-          const showNumErr = Boolean(
-            numMsg && (revealErrors || touchedRows[`${pkg.id}:num`]),
-          );
+          const showNumErr = Boolean(numMsg && (revealErrors || touchedRows[`${pkg.id}:num`]));
           const showRateErr = Boolean(
-            rateMsg && (revealErrors || touchedRows[`${pkg.id}:rate`] || touchedRows[`${pkg.id}:note`]),
+            rateMsg &&
+            (revealErrors || touchedRows[`${pkg.id}:rate`] || touchedRows[`${pkg.id}:note`]),
           );
           const showNoteErr = Boolean(
             rowErr.note && (revealErrors || touchedRows[`${pkg.id}:note`]),

@@ -654,7 +654,12 @@ describe('OwnerRegister and Wizard Widgets', () => {
 
       render(
         <RegisterContext.Provider value={{ showToast }}>
-          <UploadZone sectionTitle="Day Photos" category="DAY_PHOTO" files={[]} onChange={onChange} />
+          <UploadZone
+            sectionTitle="Day Photos"
+            category="DAY_PHOTO"
+            files={[]}
+            onChange={onChange}
+          />
         </RegisterContext.Provider>,
       );
 

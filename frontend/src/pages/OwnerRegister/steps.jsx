@@ -380,14 +380,8 @@ function PhoneInput({ invalidClass, onBlur, readOnly = false }) {
 /* ── STEP 2 ── */
 export function Step2() {
   const biz = usePincode('f_bizPin', 'f_bizCity', 'f_bizState');
-  const cityErr = useFieldError('f_bizCity', [
-    v.required('Please enter your city.'),
-    v.city(),
-  ]);
-  const stateErr = useFieldError('f_bizState', [
-    v.required('Please enter your state.'),
-    v.state(),
-  ]);
+  const cityErr = useFieldError('f_bizCity', [v.required('Please enter your city.'), v.city()]);
+  const stateErr = useFieldError('f_bizState', [v.required('Please enter your state.'), v.state()]);
   const companyPhoneErr = useFieldError('f_companyPhone', [
     v.telephone(),
     v.maxLength(20, 'Phone number must be at most 20 characters.'),
@@ -841,7 +835,8 @@ function OtherBillboardTypeField() {
   const err = useFieldError('f_bbTypeOther', [
     v.required('Please describe the billboard type.'),
     v.maxLength(120, 'Billboard type must be at most 120 characters.'),
-    (val) => (!val || /^[a-zA-Z\s]+$/.test(val) ? null : 'Billboard type must contain letters only.'),
+    (val) =>
+      !val || /^[a-zA-Z\s]+$/.test(val) ? null : 'Billboard type must contain letters only.',
   ]);
   return (
     <div className="form-group" style={{ marginTop: 12 }}>

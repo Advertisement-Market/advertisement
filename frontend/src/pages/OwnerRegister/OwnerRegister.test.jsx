@@ -1926,10 +1926,7 @@ describe('OwnerRegister Wiring & Input Constraints', () => {
         showToast,
       }),
     ).toBe(false);
-    expect(showToast).toHaveBeenCalledWith(
-      'Password must be at most 72 characters long.',
-      'error',
-    );
+    expect(showToast).toHaveBeenCalledWith('Password must be at most 72 characters long.', 'error');
   });
 
   it('marks company phone invalid with inline warning on blur and blocks Step 2 Next when malformed', () => {
@@ -1986,8 +1983,12 @@ describe('OwnerRegister Wiring & Input Constraints', () => {
     expect(validate(3, { data: { ...validStep3, f_bbWidth: '40.5' }, showToast })).toBe(false);
     expect(validate(3, { data: { ...validStep3, f_bbHeight: '105' }, showToast })).toBe(false);
     expect(validate(3, { data: { ...validStep3, f_bbHeight: '20.5' }, showToast })).toBe(false);
-    expect(validate(3, { data: { ...validStep3, f_bbGroundHeight: '301' }, showToast })).toBe(false);
-    expect(validate(3, { data: { ...validStep3, f_bbGroundHeight: '15.25' }, showToast })).toBe(false);
+    expect(validate(3, { data: { ...validStep3, f_bbGroundHeight: '301' }, showToast })).toBe(
+      false,
+    );
+    expect(validate(3, { data: { ...validStep3, f_bbGroundHeight: '15.25' }, showToast })).toBe(
+      false,
+    );
 
     render(
       <MemoryRouter>

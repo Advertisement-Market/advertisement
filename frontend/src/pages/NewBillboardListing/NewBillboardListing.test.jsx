@@ -903,7 +903,9 @@ describe('NewBillboardListing - Canonical Codes & Step 1 Validation', () => {
       fireEvent.click(submitBtn);
       await waitFor(() => {
         expect(
-          screen.getByText('At least 2 daylight photos are required to submit a billboard listing.'),
+          screen.getByText(
+            'At least 2 daylight photos are required to submit a billboard listing.',
+          ),
         ).toBeDefined();
         expect(
           screen.getByText(/at least 2 daylight photos are required to submit for verification/i),

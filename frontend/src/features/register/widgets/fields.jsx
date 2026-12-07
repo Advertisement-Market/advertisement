@@ -132,16 +132,16 @@ export function Field({
       : validatorsForType(validationType, { min: rest.min, max: rest.max })),
     ...rules,
   ];
-  const { error: fieldError, show: baseShow, invalidClass: baseInvalid, onBlur } = useFieldError(
-    name,
-    validators,
-  );
+  const {
+    error: fieldError,
+    show: baseShow,
+    invalidClass: baseInvalid,
+    onBlur,
+  } = useFieldError(name, validators);
   const [numberTouched, setNumberTouched] = useState(false);
   const { revealErrors } = useRegister();
   const showBadInput = badInput && (numberTouched || revealErrors);
-  const error = showBadInput
-    ? badInputMessage || 'Enter a valid number.'
-    : fieldError;
+  const error = showBadInput ? badInputMessage || 'Enter a valid number.' : fieldError;
   const show = showBadInput || baseShow;
   const invalidClass = show ? 'invalid' : baseInvalid;
   const controlClass = cn('form-control', invalidClass);

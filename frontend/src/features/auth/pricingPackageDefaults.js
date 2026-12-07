@@ -45,7 +45,8 @@ export function validatePricingPackages(packages) {
     const rawNote = pkg?.note != null ? String(pkg.note).trim() : '';
     const isConfigured = isBase || rawRate !== '' || rawNote !== '';
 
-    const rawNum = pkg?.num != null ? String(pkg.num).trim() : String(pkg?.durationValue ?? '').trim();
+    const rawNum =
+      pkg?.num != null ? String(pkg.num).trim() : String(pkg?.durationValue ?? '').trim();
     const numVal = Number(rawNum);
     const rawUnit = String(pkg?.unit || pkg?.durationUnit || 'months').toUpperCase();
     const maxForUnit = maxDurationForUnit(rawUnit);
@@ -56,11 +57,7 @@ export function validatePricingPackages(packages) {
       setRowError(id, 'num', 'Duration must be a whole number of at least 1.');
     } else if (numVal > maxForUnit) {
       validDuration = false;
-      setRowError(
-        id,
-        'num',
-        `Duration cannot exceed ${maxForUnit} ${rawUnit.toLowerCase()}.`,
-      );
+      setRowError(id, 'num', `Duration cannot exceed ${maxForUnit} ${rawUnit.toLowerCase()}.`);
     }
 
     if (!isConfigured) continue;
