@@ -365,7 +365,7 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
       vi.restoreAllMocks();
     });
 
-    it('displays error toast when submit for review fails on dashboard', async () => {
+    it('displays a persistent dismissible alert banner with action guidance when submit for review fails', async () => {
       const { cleanup, render, screen, waitFor, fireEvent } =
         await import('@testing-library/react');
       const { MemoryRouter, Routes, Route } = await import('react-router-dom');
@@ -376,6 +376,7 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
       const { notificationApi } = await import('@/features/notification/notificationApi');
 
       cleanup();
+      sessionStorage.clear();
 
       const mockListings = [
         {
@@ -400,7 +401,7 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
         unreadCount: 0,
       });
 
-      render(
+      const ui = (
         <AuthContext.Provider value={{ user: { id: 1, firstName: 'Ramesh', role: 'OWNER' } }}>
           <ToastProvider>
             <MemoryRouter initialEntries={['/owners/dashboard?tab=listings']}>
@@ -409,18 +410,59 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
               </Routes>
             </MemoryRouter>
           </ToastProvider>
-        </AuthContext.Provider>,
+        </AuthContext.Provider>
       );
+
+      const { unmount } = render(ui);
 
       await waitFor(() => {
         expect(screen.getByRole('button', { name: /submit for review/i })).toBeDefined();
       });
 
+      // Action required badge is persistently visible before Submit for Review is even clicked
+      const actionBadge = screen.getByRole('button', { name: /action required/i });
+      expect(actionBadge).toBeDefined();
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      // Clicking Action required opens the persistent warning box
+      fireEvent.click(actionBadge);
+      expect(screen.getByRole('alert').textContent).toMatch(
+        /at least 2 daylight photos are required/i,
+      );
+
+      // Dismissing closes the box while Action required badge stays persistent
+      fireEvent.click(
+        screen.getByRole('button', { name: /dismiss alert for draft billboard incomplete photos/i }),
+      );
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('button', { name: /action required/i })).toBeDefined();
+
+      // Clicking Submit for Review when it fails also opens the warning box + shows warning toast
       fireEvent.click(screen.getByRole('button', { name: /submit for review/i }));
 
       await waitFor(() => {
-        expect(screen.getByText(/at least 2 daylight photos are required/i)).toBeDefined();
+        const alert = screen.getByRole('alert');
+        expect(alert.textContent).toMatch(/listing not submitted for review/i);
+        expect(alert.textContent).toMatch(/at least 2 daylight photos are required/i);
+        expect(alert.textContent).toMatch(/upload at least 2 daylight photos/i);
       });
+      expect(screen.getByRole('button', { name: /edit & fix/i })).toBeDefined();
+
+      // Survives remount / refresh via sessionStorage
+      unmount();
+      render(ui);
+      await waitFor(() => {
+        expect(screen.getByRole('alert').textContent).toMatch(
+          /at least 2 daylight photos are required/i,
+        );
+      });
+
+      // Dismiss button removes the alert and clears sessionStorage
+      fireEvent.click(
+        screen.getByRole('button', { name: /dismiss alert for draft billboard incomplete photos/i }),
+      );
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(sessionStorage.getItem('ad_basket_review_errors_1')).toBeNull();
 
       cleanup();
       vi.restoreAllMocks();

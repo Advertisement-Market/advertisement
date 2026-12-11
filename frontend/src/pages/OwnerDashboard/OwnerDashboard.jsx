@@ -1105,6 +1105,9 @@ function Listings({
   onDeleteListing,
   onSubmitForReview,
   submittingId = null,
+  reviewErrors = {},
+  onOpenReviewAlert,
+  onDismissReviewError,
 }) {
   const { showToast } = useToast();
   const [q, setQ] = useState('');
@@ -1195,6 +1198,13 @@ function Listings({
             const priceText = l.price || formatListingMonthlyPrice(l);
             const statusUpper = (l.status || '').toUpperCase();
             const statusBadge = getListingStatusBadge(l.status);
+            const dayPhotoCount = Array.isArray(l.media)
+              ? l.media.filter((m) => m?.category === 'DAY_PHOTO').length
+              : l.coverPhotoUrl
+                ? 2
+                : 0;
+            const missingRequiredPhotos = statusUpper === 'DRAFT' && dayPhotoCount < 2;
+            const showCautionBadge = missingRequiredPhotos || (statusUpper === 'DRAFT' && Boolean(reviewErrors[l.id]));
 
             return (
               <div className="listing-card-full" key={l.id || l.name}>
@@ -1252,6 +1262,39 @@ function Listings({
                     >
                       {statusBadge.text}
                     </span>
+                    {showCautionBadge && (
+                      <button
+                        type="button"
+                        className="lcf-caution-badge"
+                        title="Click to view required action before submitting for review"
+                        onClick={() =>
+                          onOpenReviewAlert &&
+                          onOpenReviewAlert(
+                            l,
+                            missingRequiredPhotos
+                              ? 'Listing cannot be submitted for review — at least 2 daylight photos are required. Click "Edit & Fix" to upload at least 2 daylight photos, then submit again.'
+                              : null,
+                          )
+                        }
+                      >
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                          <line x1="12" y1="9" x2="12" y2="13" />
+                          <line x1="12" y1="17" x2="12.01" y2="17" />
+                        </svg>
+                        Action required
+                      </button>
+                    )}
                     <button className="btn-ghost btn-sm" onClick={() => onEditListing(l)}>
                       Edit
                     </button>
@@ -1278,6 +1321,48 @@ function Listings({
                     </button>
                   </div>
                 </div>
+                {statusUpper === 'DRAFT' && reviewErrors[l.id] && (
+                  <div className="lcf-review-alert" role="alert">
+                    <div className="lcf-review-alert-body">
+                      <span className="lcf-review-alert-icon" aria-hidden="true">
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                          <line x1="12" y1="9" x2="12" y2="13" />
+                          <line x1="12" y1="17" x2="12.01" y2="17" />
+                        </svg>
+                      </span>
+                      <span>{reviewErrors[l.id]}</span>
+                    </div>
+                    <div className="lcf-review-alert-actions">
+                      <button
+                        type="button"
+                        className="btn-teal btn-xs"
+                        onClick={() => onEditListing && onEditListing(l)}
+                      >
+                        Edit &amp; Fix
+                      </button>
+                      {onDismissReviewError && (
+                        <button
+                          type="button"
+                          className="lcf-review-alert-dismiss"
+                          aria-label={`Dismiss alert for ${l.name}`}
+                          onClick={() => onDismissReviewError(l.id)}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div className="lcf-stats">
                   <div className="lcf-stat">
                     <div className="lcf-stat-val">{l.views ?? 0}</div>
@@ -3608,8 +3693,53 @@ export function OwnerDashboard() {
       }
     } else {
       setListings((prev) => prev.filter((l) => l.id !== id && l.name !== modal?.listing?.name));
+      dismissReviewError(id);
       showToast('Billboard listing deleted successfully.', 'success');
     }
+  };
+
+  const reviewErrorsStorageKey = `ad_basket_review_errors_${user?.id || 'anon'}`;
+  const [reviewErrors, setReviewErrors] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem(`ad_basket_review_errors_${user?.id || 'anon'}`);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (Object.keys(reviewErrors).length === 0) {
+        sessionStorage.removeItem(reviewErrorsStorageKey);
+      } else {
+        sessionStorage.setItem(reviewErrorsStorageKey, JSON.stringify(reviewErrors));
+      }
+    } catch {
+      // Ignore storage quota / private-mode errors
+    }
+  }, [reviewErrors, reviewErrorsStorageKey]);
+
+  const dismissReviewError = (listingId) => {
+    setReviewErrors((prev) => {
+      if (!(listingId in prev)) return prev;
+      const next = { ...prev };
+      delete next[listingId];
+      return next;
+    });
+  };
+
+  const openReviewAlert = (listing, defaultMsg) => {
+    if (!listing?.id) return;
+    setReviewErrors((prev) => {
+      if (prev[listing.id]) {
+        const next = { ...prev };
+        delete next[listing.id];
+        return next;
+      }
+      if (!defaultMsg) return prev;
+      return { ...prev, [listing.id]: defaultMsg };
+    });
   };
 
   const [submittingReviewId, setSubmittingReviewId] = useState(null);
@@ -3617,12 +3747,22 @@ export function OwnerDashboard() {
   const handleSubmitForReview = async (listing) => {
     if (!listing?.id || submittingReviewId === listing.id) return;
     setSubmittingReviewId(listing.id);
+    dismissReviewError(listing.id);
     try {
       await ownerListingApi.submitListing(listing.id);
       showToast(`"${listing.name}" submitted for review!`, 'success');
       refreshListings();
     } catch (err) {
-      showToast(apiErrorMessage(err, 'Failed to submit listing for review.'), 'error');
+      const rawMsg = apiErrorMessage(err, 'Failed to submit listing for review.');
+      const actionHint = /photo|image/i.test(rawMsg)
+        ? 'Click "Edit & Fix" to upload at least 2 daylight photos, then submit again.'
+        : 'Click "Edit & Fix" to complete the required details, then submit again.';
+      const fullMsg = `Listing not submitted for review — ${rawMsg}${rawMsg.endsWith('.') ? '' : '.'} ${actionHint}`;
+      setReviewErrors((prev) => ({
+        ...prev,
+        [listing.id]: fullMsg,
+      }));
+      showToast(fullMsg, 'error');
     } finally {
       setSubmittingReviewId(null);
     }
@@ -3664,6 +3804,9 @@ export function OwnerDashboard() {
             onDeleteListing={(listing) => setModal({ type: 'deleteListing', listing })}
             onSubmitForReview={handleSubmitForReview}
             submittingId={submittingReviewId}
+            reviewErrors={reviewErrors}
+            onOpenReviewAlert={openReviewAlert}
+            onDismissReviewError={dismissReviewError}
           />
         )}
         {page === 'calendar' && (
