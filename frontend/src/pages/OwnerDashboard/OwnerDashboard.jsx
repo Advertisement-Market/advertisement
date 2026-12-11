@@ -19,7 +19,6 @@ import {
 } from './ownerDashboardUtils';
 import {
   NAV,
-  TITLES,
   NOTIFICATIONS,
   ONBOARD_STEPS,
   LISTING_NAMES,
@@ -319,7 +318,7 @@ function Topbar({ title, onAddListing, onNav }) {
 
   return (
     <div className="topbar">
-      <div className="topbar-title">{title}</div>
+      {title && <div className="topbar-title">{title}</div>}
       <div className="topbar-right">
         <button className="btn-teal btn-sm" onClick={onAddListing}>
           <svg
@@ -3441,7 +3440,7 @@ export function OwnerDashboard() {
       <Sidebar active={page} onNav={nav} userName={userName} listingsCount={listings.length} />
       <div className="main">
         <Topbar
-          title={TITLES[page] || 'Dashboard'}
+          title={page === 'overview' ? 'Overview' : null}
           onAddListing={() => navigate(ROUTES.newBillboardListing)}
           onNav={nav}
         />

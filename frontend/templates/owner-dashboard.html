@@ -618,7 +618,8 @@
     .topbar-right {
       display: flex;
       align-items: center;
-      gap: 10px
+      gap: 10px;
+      margin-left: auto
     }
 
     .notif-wrap {
@@ -3111,8 +3112,11 @@
       var pg = document.getElementById('page-' + id); if (pg) pg.classList.add('active');
       document.querySelectorAll('.sb-item').forEach(function (b) { b.classList.remove('active') });
       if (btn) btn.classList.add('active');
-      var titles = { overview: 'Overview', listings: 'My Listings', calendar: 'Availability Calendar', quotes: 'Quote Requests', tenders: 'Tender Board', analytics: 'Analytics', settings: 'Account Settings' };
-      document.getElementById('topbarTitle').textContent = titles[id] || 'Dashboard';
+      var titleEl = document.getElementById('topbarTitle');
+      if (titleEl) {
+        titleEl.textContent = id === 'overview' ? 'Overview' : '';
+        titleEl.style.display = id === 'overview' ? '' : 'none';
+      }
       document.getElementById('notifDropdown').classList.remove('open');
       if (id === 'calendar') { setTimeout(function () { renderFullCal() }, 60) }
       if (id === 'analytics') { setTimeout(function () { renderAnalyticsChart(); renderViewsChart(); renderOccupancyChart() }, 60) }
