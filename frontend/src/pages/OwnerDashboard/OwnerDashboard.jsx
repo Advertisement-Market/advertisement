@@ -204,14 +204,14 @@ function formatTimeAgo(dateInput) {
 const getMockNotifs = () =>
   import.meta.env.DEV
     ? NOTIFICATIONS.map((n, i) => ({
-        id: i + 1,
-        title: '',
-        message: n.text,
-        tone: n.dot || 'teal',
-        read: !n.unread,
-        createdAt: null,
-        timeText: n.time,
-      }))
+      id: i + 1,
+      title: '',
+      message: n.text,
+      tone: n.dot || 'teal',
+      read: !n.unread,
+      createdAt: null,
+      timeText: n.time,
+    }))
     : [];
 
 const getMockUnreadCount = () =>
@@ -294,7 +294,7 @@ function Topbar({ title, onAddListing, onNav }) {
     if (!n.read && user) {
       setNotifs((prev) => prev.map((item) => (item.id === n.id ? { ...item, read: true } : item)));
       setUnreadCount((c) => Math.max(0, c - 1));
-      notificationApi.markAsRead(n.id).catch(() => {});
+      notificationApi.markAsRead(n.id).catch(() => { });
     }
     if (n.targetUrl) {
       setOpen(false);
@@ -311,7 +311,7 @@ function Topbar({ title, onAddListing, onNav }) {
     setNotifs((prev) => prev.map((n) => ({ ...n, read: true })));
     setUnreadCount(0);
     if (user) {
-      notificationApi.markAllAsRead().catch(() => {});
+      notificationApi.markAllAsRead().catch(() => { });
     }
     showToast('All notifications marked as read.');
   };
@@ -735,87 +735,7 @@ function CalGrid({ month, year, statusFor, dayProps, extra, serverToday }) {
   return <div className="cal-grid">{cells}</div>;
 }
 
-function MiniCalendar({ calData }) {
-  const [month, setMonth] = useState(new Date().getMonth());
-  const [year, setYear] = useState(new Date().getFullYear());
-  const prev = () => {
-    if (month === 0) {
-      setMonth(11);
-      setYear((y) => y - 1);
-    } else setMonth((m) => m - 1);
-  };
-  const next = () => {
-    if (month === 11) {
-      setMonth(0);
-      setYear((y) => y + 1);
-    } else setMonth((m) => m + 1);
-  };
-  return (
-    <div className="section-card">
-      <div className="sc-header">
-        <h3>{MONTHS[month]} Calendar</h3>
-      </div>
-      <div className="avail-calendar">
-        <div className="cal-header">
-          <button className="cal-nav" onClick={prev}>
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </button>
-          <span className="cal-month">
-            {MONTHS[month]} {year}
-          </span>
-          <button className="cal-nav" onClick={next}>
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </button>
-        </div>
-        <CalGrid
-          month={month}
-          year={year}
-          statusFor={(d) => calData?.[0]?.[dayKey(year, month, d)] || 'available'}
-        />
-        <div className="cal-legend">
-          <div className="cal-legend-item">
-            <div className="cal-legend-dot" style={{ background: 'var(--green)' }} />
-            Available
-          </div>
-          <div className="cal-legend-item">
-            <div className="cal-legend-dot" style={{ background: '#b45309' }} />
-            Blocked
-          </div>
-          <div className="cal-legend-item">
-            <div className="cal-legend-dot" style={{ background: 'var(--rose)' }} />
-            Booked
-          </div>
-          <div className="cal-legend-item">
-            <div className="cal-legend-dot" style={{ background: 'var(--indigo)' }} />
-            Today
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+
 
 const STAT = (tone, inner, label, val, sub) => ({ tone, inner, label, val, sub });
 function StatCards({ items }) {
@@ -885,7 +805,6 @@ function ListingThumb({ coverPhotoUrl, name, type, meta }) {
 
 export function Overview({
   onNav,
-  calData,
   listings = [],
   loadingListings = false,
   listingsError = null,
@@ -1006,184 +925,179 @@ export function Overview({
         ]}
       />
       <div className="content-grid">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div className="section-card">
-            <div className="sc-header">
-              <h3>My Listings</h3>
-              <button className="link" onClick={() => onNav('listings')}>
-                Manage all →
+        <div className="section-card">
+          <div className="sc-header">
+            <h3>My Listings</h3>
+            <button className="link" onClick={() => onNav('listings')}>
+              Manage all →
+            </button>
+          </div>
+
+          {listingsError && listings.length === 0 ? (
+            <div
+              className="empty-state"
+              role="alert"
+              style={{ padding: '24px 16px', textAlign: 'center' }}
+            >
+              <p style={{ color: 'var(--red)', marginBottom: 12 }}>{listingsError}</p>
+              {onRetryListings && (
+                <button type="button" className="btn-secondary btn-sm" onClick={onRetryListings}>
+                  Retry
+                </button>
+              )}
+            </div>
+          ) : loadingListings && listings.length === 0 ? (
+            <div
+              className="empty-state"
+              aria-busy="true"
+              aria-live="polite"
+              style={{ padding: '24px 16px', textAlign: 'center' }}
+            >
+              <p style={{ color: 'var(--ink-muted)' }}>Loading your latest listings...</p>
+            </div>
+          ) : recentListings.length === 0 ? (
+            <div className="empty-state" style={{ padding: '24px 16px', textAlign: 'center' }}>
+              <p style={{ color: 'var(--ink-muted)', marginBottom: 12 }}>
+                No billboard listings yet. Add your first listing to start receiving booking
+                requests.
+              </p>
+              <button
+                type="button"
+                className="btn-teal btn-sm"
+                onClick={() => (onAddListing ? onAddListing() : onNav('listings'))}
+              >
+                + Add First Listing
               </button>
             </div>
+          ) : (
+            recentListings.map((l) => {
+              const meta = formatListingMeta(l);
+              const price = formatListingMonthlyPrice(l);
+              const badge = getListingStatusBadge(l.status);
+              const rowLabel = [l.name, meta, `${price}/month`, badge.label]
+                .filter(Boolean)
+                .join(', ');
 
-            {listingsError && listings.length === 0 ? (
-              <div
-                className="empty-state"
-                role="alert"
-                style={{ padding: '24px 16px', textAlign: 'center' }}
-              >
-                <p style={{ color: 'var(--red)', marginBottom: 12 }}>{listingsError}</p>
-                {onRetryListings && (
-                  <button type="button" className="btn-secondary btn-sm" onClick={onRetryListings}>
-                    Retry
-                  </button>
-                )}
-              </div>
-            ) : loadingListings && listings.length === 0 ? (
-              <div
-                className="empty-state"
-                aria-busy="true"
-                aria-live="polite"
-                style={{ padding: '24px 16px', textAlign: 'center' }}
-              >
-                <p style={{ color: 'var(--ink-muted)' }}>Loading your latest listings...</p>
-              </div>
-            ) : recentListings.length === 0 ? (
-              <div className="empty-state" style={{ padding: '24px 16px', textAlign: 'center' }}>
-                <p style={{ color: 'var(--ink-muted)', marginBottom: 12 }}>
-                  No billboard listings yet. Add your first listing to start receiving booking
-                  requests.
-                </p>
+              return (
                 <button
                   type="button"
-                  className="btn-teal btn-sm"
-                  onClick={() => (onAddListing ? onAddListing() : onNav('listings'))}
+                  className="listing-row"
+                  key={l.id || l.name}
+                  onClick={() => onNav('listings')}
+                  aria-label={rowLabel}
                 >
-                  + Add First Listing
+                  <ListingThumb
+                    coverPhotoUrl={l.coverPhotoUrl}
+                    name={l.name}
+                    type={l.type}
+                    meta={meta}
+                  />
+                  <span className="lr-info">
+                    <span className="lr-name">{l.name}</span>
+                    <span className="lr-meta">{meta}</span>
+                  </span>
+                  <span className="lr-stats">
+                    <span className="lr-stat">
+                      <span className="lr-stat-val">{l.views ?? '—'}</span>
+                      <span className="lr-stat-label">views</span>
+                    </span>
+                    <span className="lr-stat">
+                      <span className="lr-stat-val">{price}</span>
+                      <span className="lr-stat-label">/month</span>
+                    </span>
+                  </span>
+                  <span className={cn('chip', badge.className)}>{badge.label}</span>
                 </button>
-              </div>
-            ) : (
-              recentListings.map((l) => {
-                const meta = formatListingMeta(l);
-                const price = formatListingMonthlyPrice(l);
-                const badge = getListingStatusBadge(l.status);
-                const rowLabel = [l.name, meta, `${price}/month`, badge.label]
-                  .filter(Boolean)
-                  .join(', ');
-
-                return (
-                  <button
-                    type="button"
-                    className="listing-row"
-                    key={l.id || l.name}
-                    onClick={() => onNav('listings')}
-                    aria-label={rowLabel}
-                  >
-                    <ListingThumb
-                      coverPhotoUrl={l.coverPhotoUrl}
-                      name={l.name}
-                      type={l.type}
-                      meta={meta}
-                    />
-                    <span className="lr-info">
-                      <span className="lr-name">{l.name}</span>
-                      <span className="lr-meta">{meta}</span>
-                    </span>
-                    <span className="lr-stats">
-                      <span className="lr-stat">
-                        <span className="lr-stat-val">{l.views ?? '—'}</span>
-                        <span className="lr-stat-label">views</span>
-                      </span>
-                      <span className="lr-stat">
-                        <span className="lr-stat-val">{price}</span>
-                        <span className="lr-stat-label">/month</span>
-                      </span>
-                    </span>
-                    <span className={cn('chip', badge.className)}>{badge.label}</span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-          <div className="section-card">
-            <div className="sc-header">
-              <h3>Revenue — Last 6 Months</h3>
-              <button className="link" onClick={() => onNav('analytics')}>
-                Full analytics →
-              </button>
-            </div>
-            <div className="chart-wrap">
-              <div className="chart-toolbar">
-                <div className="chart-kpi">
-                  <div className="chart-kpi-item">
-                    <span className="chart-kpi-label">Revenue (6mo)</span>
-                    <span className="chart-kpi-val up">₹9.8L</span>
-                  </div>
-                  <div className="chart-kpi-item">
-                    <span className="chart-kpi-label">Views (6mo)</span>
-                    <span className="chart-kpi-val up">247</span>
-                  </div>
-                </div>
-              </div>
-              <ComboChart
-                labels={CHART_MONTHS_12.slice(6)}
-                bars={CHART_REVENUE_12.slice(6)}
-                line={CHART_VIEWS_12.slice(6)}
-                opts={{
-                  width: 600,
-                  height: 200,
-                  barColor: 'var(--teal)',
-                  lineColor: 'var(--amber)',
-                  barLabel: 'Revenue',
-                  barPrefix: '₹',
-                  barSuffix: 'L',
-                  lineLabel: 'Views',
-                  lineSuffix: ' views',
-                }}
-              />
-              <div className="chart-legend">
-                <div className="chart-legend-item">
-                  <div className="chart-legend-dot" style={{ background: 'var(--teal)' }} />
-                  Revenue (₹L)
-                </div>
-                <div className="chart-legend-item">
-                  <div className="chart-legend-dot line" style={{ background: 'var(--amber)' }} />
-                  Profile Views
-                </div>
-              </div>
-            </div>
-          </div>
+              );
+            })
+          )}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div className="section-card">
-            <div className="sc-header">
-              <h3>Quote Requests</h3>
-              <button className="link" onClick={() => onNav('quotes')}>
-                View all →
-              </button>
-            </div>
-            {QUOTES.slice(0, 2).map((q) => (
-              <div className="quote-item" key={q.init}>
-                <div
-                  className="qi-avatar"
-                  style={{ background: `linear-gradient(135deg,${q.c1},${q.c2})` }}
-                >
-                  {q.init}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="qi-title">
-                    {q.name} · {q.listing}
-                  </div>
-                  <div className="qi-meta">{q.meta}</div>
-                  <div className="qi-actions">
-                    <button
-                      className="btn-teal btn-sm"
-                      onClick={() => showToast('Opening response form…')}
-                    >
-                      Respond
-                    </button>
-                    <button
-                      className="btn-ghost btn-sm"
-                      onClick={() => showToast('Quote declined.')}
-                    >
-                      Decline
-                    </button>
-                  </div>
-                </div>
-                <span className={cn('chip', q.sc)}>{q.status}</span>
-              </div>
-            ))}
+        <div className="section-card">
+          <div className="sc-header">
+            <h3>Quote Requests</h3>
+            <button className="link" onClick={() => onNav('quotes')}>
+              View all →
+            </button>
           </div>
-          <MiniCalendar calData={calData} />
+          {QUOTES.slice(0, 2).map((q) => (
+            <div className="quote-item" key={q.init}>
+              <div
+                className="qi-avatar"
+                style={{ background: `linear-gradient(135deg,${q.c1},${q.c2})` }}
+              >
+                {q.init}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="qi-title">
+                  {q.name} · {q.listing}
+                </div>
+                <div className="qi-meta">{q.meta}</div>
+                <div className="qi-actions">
+                  <button
+                    className="btn-teal btn-sm"
+                    onClick={() => showToast('Opening response form…')}
+                  >
+                    Respond
+                  </button>
+                  <button
+                    className="btn-ghost btn-sm"
+                    onClick={() => showToast('Quote declined.')}
+                  >
+                    Decline
+                  </button>
+                </div>
+              </div>
+              <span className={cn('chip', q.sc)}>{q.status}</span>
+            </div>
+          ))}
+        </div>
+        <div className="section-card" style={{ gridColumn: '1 / -1' }}>
+          <div className="sc-header">
+            <h3>Revenue — Last 6 Months</h3>
+            <button className="link" onClick={() => onNav('analytics')}>
+              Full analytics →
+            </button>
+          </div>
+          <div className="chart-wrap">
+            <div className="chart-toolbar">
+              <div className="chart-kpi">
+                <div className="chart-kpi-item">
+                  <span className="chart-kpi-label">Revenue (6mo)</span>
+                  <span className="chart-kpi-val up">₹9.8L</span>
+                </div>
+                <div className="chart-kpi-item">
+                  <span className="chart-kpi-label">Views (6mo)</span>
+                  <span className="chart-kpi-val up">247</span>
+                </div>
+              </div>
+            </div>
+            <ComboChart
+              labels={CHART_MONTHS_12.slice(6)}
+              bars={CHART_REVENUE_12.slice(6)}
+              line={CHART_VIEWS_12.slice(6)}
+              opts={{
+                width: 600,
+                height: 200,
+                barColor: 'var(--teal)',
+                lineColor: 'var(--amber)',
+                barLabel: 'Revenue',
+                barPrefix: '₹',
+                barSuffix: 'L',
+                lineLabel: 'Views',
+                lineSuffix: ' views',
+              }}
+            />
+            <div className="chart-legend">
+              <div className="chart-legend-item">
+                <div className="chart-legend-dot" style={{ background: 'var(--teal)' }} />
+                Revenue (₹L)
+              </div>
+              <div className="chart-legend-item">
+                <div className="chart-legend-dot line" style={{ background: 'var(--amber)' }} />
+                Profile Views
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1524,39 +1438,6 @@ function BookingRulesCard({ activeListingId, selectedListing, onListingUpdated }
           }}
         >
           Advertisers must book at least this duration on this billboard.
-        </small>
-      </div>
-      <div className="form-group" style={{ marginBottom: 0 }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 6,
-          }}
-        >
-          <label style={{ margin: 0, fontWeight: 500 }}>Advance Notice</label>
-          <span className="chip chip-gray" style={{ fontSize: 10, padding: '2px 6px' }}>
-            Standard
-          </span>
-        </div>
-        <select
-          className="form-control"
-          defaultValue="7 days"
-          disabled
-          style={{ opacity: 0.8, cursor: 'not-allowed' }}
-        >
-          <option>7 days</option>
-        </select>
-        <small
-          style={{
-            color: 'var(--ink-muted)',
-            marginTop: 4,
-            display: 'block',
-            fontSize: 11,
-          }}
-        >
-          Standard advance notice required before campaign start date.
         </small>
       </div>
     </div>
@@ -3463,38 +3344,7 @@ export function OwnerDashboard() {
   const [modal, setModal] = useState(null); // {type, brand, listing, tender, name}
   const [refreshKey, setRefreshKey] = useState(0);
   const fetchSeqRef = useRef(0);
-  const hydratedOverviewListingRef = useRef(null);
   const today = new Date().toISOString().slice(0, 10);
-
-  const primaryListingId = listings[0]?.id ?? null;
-
-  useEffect(() => {
-    if (!user || page !== 'overview' || !primaryListingId) {
-      return;
-    }
-    if (hydratedOverviewListingRef.current === primaryListingId) {
-      return;
-    }
-
-    let isMounted = true;
-    Promise.resolve(availabilityApi.getListingAvailability(primaryListingId))
-      .then((data) => {
-        if (!isMounted || !data) return;
-        hydratedOverviewListingRef.current = primaryListingId;
-        const { statusMap } = blocksToDayStatusMap(data.blocks || []);
-        setCalData((prev) => ({
-          ...prev,
-          0: { ...statusMap },
-        }));
-      })
-      .catch(() => {
-        // Overview MiniCalendar stays blank-available if availability API is unreachable.
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [user, page, primaryListingId]);
 
   const refreshListings = () => {
     setListingsError(null);
@@ -3604,7 +3454,6 @@ export function OwnerDashboard() {
         {page === 'overview' && (
           <Overview
             onNav={nav}
-            calData={calData}
             listings={listings}
             loadingListings={loadingListings}
             listingsError={listingsError}
