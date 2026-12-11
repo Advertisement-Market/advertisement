@@ -18,7 +18,7 @@
 - **Goal:** Make billboard dimension limits unambiguous before submission across both client and server layers, and simplify the Owner Dashboard **Overview** tab by removing the redundant mini calendar while keeping the dedicated **Availability Calendar** and **Booking Rules** intact.
 - **User Impact:**
   - **Owners creating or registering a billboard** immediately see explicit allowed ranges (`Allowed range: 1–200 ft` for Width, `1–100 ft` for Height, `0–300 ft` for Ground height) and receive consistent validation messages both client-side and server-side.
-  - **Owners viewing the dashboard Overview** get a cleaner, gap-free layout focused on summary stats, recent listings, quote requests, and 6-month revenue without a duplicate calendar widget or unnecessary availability API call on initial Overview load.
+  - **Owners viewing the dashboard** get a cleaner, gap-free Overview without a duplicate calendar widget, no duplicate smaller Topbar heading on pages that already have a `PageHeader` (#116), and a focused `BookingRulesCard` with Advance Notice removed while Minimum Duration remains (so #111 stays open).
 - **Core Requirements Addressed:**
   1. Replace `"Typical range: ..."` helper text with `"Allowed range: ..."` on Width, Height, and Ground height across both Owner Registration and New Billboard Listing forms (and static HTML templates).
   2. Keep existing min/max rejection while making helper text and error wording consistent across React forms, templates, and tests.
@@ -82,7 +82,7 @@ flowchart LR
   - Removed the `MiniCalendar` component and its render call inside `Overview`.
   - Removed the unused `calData` prop from `Overview` and removed the `page === 'overview'` `availabilityApi.getListingAvailability(primaryListingId)` effect (`hydratedOverviewListingRef` / `primaryListingId`).
   - Reflowed `Overview` so **My Listings** and **Quote Requests** share the top `.content-grid` row and **Revenue — Last 6 Months** spans full width (`gridColumn: '1 / -1'`).
-  - Kept the full **Availability Calendar** tab (`CalendarPage`) and **Booking Rules** (`BookingRulesCard`) active (`848632e` restored `BookingRulesCard` test coverage and the template panel after `28b7a80`).
+  - Kept the full **Availability Calendar** tab (`CalendarPage`) and **Minimum Duration** in `BookingRulesCard` (`848632e`), while removing the **Advance Notice** control from `BookingRulesCard` (`28b7a80`, leaving #111 open).
 - **`frontend/templates/owner-dashboard.html`:**
   - Synced static dashboard markup and retained the Booking Rules panel.
 - **`frontend/src/pages/OwnerDashboard/CalendarPage.test.jsx`:**
@@ -90,9 +90,20 @@ flowchart LR
 
 ---
 
-### 3.3 Code Formatting (`a5eaedd`)
+### 3.3 Code Formatting (`a5eaedd`, `326c409`)
 
 - Ran Prettier across `frontend/src/pages/OwnerDashboard/OwnerDashboard.jsx`, `frontend/src/pages/OwnerDashboard/CalendarPage.test.jsx`, and `frontend/src/pages/OwnerRegister/steps.jsx`.
+
+---
+
+### 3.4 Topbar Duplicate Heading Removal (`3701e66`, #116)
+
+- **`frontend/src/pages/OwnerDashboard/OwnerDashboard.jsx`:**
+  - Updated `Topbar` to render `<div className="topbar-title">{title}</div>` only when `title` is truthy, and passed `title={page === 'overview' ? 'Overview' : null}` so the smaller `"Overview"` heading remains on the Overview tab while duplicate topbar titles are removed on all other tabs (`My Listings`, `Availability Calendar`, `Quote Requests`, `Tender Board`, `Analytics`, `Profile`) that already render a `PageHeader`.
+- **`frontend/src/pages/OwnerDashboard/OwnerDashboard.css`:**
+  - Added `margin-left: auto` on `.topbar-right` so `+ Add Listing`, notifications, and the user avatar remain right-aligned when `.topbar-title` is omitted.
+- **`frontend/templates/owner-dashboard.html`:**
+  - Updated `showPage` to display `#topbarTitle` only on `overview` and hide it on all other tabs.
 
 ---
 
