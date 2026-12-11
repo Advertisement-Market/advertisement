@@ -609,6 +609,8 @@ class OwnerListingControllerTest {
     @Test
     @DisplayName("DELETE /api/owner/listings/{id} deletes listing and cascades to Address with zero orphans")
     void deleteListing_ownListing_deletesListingAndAddress() throws Exception {
+        // Owner must keep at least one listing, so start with two and delete one.
+        BillboardListing keeper = createListing(owner1, "Listing To Keep");
         BillboardListing listing = createListing(owner1, "Listing To Delete");
         Long listingId = listing.getId();
         Long addressId = listing.getAddress().getId();
@@ -619,6 +621,20 @@ class OwnerListingControllerTest {
 
         assertThat(billboardListingRepository.findById(listingId)).isEmpty();
         assertThat(addressRepository.findById(addressId)).isEmpty();
+        assertThat(billboardListingRepository.findById(keeper.getId())).isPresent();
+    }
+
+    @Test
+    @DisplayName("DELETE /api/owner/listings/{id} blocks deleting the owner's only remaining listing")
+    void deleteListing_lastListing_returns400AndKeepsListing() throws Exception {
+        BillboardListing only = createListing(owner1, "Only Listing");
+
+        mockMvc.perform(delete("/api/owner/listings/" + only.getId())
+                        .header("Authorization", "Bearer " + owner1Token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("LISTING_MIN_REQUIRED"));
+
+        assertThat(billboardListingRepository.findById(only.getId())).isPresent();
     }
 
     @Test
