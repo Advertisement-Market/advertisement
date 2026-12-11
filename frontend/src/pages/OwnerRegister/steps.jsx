@@ -1472,7 +1472,7 @@ export function Step7() {
             return join([
               v('f_startPrice') && `From ₹${v('f_startPrice')}/day`,
               v('f_minBookingValue') &&
-              `Min booking: ${v('f_minBookingValue')} ${(v('f_minBookingUnit') || 'MONTHS').toLowerCase()}`,
+                `Min booking: ${v('f_minBookingValue')} ${(v('f_minBookingUnit') || 'MONTHS').toLowerCase()}`,
               blockedDays > 0 && `${blockedDays} blocked day${blockedDays === 1 ? '' : 's'}`,
               v('f_discountNote'),
             ]);

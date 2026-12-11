@@ -790,45 +790,45 @@ describe('OwnerDashboard Availability CalendarPage', () => {
   });
 
   it('resets blocks, confirmedDates, and holdDates on fetch error without leaking previous listing blocks', async () => {
-  const mockListings = [
-    { id: 101, name: 'Marine Drive Unipole', status: 'ACTIVE' },
-    { id: 102, name: 'Bandra Digital LED', status: 'ACTIVE' },
-  ];
-  vi.spyOn(ownerListingApi, 'getListings').mockResolvedValue(mockListings);
+    const mockListings = [
+      { id: 101, name: 'Marine Drive Unipole', status: 'ACTIVE' },
+      { id: 102, name: 'Bandra Digital LED', status: 'ACTIVE' },
+    ];
+    vi.spyOn(ownerListingApi, 'getListings').mockResolvedValue(mockListings);
 
-  // Initial listing 101 loads with active confirmed booking
-  vi.spyOn(availabilityApi, 'getListingAvailability')
-    .mockResolvedValueOnce({
-      blocks: [
-        {
-          id: 1,
-          startDate: '2026-11-20',
-          endDate: '2026-11-22',
-          blockType: 'CONFIRMED_BOOKING',
-        },
-      ],
-      etag: 'etag-101',
-      today: '2026-11-06',
-    })
-    .mockRejectedValueOnce(new Error('Network error loading availability'));
+    // Initial listing 101 loads with active confirmed booking
+    vi.spyOn(availabilityApi, 'getListingAvailability')
+      .mockResolvedValueOnce({
+        blocks: [
+          {
+            id: 1,
+            startDate: '2026-11-20',
+            endDate: '2026-11-22',
+            blockType: 'CONFIRMED_BOOKING',
+          },
+        ],
+        etag: 'etag-101',
+        today: '2026-11-06',
+      })
+      .mockRejectedValueOnce(new Error('Network error loading availability'));
 
-  renderDashboard();
+    renderDashboard();
 
-  await waitFor(() => {
-    expect(screen.getByText(/Marine Drive Unipole — Availability/i)).toBeDefined();
-    expect(screen.getByText(/2026-11-20 to 2026-11-22/i)).toBeDefined();
+    await waitFor(() => {
+      expect(screen.getByText(/Marine Drive Unipole — Availability/i)).toBeDefined();
+      expect(screen.getByText(/2026-11-20 to 2026-11-22/i)).toBeDefined();
+    });
+
+    // Switch to listing 102 which fails to fetch availability
+    const listingSelect = screen.getByRole('combobox', { name: /select billboard listing/i });
+    fireEvent.change(listingSelect, { target: { value: '102' } });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Bandra Digital LED — Availability/i)).toBeDefined();
+      expect(screen.getByText(/Failed to load availability calendar/i)).toBeDefined();
+    });
+
+    // Stale booking block from 101 must not be present in the sidebar
+    expect(screen.queryByText(/2026-11-20 to 2026-11-22/i)).toBeNull();
   });
-
-  // Switch to listing 102 which fails to fetch availability
-  const listingSelect = screen.getByRole('combobox', { name: /select billboard listing/i });
-  fireEvent.change(listingSelect, { target: { value: '102' } });
-
-  await waitFor(() => {
-    expect(screen.getByText(/Bandra Digital LED — Availability/i)).toBeDefined();
-    expect(screen.getByText(/Failed to load availability calendar/i)).toBeDefined();
-  });
-
-  // Stale booking block from 101 must not be present in the sidebar
-  expect(screen.queryByText(/2026-11-20 to 2026-11-22/i)).toBeNull();
-});
 });
