@@ -68,11 +68,11 @@ flowchart LR
   | `backend/src/main/java/com/theadbasket/backend/owner/dto/BillboardListingUpdateRequest.java` | `widthFt`, `heightFt`, `groundHeightFt` | Same `1–200`, `1–100`, `0–300` bounds (nullable for PATCH) |
 
 - **Backend Unit Tests:**
-  - Added [BillboardDimensionsValidationTest.java](file:///e:/theadbasket/advertisement/backend/src/test/java/com/theadbasket/backend/registration/dto/BillboardDimensionsValidationTest.java) covering boundary values (`1`, `200`, `100`, `0`, `300`) and out-of-range rejections across `BillboardListingRequest`, `BillboardListingCreateRequest`, and `BillboardListingUpdateRequest`.
+  - Added `backend/src/test/java/com/theadbasket/backend/registration/dto/BillboardDimensionsValidationTest.java` covering boundary values (`1`, `200`, `100`, `0`, `300`) and out-of-range rejections across `BillboardListingRequest`, `BillboardListingCreateRequest`, and `BillboardListingUpdateRequest`.
 - **Frontend Forms, Templates & Tests:**
-  - Updated `hint` props on `f_bbWidth` (`Allowed range: 1–200 ft`), `f_bbHeight` (`Allowed range: 1–100 ft`), and `f_bbGroundHeight` (`Allowed range: 0–300 ft`) in [OwnerRegister/steps.jsx](file:///e:/theadbasket/advertisement/frontend/src/pages/OwnerRegister/steps.jsx) and [NewBillboardListing/steps.jsx](file:///e:/theadbasket/advertisement/frontend/src/pages/NewBillboardListing/steps.jsx).
-  - Updated [owner-register.html](file:///e:/theadbasket/advertisement/frontend/templates/owner-register.html) hints, `validateStep(3)` dimension checks, and blur-clamping toast messages to match the React forms.
-  - Updated range hint assertions in [OwnerRegister.test.jsx](file:///e:/theadbasket/advertisement/frontend/src/pages/OwnerRegister/OwnerRegister.test.jsx) and [NewBillboardListing.test.jsx](file:///e:/theadbasket/advertisement/frontend/src/pages/NewBillboardListing/NewBillboardListing.test.jsx).
+  - Updated `hint` props on `f_bbWidth` (`Allowed range: 1–200 ft`), `f_bbHeight` (`Allowed range: 1–100 ft`), and `f_bbGroundHeight` (`Allowed range: 0–300 ft`) in `frontend/src/pages/OwnerRegister/steps.jsx` and `frontend/src/pages/NewBillboardListing/steps.jsx`.
+  - Updated `frontend/templates/owner-register.html` hints, `validateStep(3)` dimension checks, and blur-clamping toast messages to match the React forms.
+  - Updated range hint assertions in `frontend/src/pages/OwnerRegister/OwnerRegister.test.jsx` and `frontend/src/pages/NewBillboardListing/NewBillboardListing.test.jsx`.
 
 ---
 
@@ -92,7 +92,7 @@ flowchart LR
 
 ### 3.3 Code Formatting (`a5eaedd`)
 
-- Ran Prettier across [OwnerDashboard.jsx](file:///e:/theadbasket/advertisement/frontend/src/pages/OwnerDashboard/OwnerDashboard.jsx), [CalendarPage.test.jsx](file:///e:/theadbasket/advertisement/frontend/src/pages/OwnerDashboard/CalendarPage.test.jsx), and [OwnerRegister/steps.jsx](file:///e:/theadbasket/advertisement/frontend/src/pages/OwnerRegister/steps.jsx).
+- Ran Prettier across `frontend/src/pages/OwnerDashboard/OwnerDashboard.jsx`, `frontend/src/pages/OwnerDashboard/CalendarPage.test.jsx`, and `frontend/src/pages/OwnerRegister/steps.jsx`.
 
 ---
 
