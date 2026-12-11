@@ -48,7 +48,7 @@ describe('OwnerRegister — Real-World Human Scenarios & Error Handling', () => 
     });
   });
 
-  it('Step 1: handles human mistakes (bad phone, wrong OTP, re-editing verified phone/email, weak/long password, mismatch) before advancing', () => {
+  it('Step 1: handles human mistakes (bad phone, wrong OTP, re-editing verified phone, weak/long password, mismatch) before advancing', () => {
     render(
       <MemoryRouter>
         <OwnerRegister initialStep={1} />
@@ -84,27 +84,10 @@ describe('OwnerRegister — Real-World Human Scenarios & Error Handling', () => 
     fireEvent.click(screen.getByRole('button', { name: /^verify$/i }));
     expect(screen.getByText(/Mobile verified/i)).toBeDefined();
 
-    // Email: invalid format keeps OTP disabled, valid allows verify, editing resets verification
-    const emailInput = screen.getByPlaceholderText('rajesh@sharmaoutdoor.com');
-    fireEvent.change(emailInput, { target: { value: 'rajesh@bad' } });
-    fireEvent.blur(emailInput);
-    expect(emailInput.classList.contains('invalid')).toBe(true);
-    expect(screen.getByRole('button', { name: /send otp to verify email/i }).disabled).toBe(true);
-
-    fireEvent.change(emailInput, { target: { value: 'rajesh@sharmaoutdoor.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /send otp to verify email/i }));
-    otpBoxes = screen.getAllByRole('textbox').filter((el) => el.classList.contains('otp-box'));
-    '123456'.split('').forEach((d, i) => fireEvent.change(otpBoxes[i], { target: { value: d } }));
-    fireEvent.click(screen.getByRole('button', { name: /^verify$/i }));
-    expect(screen.getAllByText(/Email verified/i).length).toBeGreaterThanOrEqual(1);
-
-    // Changing email resets email verification
-    fireEvent.change(emailInput, { target: { value: 'rajesh2@sharmaoutdoor.com' } });
-    expect(screen.queryByText(/^Email verified$/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /send otp to verify email/i }));
-    otpBoxes = screen.getAllByRole('textbox').filter((el) => el.classList.contains('otp-box'));
-    '123456'.split('').forEach((d, i) => fireEvent.change(otpBoxes[i], { target: { value: d } }));
-    fireEvent.click(screen.getByRole('button', { name: /^verify$/i }));
+    // Email: just needs a valid address now (OTP removed — Google login verifies email)
+    fireEvent.change(screen.getByPlaceholderText('rajesh@sharmaoutdoor.com'), {
+      target: { value: 'rajesh@sharmaoutdoor.com' },
+    });
 
     // Name + Password (> 72 chars rejected, then valid matching password)
     fireEvent.change(screen.getByPlaceholderText('Rajesh'), { target: { value: 'Rajesh' } });
@@ -456,10 +439,6 @@ describe('OwnerRegister — Real-World Human Scenarios & Error Handling', () => 
     fireEvent.change(screen.getByPlaceholderText('rajesh@sharmaoutdoor.com'), {
       target: { value: 'rajesh@sharmaoutdoor.com' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /send otp to verify email/i }));
-    otpBoxes = screen.getAllByRole('textbox').filter((el) => el.classList.contains('otp-box'));
-    '123456'.split('').forEach((d, i) => fireEvent.change(otpBoxes[i], { target: { value: d } }));
-    fireEvent.click(screen.getByRole('button', { name: /^verify$/i }));
 
     fireEvent.change(screen.getByPlaceholderText('Rajesh'), { target: { value: 'Rajesh' } });
     fireEvent.change(screen.getByPlaceholderText('Sharma'), { target: { value: 'Sharma' } });
