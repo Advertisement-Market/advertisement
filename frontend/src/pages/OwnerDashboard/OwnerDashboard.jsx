@@ -1737,6 +1737,26 @@ function CalendarPage({
     setYear(y);
   };
 
+  const [todayYear, todayMonth] = useMemo(() => {
+    if (serverToday && isValidDateKey(serverToday)) {
+      const [ty, tm] = serverToday.split('-').map(Number);
+      return [ty, tm - 1];
+    }
+    const now = new Date();
+    return [now.getFullYear(), now.getMonth()];
+  }, [serverToday]);
+
+  const yearOptions = useMemo(() => {
+    const set = new Set();
+    for (let yr = todayYear - 1; yr <= todayYear + 3; yr++) {
+      set.add(yr);
+    }
+    set.add(year);
+    return Array.from(set).sort((a, b) => a - b);
+  }, [todayYear, year]);
+
+  const isCurrentMonth = year === todayYear && month === todayMonth;
+
   const effectiveEnd = range.end ?? (range.start != null ? hoverDay : null) ?? range.start;
   const rs = range.start != null ? Math.min(range.start, effectiveEnd) : null;
   const re = range.start != null ? Math.max(range.start, effectiveEnd) : null;
@@ -2248,7 +2268,25 @@ function CalendarPage({
               </span>
             )}
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <button className="cal-nav" onClick={() => changeMonth(-1)}>
+              <button
+                type="button"
+                className="cal-today-btn"
+                aria-label="Jump to current date"
+                disabled={isCurrentMonth}
+                onClick={() => {
+                  clearSel();
+                  setYear(todayYear);
+                  setMonth(todayMonth);
+                }}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                className="cal-nav"
+                aria-label="Previous month"
+                onClick={() => changeMonth(-1)}
+              >
                 <svg
                   width="10"
                   height="10"
@@ -2262,13 +2300,42 @@ function CalendarPage({
                   <polyline points="15 18 9 12 15 6" />
                 </svg>
               </button>
-              <span
-                className="cal-month"
-                style={{ padding: '0 8px', minWidth: 120, textAlign: 'center' }}
+              <select
+                className="cal-select"
+                aria-label="Select month"
+                value={month}
+                onChange={(e) => {
+                  clearSel();
+                  setMonth(Number(e.target.value));
+                }}
               >
-                {MONTHS[month]} {year}
-              </span>
-              <button className="cal-nav" onClick={() => changeMonth(1)}>
+                {MONTHS.map((label, idx) => (
+                  <option key={label} value={idx}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="cal-select"
+                aria-label="Select year"
+                value={year}
+                onChange={(e) => {
+                  clearSel();
+                  setYear(Number(e.target.value));
+                }}
+              >
+                {yearOptions.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="cal-nav"
+                aria-label="Next month"
+                onClick={() => changeMonth(1)}
+              >
                 <svg
                   width="10"
                   height="10"

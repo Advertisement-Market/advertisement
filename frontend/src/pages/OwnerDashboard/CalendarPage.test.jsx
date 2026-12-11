@@ -212,7 +212,7 @@ describe('OwnerDashboard Availability CalendarPage', () => {
 
     // Enter Quick Block dates
     const fromInput = screen.getByLabelText(/from/i);
-    const toInput = screen.getByLabelText(/to/i);
+    const toInput = screen.getByLabelText(/^to$/i);
 
     fireEvent.change(fromInput, { target: { value: '2026-11-25' } });
     fireEvent.change(toInput, { target: { value: '2026-11-26' } });
@@ -391,7 +391,7 @@ describe('OwnerDashboard Availability CalendarPage', () => {
     // Stage a date
     fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
     fireEvent.change(screen.getByLabelText(/from/i), { target: { value: '2026-11-15' } });
-    fireEvent.change(screen.getByLabelText(/to/i), { target: { value: '2026-11-15' } });
+    fireEvent.change(screen.getByLabelText(/^to$/i), { target: { value: '2026-11-15' } });
     fireEvent.click(screen.getByRole('button', { name: /apply date range/i }));
 
     // Click Save Changes
@@ -436,7 +436,7 @@ describe('OwnerDashboard Availability CalendarPage', () => {
     // Stage a date
     fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
     fireEvent.change(screen.getByLabelText(/from/i), { target: { value: '2026-11-15' } });
-    fireEvent.change(screen.getByLabelText(/to/i), { target: { value: '2026-11-15' } });
+    fireEvent.change(screen.getByLabelText(/^to$/i), { target: { value: '2026-11-15' } });
     fireEvent.click(screen.getByRole('button', { name: /apply date range/i }));
 
     // Click Save Changes
@@ -477,7 +477,7 @@ describe('OwnerDashboard Availability CalendarPage', () => {
     // Stage a date
     fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
     fireEvent.change(screen.getByLabelText(/from/i), { target: { value: '2026-11-15' } });
-    fireEvent.change(screen.getByLabelText(/to/i), { target: { value: '2026-11-15' } });
+    fireEvent.change(screen.getByLabelText(/^to$/i), { target: { value: '2026-11-15' } });
     fireEvent.click(screen.getByRole('button', { name: /apply date range/i }));
 
     // Click Save Changes
@@ -834,10 +834,23 @@ describe('OwnerDashboard Availability CalendarPage', () => {
 
     // Chip body still jumps calendar to December 2026
     fireEvent.click(screen.getByText(/2026-12-15 → 2026-12-17/i));
-    expect(screen.getByText(/December 2026/i)).toBeDefined();
+    expect(screen.getByLabelText('Select month').value).toBe('11');
+    expect(screen.getByLabelText('Select year').value).toBe('2026');
     expect(document.querySelector('[data-date="2026-12-15"]').classList.contains('blocked')).toBe(
       true,
     );
+
+    // Year/month dropdowns and Today button work alongside arrows
+    const todayBtn = screen.getByRole('button', { name: /jump to current date/i });
+    expect(todayBtn.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText('Select year'), { target: { value: '2028' } });
+    fireEvent.change(screen.getByLabelText('Select month'), { target: { value: '2' } });
+    expect(document.querySelector('[data-date="2028-03-15"]')).not.toBeNull();
+    fireEvent.click(todayBtn);
+    expect(screen.getByLabelText('Select month').value).toBe('10');
+    expect(screen.getByLabelText('Select year').value).toBe('2026');
+    expect(todayBtn.disabled).toBe(true);
+    fireEvent.click(screen.getByText(/2026-12-15 → 2026-12-17/i));
 
     // Enter edit mode and click bin icon
     fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
