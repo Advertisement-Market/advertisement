@@ -1488,6 +1488,7 @@ function CalendarPage({
   const [loadedListingId, setLoadedListingId] = useState(null);
   const isLoading = Boolean(activeListingId) && loadedListingId !== activeListingId;
   const [isSaving, setIsSaving] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
 
   // Resilience & Concurrency state
@@ -1677,7 +1678,7 @@ function CalendarPage({
   };
 
   const down = (d) => {
-    if (isLoading || isSaving) return;
+    if (!isEditing || isLoading || isSaving) return;
     const dateStr = formatDateKey(year, month, d);
     if (isPast(d) || confirmedDates.has(dateStr) || holdDates.has(dateStr)) return;
     drag.current = true;
@@ -1686,7 +1687,7 @@ function CalendarPage({
   };
 
   const enter = (d) => {
-    if (isLoading || isSaving) return;
+    if (!isEditing || isLoading || isSaving) return;
     const dateStr = formatDateKey(year, month, d);
     if (isPast(d) || confirmedDates.has(dateStr) || holdDates.has(dateStr)) return;
     if (drag.current && dragStart.current != null) {
@@ -1700,7 +1701,7 @@ function CalendarPage({
   };
 
   const handleDayClick = (d) => {
-    if (isLoading || isSaving) return;
+    if (!isEditing || isLoading || isSaving) return;
     if (justFinishedDrag.current) {
       justFinishedDrag.current = false;
       return;
@@ -1742,7 +1743,7 @@ function CalendarPage({
 
   // Stage selected range into local map
   const apply = () => {
-    if (isLoading || isSaving) return;
+    if (!isEditing || isLoading || isSaving) return;
     if (range.start == null) {
       showToast('Select dates on the calendar first.');
       return;
@@ -1753,7 +1754,7 @@ function CalendarPage({
 
   // Quick range apply
   const applyQuick = () => {
-    if (isLoading || isSaving) return;
+    if (!isEditing || isLoading || isSaving) return;
     if (!qb.from || !qb.to) {
       showToast('Select both from and to dates.', 'error');
       return;
@@ -1851,6 +1852,7 @@ function CalendarPage({
       setEtag(data.etag);
       setServerToday(data.today);
       setDirty(false);
+      setIsEditing(false);
       setConflictHoldRanges([]);
 
       if (retryTimerRef.current) {
@@ -1997,6 +1999,46 @@ function CalendarPage({
     );
   }
 
+  const removeBlockedRange = (startDate, endDate) => {
+    if (!isEditing || isLoading || isSaving) return;
+    const next = { ...dayStatusMap };
+    let curr = startDate;
+    let removed = 0;
+    while (curr && curr <= endDate) {
+      if (!confirmedDates.has(curr) && !holdDates.has(curr) && next[curr]) {
+        delete next[curr];
+        removed++;
+      }
+      curr = addDays(curr, 1);
+    }
+    if (removed === 0) return;
+    setDayStatusMap(next);
+    if (setCalData) {
+      setCalData((prev) => ({
+        ...prev,
+        [listingIndex]: { ...next },
+      }));
+    }
+    clearSel();
+    setDirty(true);
+    showToast(`Removed ${removed} blocked day(s). Click "Save Changes" to commit.`, 'info');
+  };
+
+  const cancelEditing = () => {
+    const { statusMap } = blocksToDayStatusMap(blocks);
+    setDayStatusMap(statusMap);
+    if (setCalData) {
+      setCalData((prev) => ({
+        ...prev,
+        [listingIndex]: { ...statusMap },
+      }));
+    }
+    clearSel();
+    setDirty(false);
+    setConflictHoldRanges([]);
+    setIsEditing(false);
+  };
+
   const rangeText = (() => {
     if (range.start == null) return null;
     const action = mode === 'available' ? 'Marking available' : 'Blocking';
@@ -2018,25 +2060,53 @@ function CalendarPage({
     <div className="page active">
       <PageHeader
         title="Availability Calendar"
-        sub="Click or drag to select a date range. Choose a mode, stage your changes, then click Save Changes."
+        sub={
+          isEditing
+            ? 'Click or drag to select a date range. Choose a mode, stage your changes, then click Save Changes.'
+            : 'Viewing current availability. Click Edit availability to block or unblock dates.'
+        }
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {dirty && (
-            <span
-              className="chip chip-amber"
-              style={{ fontSize: 11, padding: '4px 8px', fontWeight: 600 }}
+          {isEditing ? (
+            <>
+              {dirty && (
+                <span
+                  className="chip chip-amber"
+                  style={{ fontSize: 11, padding: '4px 8px', fontWeight: 600 }}
+                >
+                  Unsaved Changes
+                </span>
+              )}
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ padding: '8px 16px', fontSize: 13 }}
+                onClick={cancelEditing}
+                disabled={isSaving}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-teal"
+                style={{ padding: '8px 18px', fontSize: 13, minWidth: 120 }}
+                onClick={() => saveAvailability(0)}
+                disabled={isSaving || isLoading}
+              >
+                {isSaving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="btn-teal"
+              style={{ padding: '8px 18px', fontSize: 13 }}
+              onClick={() => setIsEditing(true)}
+              disabled={isLoading}
             >
-              Unsaved Changes
-            </span>
+              Edit availability
+            </button>
           )}
-          <button
-            className="btn-teal"
-            style={{ padding: '8px 18px', fontSize: 13, minWidth: 120 }}
-            onClick={() => saveAvailability(0)}
-            disabled={isSaving || isLoading}
-          >
-            {isSaving ? 'Saving...' : 'Save Changes'}
-          </button>
         </div>
       </PageHeader>
 
@@ -2125,6 +2195,7 @@ function CalendarPage({
                 setHoldDates(new Set());
                 setEtag(null);
                 setDirty(false);
+                setIsEditing(false);
                 setConflictHoldRanges([]);
                 setLoadedListingId(null);
                 clearSel();
@@ -2139,18 +2210,43 @@ function CalendarPage({
           </div>
 
           <div className="cal-toolbar">
-            {[
-              ['block', 'Block Dates'],
-              ['available', 'Mark Available'],
-            ].map(([m, lbl]) => (
-              <button
-                key={m}
-                className={cn('cal-mode-btn', mode === m && 'active')}
-                onClick={() => setMode(m)}
+            {isEditing ? (
+              <>
+                <span
+                  className="chip chip-teal"
+                  style={{ fontSize: 11, padding: '4px 9px', fontWeight: 600 }}
+                >
+                  Editing
+                </span>
+                {[
+                  ['block', 'Block Dates'],
+                  ['available', 'Mark Available'],
+                ].map(([m, lbl]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={cn('cal-mode-btn', mode === m && 'active')}
+                    onClick={() => setMode(m)}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <span
+                className="chip"
+                style={{
+                  fontSize: 11,
+                  padding: '4px 9px',
+                  fontWeight: 600,
+                  background: 'var(--canvas)',
+                  color: 'var(--ink-muted)',
+                  border: '1px solid var(--border-mid)',
+                }}
               >
-                {lbl}
-              </button>
-            ))}
+                Read-only
+              </span>
+            )}
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
               <button className="cal-nav" onClick={() => changeMonth(-1)}>
                 <svg
@@ -2202,7 +2298,7 @@ function CalendarPage({
           </div>
 
           <div
-            className="avail-calendar"
+            className={cn('avail-calendar', !isEditing && 'cal-readonly')}
             style={{ padding: '18px 22px' }}
             onMouseLeave={() => setHoverDay(null)}
           >
@@ -2358,23 +2454,54 @@ function CalendarPage({
                       r.startDate === r.endDate ? r.startDate : `${r.startDate} → ${r.endDate}`;
                     const span = daysBetweenInclusive(r.startDate, r.endDate);
                     return (
-                      <button
-                        key={`${r.startDate}-${r.endDate}`}
-                        type="button"
-                        className="cal-blocked-chip"
-                        onClick={() => {
-                          const parts = parseDateParts(r.startDate);
-                          if (parts) {
-                            clearSel();
-                            setMonth(parts.month);
-                            setYear(parts.year);
+                      <div key={`${r.startDate}-${r.endDate}`} className="cal-blocked-row">
+                        <button
+                          type="button"
+                          className="cal-blocked-chip"
+                          onClick={() => {
+                            const parts = parseDateParts(r.startDate);
+                            if (parts) {
+                              clearSel();
+                              setMonth(parts.month);
+                              setYear(parts.year);
+                            }
+                          }}
+                          title="Jump calendar to this month"
+                        >
+                          <span>{label}</span>
+                          <span className="cal-blocked-days">{span}d</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="cal-blocked-del"
+                          aria-label={`Remove blocked dates ${label}`}
+                          title={
+                            isEditing
+                              ? `Remove blocked dates ${label}`
+                              : 'Click Edit availability to remove'
                           }
-                        }}
-                        title="Jump calendar to this month"
-                      >
-                        <span>{label}</span>
-                        <span className="cal-blocked-days">{span}d</span>
-                      </button>
+                          disabled={!isEditing || isLoading || isSaving}
+                          onClick={() => removeBlockedRange(r.startDate, r.endDate)}
+                        >
+                          <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                            <path d="M10 11v6" />
+                            <path d="M14 11v6" />
+                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                          </svg>
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -2403,6 +2530,7 @@ function CalendarPage({
                 className="form-control"
                 min={serverToday || undefined}
                 value={qb.from}
+                disabled={!isEditing || isLoading || isSaving}
                 onChange={(e) => setQb({ ...qb, from: e.target.value })}
               />
             </div>
@@ -2414,6 +2542,7 @@ function CalendarPage({
                 className="form-control"
                 min={qb.from || serverToday || undefined}
                 value={qb.to}
+                disabled={!isEditing || isLoading || isSaving}
                 onChange={(e) => setQb({ ...qb, to: e.target.value })}
               />
             </div>
@@ -2423,6 +2552,7 @@ function CalendarPage({
                 id="qb-action"
                 className="form-control"
                 value={qb.type}
+                disabled={!isEditing || isLoading || isSaving}
                 onChange={(e) => setQb({ ...qb, type: e.target.value })}
               >
                 <option value="block">Block Dates</option>
@@ -2433,7 +2563,7 @@ function CalendarPage({
               className="btn-teal"
               style={{ width: '100%', justifyContent: 'center' }}
               onClick={applyQuick}
-              disabled={isLoading || isSaving}
+              disabled={!isEditing || isLoading || isSaving}
             >
               Apply Date Range
             </button>
