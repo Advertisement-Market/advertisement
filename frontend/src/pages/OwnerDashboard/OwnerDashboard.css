@@ -2162,7 +2162,9 @@
     border: 1px solid #fecaca;
     cursor: pointer;
     font-family: var(--font-body);
-    transition: background 0.15s, border-color 0.15s;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
   }
 
   .lcf-caution-badge:hover {

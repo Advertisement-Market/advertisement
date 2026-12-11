@@ -1204,7 +1204,8 @@ function Listings({
                 ? 2
                 : 0;
             const missingRequiredPhotos = statusUpper === 'DRAFT' && dayPhotoCount < 2;
-            const showCautionBadge = missingRequiredPhotos || (statusUpper === 'DRAFT' && Boolean(reviewErrors[l.id]));
+            const showCautionBadge =
+              missingRequiredPhotos || (statusUpper === 'DRAFT' && Boolean(reviewErrors[l.id]));
 
             return (
               <div className="listing-card-full" key={l.id || l.name}>

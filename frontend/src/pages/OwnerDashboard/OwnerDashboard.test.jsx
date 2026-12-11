@@ -432,7 +432,9 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
 
       // Dismissing closes the box while Action required badge stays persistent
       fireEvent.click(
-        screen.getByRole('button', { name: /dismiss alert for draft billboard incomplete photos/i }),
+        screen.getByRole('button', {
+          name: /dismiss alert for draft billboard incomplete photos/i,
+        }),
       );
       expect(screen.queryByRole('alert')).toBeNull();
       expect(screen.getByRole('button', { name: /action required/i })).toBeDefined();
@@ -459,7 +461,9 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
 
       // Dismiss button removes the alert and clears sessionStorage
       fireEvent.click(
-        screen.getByRole('button', { name: /dismiss alert for draft billboard incomplete photos/i }),
+        screen.getByRole('button', {
+          name: /dismiss alert for draft billboard incomplete photos/i,
+        }),
       );
       expect(screen.queryByRole('alert')).toBeNull();
       expect(sessionStorage.getItem('ad_basket_review_errors_1')).toBeNull();
