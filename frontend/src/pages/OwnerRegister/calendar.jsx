@@ -47,10 +47,12 @@ export function AvailabilityCalendar() {
   const serverToday = reg?.field('f_availabilityServerToday');
   const todayKey = isValidDateKey(serverToday) ? serverToday : clientTodayKey;
 
-  const [view, setView] = useState(() => {
-    const t = new Date();
-    return { y: t.getFullYear(), m: t.getMonth() };
-  });
+  const [todayYear, todayMonth] = useMemo(() => {
+    const parts = todayKey.split('-').map(Number);
+    return [parts[0], parts[1] - 1];
+  }, [todayKey]);
+
+  const [view, setView] = useState(() => ({ y: todayYear, m: todayMonth }));
 
   const rawBlocked = reg ? reg.field('f_blockedDates') : localBlocked;
   const blockedMap = useMemo(() => {
@@ -105,6 +107,17 @@ export function AvailabilityCalendar() {
       return { y: v.y + Math.floor(nm / 12), m: ((nm % 12) + 12) % 12 };
     });
   };
+
+  const yearOptions = useMemo(() => {
+    const set = new Set();
+    for (let yr = todayYear - 1; yr <= todayYear + 3; yr++) {
+      set.add(yr);
+    }
+    set.add(view.y);
+    return Array.from(set).sort((a, b) => a - b);
+  }, [todayYear, view.y]);
+
+  const isCurrentMonth = view.y === todayYear && view.m === todayMonth;
 
   const onDay = (d) => {
     const k = formatDateKey(view.y, view.m, d);
@@ -165,10 +178,42 @@ export function AvailabilityCalendar() {
   return (
     <div className="calendar-preview">
       <div className="cal-header">
-        <span className="cal-month">
-          {MONTHS[view.m]} {view.y}
-        </span>
+        <div className="cal-selectors">
+          <select
+            className="cal-select"
+            aria-label="Select month"
+            value={view.m}
+            onChange={(e) => setView((v) => ({ ...v, m: Number(e.target.value) }))}
+          >
+            {MONTHS.map((label, idx) => (
+              <option key={label} value={idx}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <select
+            className="cal-select"
+            aria-label="Select year"
+            value={view.y}
+            onChange={(e) => setView((v) => ({ ...v, y: Number(e.target.value) }))}
+          >
+            {yearOptions.map((yr) => (
+              <option key={yr} value={yr}>
+                {yr}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="cal-nav-btns">
+          <button
+            type="button"
+            className="cal-nav-btn cal-today-btn"
+            aria-label="Jump to current date"
+            disabled={isCurrentMonth}
+            onClick={() => setView({ y: todayYear, m: todayMonth })}
+          >
+            Today
+          </button>
           <button
             type="button"
             className="cal-nav-btn"
@@ -521,7 +566,7 @@ export function PricingTable() {
                   className={cn('price-input', showRateErr && 'invalid')}
                   placeholder={isBase ? 'auto' : ''}
                   min="1"
-                  step="0.01"
+                  step="1"
                   aria-label="Package rate"
                   value={displayRate}
                   style={{ width: '100%' }}

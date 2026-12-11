@@ -410,7 +410,7 @@ export function ListingStep1() {
             max="200"
             step="1"
             rules={[v.integer('Width must be a whole number.')]}
-            hint="Typical range: 1–200 ft"
+            hint="Allowed range: 1–200 ft"
           />
           <Field
             name="f_bbHeight"
@@ -425,7 +425,7 @@ export function ListingStep1() {
             max="100"
             step="1"
             rules={[v.integer('Height must be a whole number.')]}
-            hint="Typical range: 1–100 ft"
+            hint="Allowed range: 1–100 ft"
           />
         </FormRow>
         <FormRow>
@@ -442,7 +442,7 @@ export function ListingStep1() {
             max="300"
             step="1"
             rules={[v.integer('Ground height must be a whole number.')]}
-            hint="Typical range: 0–300 ft"
+            hint="Allowed range: 0–300 ft"
           />
           <div className="form-group" />
         </FormRow>
@@ -516,7 +516,7 @@ export function ListingStep2() {
             placeholder="9500"
             min="100"
             max="10000000"
-            step="0.01"
+            step="1"
             rules={[v.maxDecimals(2, 'Starting price can have at most 2 decimal places.')]}
             hint={'₹100 – ₹1,00,00,000 per day. This is the "from" price shown on listings'}
           />

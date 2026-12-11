@@ -11,6 +11,7 @@ import com.theadbasket.backend.lov.BookingDurationUnit;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
@@ -69,15 +70,17 @@ public record BillboardListingUpdateRequest(
         @Size(max = 120)
         String typeOther,
 
-        @Positive(message = "Width must be positive.")
+        @DecimalMin(value = "1", message = "Width must be at least 1 ft.")
+        @DecimalMax(value = "200", message = "Width cannot exceed 200 ft.")
         @Digits(integer = 6, fraction = 2, message = "Width must have at most 6 integer digits and 2 decimal places.")
         BigDecimal widthFt,
 
-        @Positive(message = "Height must be positive.")
+        @DecimalMin(value = "1", message = "Height must be at least 1 ft.")
+        @DecimalMax(value = "100", message = "Height cannot exceed 100 ft.")
         @Digits(integer = 6, fraction = 2, message = "Height must have at most 6 integer digits and 2 decimal places.")
         BigDecimal heightFt,
 
-        @PositiveOrZero(message = "Ground height must be positive or zero.")
+        @PositiveOrZero(message = "Ground height cannot be negative.")
         @DecimalMax(value = "300", message = "Ground height must be at most 300 ft.")
         @Digits(integer = 3, fraction = 2, message = "Ground height must have at most 3 integer digits and 2 decimal places.")
         BigDecimal groundHeightFt,

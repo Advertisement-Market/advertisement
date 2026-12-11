@@ -119,6 +119,9 @@ describe('OwnerDashboard Availability CalendarPage', () => {
     expect(document.querySelectorAll('.cal-day.booked').length).toBe(0);
     expect(document.querySelectorAll('.cal-day.blocked').length).toBe(0);
 
+    // Enter edit mode before staging a quick block
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
+
     // Stage a quick block in CalendarPage
     fireEvent.change(screen.getByLabelText(/^from$/i), { target: { value: '2026-11-25' } });
     fireEvent.change(screen.getByLabelText(/^to$/i), { target: { value: '2026-11-26' } });
@@ -157,13 +160,13 @@ describe('OwnerDashboard Availability CalendarPage', () => {
 
     renderDashboard();
 
-    // While request is in-flight, Refreshing indicator is displayed and Save button is disabled
+    // While request is in-flight, Refreshing indicator is displayed and Edit availability is disabled
     await waitFor(() => {
       expect(screen.getByText(/refreshing\.\.\./i)).toBeDefined();
     });
 
-    const saveBtn = screen.getByRole('button', { name: /save changes/i });
-    expect(saveBtn.disabled).toBe(true);
+    const editBtn = screen.getByRole('button', { name: /edit availability/i });
+    expect(editBtn.disabled).toBe(true);
 
     // Resolve request
     resolveAvailability({
@@ -205,9 +208,11 @@ describe('OwnerDashboard Availability CalendarPage', () => {
       expect(screen.queryByText(/refreshing\.\.\./i)).toBeNull();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
+
     // Enter Quick Block dates
     const fromInput = screen.getByLabelText(/from/i);
-    const toInput = screen.getByLabelText(/to/i);
+    const toInput = screen.getByLabelText(/^to$/i);
 
     fireEvent.change(fromInput, { target: { value: '2026-11-25' } });
     fireEvent.change(toInput, { target: { value: '2026-11-26' } });
@@ -261,6 +266,8 @@ describe('OwnerDashboard Availability CalendarPage', () => {
       expect(screen.getByText(/Marine Drive Unipole — Availability/i)).toBeDefined();
       expect(screen.queryByText(/refreshing\.\.\./i)).toBeNull();
     });
+
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
 
     // Find day cell 20 and day cell 24
     const day20 = screen.getByText('20');
@@ -321,6 +328,8 @@ describe('OwnerDashboard Availability CalendarPage', () => {
       expect(screen.queryByText(/refreshing\.\.\./i)).toBeNull();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
+
     const day10 = screen.getByText('10');
     const day14 = screen.getByText('14');
 
@@ -380,8 +389,9 @@ describe('OwnerDashboard Availability CalendarPage', () => {
     });
 
     // Stage a date
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
     fireEvent.change(screen.getByLabelText(/from/i), { target: { value: '2026-11-15' } });
-    fireEvent.change(screen.getByLabelText(/to/i), { target: { value: '2026-11-15' } });
+    fireEvent.change(screen.getByLabelText(/^to$/i), { target: { value: '2026-11-15' } });
     fireEvent.click(screen.getByRole('button', { name: /apply date range/i }));
 
     // Click Save Changes
@@ -424,8 +434,9 @@ describe('OwnerDashboard Availability CalendarPage', () => {
     });
 
     // Stage a date
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
     fireEvent.change(screen.getByLabelText(/from/i), { target: { value: '2026-11-15' } });
-    fireEvent.change(screen.getByLabelText(/to/i), { target: { value: '2026-11-15' } });
+    fireEvent.change(screen.getByLabelText(/^to$/i), { target: { value: '2026-11-15' } });
     fireEvent.click(screen.getByRole('button', { name: /apply date range/i }));
 
     // Click Save Changes
@@ -464,8 +475,9 @@ describe('OwnerDashboard Availability CalendarPage', () => {
     });
 
     // Stage a date
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
     fireEvent.change(screen.getByLabelText(/from/i), { target: { value: '2026-11-15' } });
-    fireEvent.change(screen.getByLabelText(/to/i), { target: { value: '2026-11-15' } });
+    fireEvent.change(screen.getByLabelText(/^to$/i), { target: { value: '2026-11-15' } });
     fireEvent.click(screen.getByRole('button', { name: /apply date range/i }));
 
     // Click Save Changes
@@ -588,6 +600,8 @@ describe('OwnerDashboard Availability CalendarPage', () => {
       expect(screen.queryByText(/refreshing\.\.\./i)).toBeNull();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
+
     const fromInput = screen.getByLabelText(/^from$/i);
     const toInput = screen.getByLabelText(/^to$/i);
 
@@ -635,7 +649,14 @@ describe('OwnerDashboard Availability CalendarPage', () => {
       expect(screen.getByText(/2026-11-22 to 2026-11-22/i)).toBeDefined();
     });
 
-    // Clicking strictly on the hold day 22 should be ignored (no selection bar / no dirty state)
+    // In read-only mode, clicking any day (even editable) does nothing
+    fireEvent.click(screen.getByText('21'));
+    expect(screen.queryByText(/selected start:/i)).toBeNull();
+
+    // Enter edit mode
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
+
+    // Clicking strictly on the hold day 22 should still be ignored (no selection bar / no dirty state)
     fireEvent.click(screen.getByText('22'));
     expect(screen.queryByText(/unsaved changes/i)).toBeNull();
 
@@ -699,6 +720,8 @@ describe('OwnerDashboard Availability CalendarPage', () => {
       expect(screen.queryByText(/refreshing\.\.\./i)).toBeNull();
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
+
     fireEvent.change(screen.getByLabelText(/^from$/i), { target: { value: '2026-11-15' } });
     fireEvent.change(screen.getByLabelText(/^to$/i), { target: { value: '2026-11-15' } });
     fireEvent.click(screen.getByRole('button', { name: /apply date range/i }));
@@ -723,31 +746,149 @@ describe('OwnerDashboard Availability CalendarPage', () => {
     confirmSpy.mockRestore();
   });
 
-  it('hydrates Overview MiniCalendar from primary listing availability without initCalData dummy blocks', async () => {
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const year = now.getFullYear();
-    const month = now.getMonth() + 1;
-    const blockedDay = `${year}-${pad(month)}-18`;
-
+  it('is read-only by default until Edit availability is clicked, and Cancel discards staged changes', async () => {
     vi.spyOn(ownerListingApi, 'getListings').mockResolvedValue([
-      { id: 101, name: 'Marine Drive Unipole', status: 'DRAFT' },
+      { id: 101, name: 'Marine Drive Unipole', status: 'ACTIVE' },
+    ]);
+    vi.spyOn(availabilityApi, 'getListingAvailability').mockResolvedValue({
+      blocks: [],
+      etag: 'etag-ro',
+      today: '2026-11-06',
+    });
+    const syncSpy = vi.spyOn(availabilityApi, 'syncListingAvailability');
+
+    renderDashboard();
+
+    await waitFor(() => {
+      expect(screen.getByText(/Marine Drive Unipole — Availability/i)).toBeDefined();
+      expect(screen.queryByText(/refreshing\.\.\./i)).toBeNull();
+    });
+
+    // Read-only by default
+    expect(screen.getByText(/^read-only$/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /edit availability/i })).toBeDefined();
+    expect(screen.queryByRole('button', { name: /save changes/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^cancel$/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /apply date range/i }).disabled).toBe(true);
+
+    // Day click and drag do nothing while read-only
+    const day20 = screen.getByText('20');
+    const day22 = screen.getByText('22');
+    fireEvent.mouseDown(day20);
+    fireEvent.mouseEnter(day22);
+    fireEvent.mouseUp(document);
+    fireEvent.click(day20);
+    expect(screen.queryByText(/unsaved changes/i)).toBeNull();
+    expect(screen.queryByText(/selected start:/i)).toBeNull();
+
+    // Enter edit mode
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
+    expect(screen.getByText(/^editing$/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /^cancel$/i })).toBeDefined();
+
+    // Stage a block
+    fireEvent.click(day20);
+    fireEvent.click(day22);
+    await waitFor(() => {
+      expect(screen.getByText(/unsaved changes/i)).toBeDefined();
+      expect(screen.getByText(/2026-11-20 → 2026-11-22/i)).toBeDefined();
+    });
+
+    // Cancel discards staged changes and returns to read-only
+    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+    expect(screen.queryByText(/unsaved changes/i)).toBeNull();
+    expect(screen.queryByText(/2026-11-20 → 2026-11-22/i)).toBeNull();
+    expect(screen.getByText(/^read-only$/i)).toBeDefined();
+    expect(syncSpy).not.toHaveBeenCalled();
+  });
+
+  it('allows jumping to month via chip body and removing blocked range via bin icon in edit mode', async () => {
+    vi.spyOn(ownerListingApi, 'getListings').mockResolvedValue([
+      { id: 101, name: 'Marine Drive Unipole', status: 'ACTIVE' },
+    ]);
+    vi.spyOn(availabilityApi, 'getListingAvailability').mockResolvedValue({
+      blocks: [
+        { id: 1, startDate: '2026-12-15', endDate: '2026-12-17', blockType: 'OWNER_BLOCKED' },
+      ],
+      etag: 'etag-del',
+      today: '2026-11-06',
+    });
+    const syncSpy = vi.spyOn(availabilityApi, 'syncListingAvailability').mockResolvedValue({
+      blocks: [],
+      warnings: [],
+      etag: 'etag-del-2',
+      today: '2026-11-06',
+    });
+
+    renderDashboard();
+
+    await waitFor(() => {
+      expect(screen.getByText(/2026-12-15 → 2026-12-17/i)).toBeDefined();
+    });
+
+    const delBtn = screen.getByRole('button', {
+      name: /remove blocked dates 2026-12-15 → 2026-12-17/i,
+    });
+    expect(delBtn.disabled).toBe(true);
+
+    // Chip body still jumps calendar to December 2026
+    fireEvent.click(screen.getByText(/2026-12-15 → 2026-12-17/i));
+    expect(screen.getByLabelText('Select month').value).toBe('11');
+    expect(screen.getByLabelText('Select year').value).toBe('2026');
+    expect(document.querySelector('[data-date="2026-12-15"]').classList.contains('blocked')).toBe(
+      true,
+    );
+
+    // Year/month dropdowns and Today button work alongside arrows
+    const todayBtn = screen.getByRole('button', { name: /jump to current date/i });
+    expect(todayBtn.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText('Select year'), { target: { value: '2028' } });
+    fireEvent.change(screen.getByLabelText('Select month'), { target: { value: '2' } });
+    expect(document.querySelector('[data-date="2028-03-15"]')).not.toBeNull();
+    fireEvent.click(todayBtn);
+    expect(screen.getByLabelText('Select month').value).toBe('10');
+    expect(screen.getByLabelText('Select year').value).toBe('2026');
+    expect(todayBtn.disabled).toBe(true);
+    fireEvent.click(screen.getByText(/2026-12-15 → 2026-12-17/i));
+
+    // Enter edit mode and click bin icon
+    fireEvent.click(screen.getByRole('button', { name: /edit availability/i }));
+    expect(delBtn.disabled).toBe(false);
+    fireEvent.click(delBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText(/unsaved changes/i)).toBeDefined();
+      expect(screen.queryByText(/2026-12-15 → 2026-12-17/i)).toBeNull();
+    });
+    expect(document.querySelector('[data-date="2026-12-15"]').classList.contains('blocked')).toBe(
+      false,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await waitFor(() => {
+      expect(syncSpy).toHaveBeenCalledWith(101, [], 'etag-del');
+    });
+  });
+
+  it('does not render MiniCalendar on the Overview tab', async () => {
+    vi.spyOn(ownerListingApi, 'getListings').mockResolvedValue([
+      { id: 101, name: 'Marine Drive Unipole', status: 'ACTIVE' },
     ]);
     const getAvailSpy = vi.spyOn(availabilityApi, 'getListingAvailability').mockResolvedValue({
-      blocks: [{ id: 1, startDate: blockedDay, endDate: blockedDay, blockType: 'OWNER_BLOCKED' }],
+      blocks: [],
       etag: 'overview-etag',
-      today: `${year}-${pad(month)}-01`,
+      today: '2026-12-11',
     });
 
     renderDashboard('/owners/dashboard');
 
     await waitFor(() => {
-      expect(getAvailSpy).toHaveBeenCalledWith(101);
-      const blockedCell = document.querySelector(`[data-date="${blockedDay}"]`);
-      expect(blockedCell).not.toBeNull();
-      expect(blockedCell.classList.contains('blocked')).toBe(true);
+      expect(screen.getByText('Marine Drive Unipole')).toBeDefined();
     });
-    expect(document.querySelectorAll('.cal-day.booked').length).toBe(0);
+
+    expect(document.querySelector('.avail-calendar')).toBeNull();
+    expect(getAvailSpy).not.toHaveBeenCalled();
   });
 
   it('resets BookingRulesCard duration inputs when switching listings', async () => {

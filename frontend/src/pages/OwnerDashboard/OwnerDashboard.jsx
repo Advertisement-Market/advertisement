@@ -19,7 +19,6 @@ import {
 } from './ownerDashboardUtils';
 import {
   NAV,
-  TITLES,
   NOTIFICATIONS,
   ONBOARD_STEPS,
   LISTING_NAMES,
@@ -36,7 +35,6 @@ import {
   MONTHS,
   DAY_NAMES,
   initCalData,
-  dayKey,
   formatBillboardType,
   VALID_TABS,
 } from './data';
@@ -320,7 +318,7 @@ function Topbar({ title, onAddListing, onNav }) {
 
   return (
     <div className="topbar">
-      <div className="topbar-title">{title}</div>
+      {title && <div className="topbar-title">{title}</div>}
       <div className="topbar-right">
         <button className="btn-teal btn-sm" onClick={onAddListing}>
           <svg
@@ -735,88 +733,6 @@ function CalGrid({ month, year, statusFor, dayProps, extra, serverToday }) {
   return <div className="cal-grid">{cells}</div>;
 }
 
-function MiniCalendar({ calData }) {
-  const [month, setMonth] = useState(new Date().getMonth());
-  const [year, setYear] = useState(new Date().getFullYear());
-  const prev = () => {
-    if (month === 0) {
-      setMonth(11);
-      setYear((y) => y - 1);
-    } else setMonth((m) => m - 1);
-  };
-  const next = () => {
-    if (month === 11) {
-      setMonth(0);
-      setYear((y) => y + 1);
-    } else setMonth((m) => m + 1);
-  };
-  return (
-    <div className="section-card">
-      <div className="sc-header">
-        <h3>{MONTHS[month]} Calendar</h3>
-      </div>
-      <div className="avail-calendar">
-        <div className="cal-header">
-          <button className="cal-nav" onClick={prev}>
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </button>
-          <span className="cal-month">
-            {MONTHS[month]} {year}
-          </span>
-          <button className="cal-nav" onClick={next}>
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </button>
-        </div>
-        <CalGrid
-          month={month}
-          year={year}
-          statusFor={(d) => calData?.[0]?.[dayKey(year, month, d)] || 'available'}
-        />
-        <div className="cal-legend">
-          <div className="cal-legend-item">
-            <div className="cal-legend-dot" style={{ background: 'var(--green)' }} />
-            Available
-          </div>
-          <div className="cal-legend-item">
-            <div className="cal-legend-dot" style={{ background: '#b45309' }} />
-            Blocked
-          </div>
-          <div className="cal-legend-item">
-            <div className="cal-legend-dot" style={{ background: 'var(--rose)' }} />
-            Booked
-          </div>
-          <div className="cal-legend-item">
-            <div className="cal-legend-dot" style={{ background: 'var(--indigo)' }} />
-            Today
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const STAT = (tone, inner, label, val, sub) => ({ tone, inner, label, val, sub });
 function StatCards({ items }) {
   return (
@@ -885,7 +801,6 @@ function ListingThumb({ coverPhotoUrl, name, type, meta }) {
 
 export function Overview({
   onNav,
-  calData,
   listings = [],
   loadingListings = false,
   listingsError = null,
@@ -1006,184 +921,176 @@ export function Overview({
         ]}
       />
       <div className="content-grid">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div className="section-card">
-            <div className="sc-header">
-              <h3>My Listings</h3>
-              <button className="link" onClick={() => onNav('listings')}>
-                Manage all →
+        <div className="section-card">
+          <div className="sc-header">
+            <h3>My Listings</h3>
+            <button className="link" onClick={() => onNav('listings')}>
+              Manage all →
+            </button>
+          </div>
+
+          {listingsError && listings.length === 0 ? (
+            <div
+              className="empty-state"
+              role="alert"
+              style={{ padding: '24px 16px', textAlign: 'center' }}
+            >
+              <p style={{ color: 'var(--red)', marginBottom: 12 }}>{listingsError}</p>
+              {onRetryListings && (
+                <button type="button" className="btn-secondary btn-sm" onClick={onRetryListings}>
+                  Retry
+                </button>
+              )}
+            </div>
+          ) : loadingListings && listings.length === 0 ? (
+            <div
+              className="empty-state"
+              aria-busy="true"
+              aria-live="polite"
+              style={{ padding: '24px 16px', textAlign: 'center' }}
+            >
+              <p style={{ color: 'var(--ink-muted)' }}>Loading your latest listings...</p>
+            </div>
+          ) : recentListings.length === 0 ? (
+            <div className="empty-state" style={{ padding: '24px 16px', textAlign: 'center' }}>
+              <p style={{ color: 'var(--ink-muted)', marginBottom: 12 }}>
+                No billboard listings yet. Add your first listing to start receiving booking
+                requests.
+              </p>
+              <button
+                type="button"
+                className="btn-teal btn-sm"
+                onClick={() => (onAddListing ? onAddListing() : onNav('listings'))}
+              >
+                + Add First Listing
               </button>
             </div>
+          ) : (
+            recentListings.map((l) => {
+              const meta = formatListingMeta(l);
+              const price = formatListingMonthlyPrice(l);
+              const badge = getListingStatusBadge(l.status);
+              const rowLabel = [l.name, meta, `${price}/month`, badge.label]
+                .filter(Boolean)
+                .join(', ');
 
-            {listingsError && listings.length === 0 ? (
-              <div
-                className="empty-state"
-                role="alert"
-                style={{ padding: '24px 16px', textAlign: 'center' }}
-              >
-                <p style={{ color: 'var(--red)', marginBottom: 12 }}>{listingsError}</p>
-                {onRetryListings && (
-                  <button type="button" className="btn-secondary btn-sm" onClick={onRetryListings}>
-                    Retry
-                  </button>
-                )}
-              </div>
-            ) : loadingListings && listings.length === 0 ? (
-              <div
-                className="empty-state"
-                aria-busy="true"
-                aria-live="polite"
-                style={{ padding: '24px 16px', textAlign: 'center' }}
-              >
-                <p style={{ color: 'var(--ink-muted)' }}>Loading your latest listings...</p>
-              </div>
-            ) : recentListings.length === 0 ? (
-              <div className="empty-state" style={{ padding: '24px 16px', textAlign: 'center' }}>
-                <p style={{ color: 'var(--ink-muted)', marginBottom: 12 }}>
-                  No billboard listings yet. Add your first listing to start receiving booking
-                  requests.
-                </p>
+              return (
                 <button
                   type="button"
-                  className="btn-teal btn-sm"
-                  onClick={() => (onAddListing ? onAddListing() : onNav('listings'))}
+                  className="listing-row"
+                  key={l.id || l.name}
+                  onClick={() => onNav('listings')}
+                  aria-label={rowLabel}
                 >
-                  + Add First Listing
+                  <ListingThumb
+                    coverPhotoUrl={l.coverPhotoUrl}
+                    name={l.name}
+                    type={l.type}
+                    meta={meta}
+                  />
+                  <span className="lr-info">
+                    <span className="lr-name">{l.name}</span>
+                    <span className="lr-meta">{meta}</span>
+                  </span>
+                  <span className="lr-stats">
+                    <span className="lr-stat">
+                      <span className="lr-stat-val">{l.views ?? '—'}</span>
+                      <span className="lr-stat-label">views</span>
+                    </span>
+                    <span className="lr-stat">
+                      <span className="lr-stat-val">{price}</span>
+                      <span className="lr-stat-label">/month</span>
+                    </span>
+                  </span>
+                  <span className={cn('chip', badge.className)}>{badge.label}</span>
                 </button>
-              </div>
-            ) : (
-              recentListings.map((l) => {
-                const meta = formatListingMeta(l);
-                const price = formatListingMonthlyPrice(l);
-                const badge = getListingStatusBadge(l.status);
-                const rowLabel = [l.name, meta, `${price}/month`, badge.label]
-                  .filter(Boolean)
-                  .join(', ');
-
-                return (
-                  <button
-                    type="button"
-                    className="listing-row"
-                    key={l.id || l.name}
-                    onClick={() => onNav('listings')}
-                    aria-label={rowLabel}
-                  >
-                    <ListingThumb
-                      coverPhotoUrl={l.coverPhotoUrl}
-                      name={l.name}
-                      type={l.type}
-                      meta={meta}
-                    />
-                    <span className="lr-info">
-                      <span className="lr-name">{l.name}</span>
-                      <span className="lr-meta">{meta}</span>
-                    </span>
-                    <span className="lr-stats">
-                      <span className="lr-stat">
-                        <span className="lr-stat-val">{l.views ?? '—'}</span>
-                        <span className="lr-stat-label">views</span>
-                      </span>
-                      <span className="lr-stat">
-                        <span className="lr-stat-val">{price}</span>
-                        <span className="lr-stat-label">/month</span>
-                      </span>
-                    </span>
-                    <span className={cn('chip', badge.className)}>{badge.label}</span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-          <div className="section-card">
-            <div className="sc-header">
-              <h3>Revenue — Last 6 Months</h3>
-              <button className="link" onClick={() => onNav('analytics')}>
-                Full analytics →
-              </button>
-            </div>
-            <div className="chart-wrap">
-              <div className="chart-toolbar">
-                <div className="chart-kpi">
-                  <div className="chart-kpi-item">
-                    <span className="chart-kpi-label">Revenue (6mo)</span>
-                    <span className="chart-kpi-val up">₹9.8L</span>
-                  </div>
-                  <div className="chart-kpi-item">
-                    <span className="chart-kpi-label">Views (6mo)</span>
-                    <span className="chart-kpi-val up">247</span>
-                  </div>
-                </div>
-              </div>
-              <ComboChart
-                labels={CHART_MONTHS_12.slice(6)}
-                bars={CHART_REVENUE_12.slice(6)}
-                line={CHART_VIEWS_12.slice(6)}
-                opts={{
-                  width: 600,
-                  height: 200,
-                  barColor: 'var(--teal)',
-                  lineColor: 'var(--amber)',
-                  barLabel: 'Revenue',
-                  barPrefix: '₹',
-                  barSuffix: 'L',
-                  lineLabel: 'Views',
-                  lineSuffix: ' views',
-                }}
-              />
-              <div className="chart-legend">
-                <div className="chart-legend-item">
-                  <div className="chart-legend-dot" style={{ background: 'var(--teal)' }} />
-                  Revenue (₹L)
-                </div>
-                <div className="chart-legend-item">
-                  <div className="chart-legend-dot line" style={{ background: 'var(--amber)' }} />
-                  Profile Views
-                </div>
-              </div>
-            </div>
-          </div>
+              );
+            })
+          )}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div className="section-card">
-            <div className="sc-header">
-              <h3>Quote Requests</h3>
-              <button className="link" onClick={() => onNav('quotes')}>
-                View all →
-              </button>
-            </div>
-            {QUOTES.slice(0, 2).map((q) => (
-              <div className="quote-item" key={q.init}>
-                <div
-                  className="qi-avatar"
-                  style={{ background: `linear-gradient(135deg,${q.c1},${q.c2})` }}
-                >
-                  {q.init}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="qi-title">
-                    {q.name} · {q.listing}
-                  </div>
-                  <div className="qi-meta">{q.meta}</div>
-                  <div className="qi-actions">
-                    <button
-                      className="btn-teal btn-sm"
-                      onClick={() => showToast('Opening response form…')}
-                    >
-                      Respond
-                    </button>
-                    <button
-                      className="btn-ghost btn-sm"
-                      onClick={() => showToast('Quote declined.')}
-                    >
-                      Decline
-                    </button>
-                  </div>
-                </div>
-                <span className={cn('chip', q.sc)}>{q.status}</span>
-              </div>
-            ))}
+        <div className="section-card">
+          <div className="sc-header">
+            <h3>Quote Requests</h3>
+            <button className="link" onClick={() => onNav('quotes')}>
+              View all →
+            </button>
           </div>
-          <MiniCalendar calData={calData} />
+          {QUOTES.slice(0, 2).map((q) => (
+            <div className="quote-item" key={q.init}>
+              <div
+                className="qi-avatar"
+                style={{ background: `linear-gradient(135deg,${q.c1},${q.c2})` }}
+              >
+                {q.init}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="qi-title">
+                  {q.name} · {q.listing}
+                </div>
+                <div className="qi-meta">{q.meta}</div>
+                <div className="qi-actions">
+                  <button
+                    className="btn-teal btn-sm"
+                    onClick={() => showToast('Opening response form…')}
+                  >
+                    Respond
+                  </button>
+                  <button className="btn-ghost btn-sm" onClick={() => showToast('Quote declined.')}>
+                    Decline
+                  </button>
+                </div>
+              </div>
+              <span className={cn('chip', q.sc)}>{q.status}</span>
+            </div>
+          ))}
+        </div>
+        <div className="section-card" style={{ gridColumn: '1 / -1' }}>
+          <div className="sc-header">
+            <h3>Revenue — Last 6 Months</h3>
+            <button className="link" onClick={() => onNav('analytics')}>
+              Full analytics →
+            </button>
+          </div>
+          <div className="chart-wrap">
+            <div className="chart-toolbar">
+              <div className="chart-kpi">
+                <div className="chart-kpi-item">
+                  <span className="chart-kpi-label">Revenue (6mo)</span>
+                  <span className="chart-kpi-val up">₹9.8L</span>
+                </div>
+                <div className="chart-kpi-item">
+                  <span className="chart-kpi-label">Views (6mo)</span>
+                  <span className="chart-kpi-val up">247</span>
+                </div>
+              </div>
+            </div>
+            <ComboChart
+              labels={CHART_MONTHS_12.slice(6)}
+              bars={CHART_REVENUE_12.slice(6)}
+              line={CHART_VIEWS_12.slice(6)}
+              opts={{
+                width: 600,
+                height: 200,
+                barColor: 'var(--teal)',
+                lineColor: 'var(--amber)',
+                barLabel: 'Revenue',
+                barPrefix: '₹',
+                barSuffix: 'L',
+                lineLabel: 'Views',
+                lineSuffix: ' views',
+              }}
+            />
+            <div className="chart-legend">
+              <div className="chart-legend-item">
+                <div className="chart-legend-dot" style={{ background: 'var(--teal)' }} />
+                Revenue (₹L)
+              </div>
+              <div className="chart-legend-item">
+                <div className="chart-legend-dot line" style={{ background: 'var(--amber)' }} />
+                Profile Views
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1526,39 +1433,6 @@ function BookingRulesCard({ activeListingId, selectedListing, onListingUpdated }
           Advertisers must book at least this duration on this billboard.
         </small>
       </div>
-      <div className="form-group" style={{ marginBottom: 0 }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 6,
-          }}
-        >
-          <label style={{ margin: 0, fontWeight: 500 }}>Advance Notice</label>
-          <span className="chip chip-gray" style={{ fontSize: 10, padding: '2px 6px' }}>
-            Standard
-          </span>
-        </div>
-        <select
-          className="form-control"
-          defaultValue="7 days"
-          disabled
-          style={{ opacity: 0.8, cursor: 'not-allowed' }}
-        >
-          <option>7 days</option>
-        </select>
-        <small
-          style={{
-            color: 'var(--ink-muted)',
-            marginTop: 4,
-            display: 'block',
-            fontSize: 11,
-          }}
-        >
-          Standard advance notice required before campaign start date.
-        </small>
-      </div>
     </div>
   );
 }
@@ -1614,6 +1488,7 @@ function CalendarPage({
   const [loadedListingId, setLoadedListingId] = useState(null);
   const isLoading = Boolean(activeListingId) && loadedListingId !== activeListingId;
   const [isSaving, setIsSaving] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
 
   // Resilience & Concurrency state
@@ -1803,7 +1678,7 @@ function CalendarPage({
   };
 
   const down = (d) => {
-    if (isLoading || isSaving) return;
+    if (!isEditing || isLoading || isSaving) return;
     const dateStr = formatDateKey(year, month, d);
     if (isPast(d) || confirmedDates.has(dateStr) || holdDates.has(dateStr)) return;
     drag.current = true;
@@ -1812,7 +1687,7 @@ function CalendarPage({
   };
 
   const enter = (d) => {
-    if (isLoading || isSaving) return;
+    if (!isEditing || isLoading || isSaving) return;
     const dateStr = formatDateKey(year, month, d);
     if (isPast(d) || confirmedDates.has(dateStr) || holdDates.has(dateStr)) return;
     if (drag.current && dragStart.current != null) {
@@ -1826,7 +1701,7 @@ function CalendarPage({
   };
 
   const handleDayClick = (d) => {
-    if (isLoading || isSaving) return;
+    if (!isEditing || isLoading || isSaving) return;
     if (justFinishedDrag.current) {
       justFinishedDrag.current = false;
       return;
@@ -1862,13 +1737,33 @@ function CalendarPage({
     setYear(y);
   };
 
+  const [todayYear, todayMonth] = useMemo(() => {
+    if (serverToday && isValidDateKey(serverToday)) {
+      const [ty, tm] = serverToday.split('-').map(Number);
+      return [ty, tm - 1];
+    }
+    const now = new Date();
+    return [now.getFullYear(), now.getMonth()];
+  }, [serverToday]);
+
+  const yearOptions = useMemo(() => {
+    const set = new Set();
+    for (let yr = todayYear - 1; yr <= todayYear + 3; yr++) {
+      set.add(yr);
+    }
+    set.add(year);
+    return Array.from(set).sort((a, b) => a - b);
+  }, [todayYear, year]);
+
+  const isCurrentMonth = year === todayYear && month === todayMonth;
+
   const effectiveEnd = range.end ?? (range.start != null ? hoverDay : null) ?? range.start;
   const rs = range.start != null ? Math.min(range.start, effectiveEnd) : null;
   const re = range.start != null ? Math.max(range.start, effectiveEnd) : null;
 
   // Stage selected range into local map
   const apply = () => {
-    if (isLoading || isSaving) return;
+    if (!isEditing || isLoading || isSaving) return;
     if (range.start == null) {
       showToast('Select dates on the calendar first.');
       return;
@@ -1879,7 +1774,7 @@ function CalendarPage({
 
   // Quick range apply
   const applyQuick = () => {
-    if (isLoading || isSaving) return;
+    if (!isEditing || isLoading || isSaving) return;
     if (!qb.from || !qb.to) {
       showToast('Select both from and to dates.', 'error');
       return;
@@ -1977,6 +1872,7 @@ function CalendarPage({
       setEtag(data.etag);
       setServerToday(data.today);
       setDirty(false);
+      setIsEditing(false);
       setConflictHoldRanges([]);
 
       if (retryTimerRef.current) {
@@ -2123,6 +2019,46 @@ function CalendarPage({
     );
   }
 
+  const removeBlockedRange = (startDate, endDate) => {
+    if (!isEditing || isLoading || isSaving) return;
+    const next = { ...dayStatusMap };
+    let curr = startDate;
+    let removed = 0;
+    while (curr && curr <= endDate) {
+      if (!confirmedDates.has(curr) && !holdDates.has(curr) && next[curr]) {
+        delete next[curr];
+        removed++;
+      }
+      curr = addDays(curr, 1);
+    }
+    if (removed === 0) return;
+    setDayStatusMap(next);
+    if (setCalData) {
+      setCalData((prev) => ({
+        ...prev,
+        [listingIndex]: { ...next },
+      }));
+    }
+    clearSel();
+    setDirty(true);
+    showToast(`Removed ${removed} blocked day(s). Click "Save Changes" to commit.`, 'info');
+  };
+
+  const cancelEditing = () => {
+    const { statusMap } = blocksToDayStatusMap(blocks);
+    setDayStatusMap(statusMap);
+    if (setCalData) {
+      setCalData((prev) => ({
+        ...prev,
+        [listingIndex]: { ...statusMap },
+      }));
+    }
+    clearSel();
+    setDirty(false);
+    setConflictHoldRanges([]);
+    setIsEditing(false);
+  };
+
   const rangeText = (() => {
     if (range.start == null) return null;
     const action = mode === 'available' ? 'Marking available' : 'Blocking';
@@ -2144,25 +2080,53 @@ function CalendarPage({
     <div className="page active">
       <PageHeader
         title="Availability Calendar"
-        sub="Click or drag to select a date range. Choose a mode, stage your changes, then click Save Changes."
+        sub={
+          isEditing
+            ? 'Click or drag to select a date range. Choose a mode, stage your changes, then click Save Changes.'
+            : 'Viewing current availability. Click Edit availability to block or unblock dates.'
+        }
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {dirty && (
-            <span
-              className="chip chip-amber"
-              style={{ fontSize: 11, padding: '4px 8px', fontWeight: 600 }}
+          {isEditing ? (
+            <>
+              {dirty && (
+                <span
+                  className="chip chip-amber"
+                  style={{ fontSize: 11, padding: '4px 8px', fontWeight: 600 }}
+                >
+                  Unsaved Changes
+                </span>
+              )}
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ padding: '8px 16px', fontSize: 13 }}
+                onClick={cancelEditing}
+                disabled={isSaving}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-teal"
+                style={{ padding: '8px 18px', fontSize: 13, minWidth: 120 }}
+                onClick={() => saveAvailability(0)}
+                disabled={isSaving || isLoading}
+              >
+                {isSaving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="btn-teal"
+              style={{ padding: '8px 18px', fontSize: 13 }}
+              onClick={() => setIsEditing(true)}
+              disabled={isLoading}
             >
-              Unsaved Changes
-            </span>
+              Edit availability
+            </button>
           )}
-          <button
-            className="btn-teal"
-            style={{ padding: '8px 18px', fontSize: 13, minWidth: 120 }}
-            onClick={() => saveAvailability(0)}
-            disabled={isSaving || isLoading}
-          >
-            {isSaving ? 'Saving...' : 'Save Changes'}
-          </button>
         </div>
       </PageHeader>
 
@@ -2251,6 +2215,7 @@ function CalendarPage({
                 setHoldDates(new Set());
                 setEtag(null);
                 setDirty(false);
+                setIsEditing(false);
                 setConflictHoldRanges([]);
                 setLoadedListingId(null);
                 clearSel();
@@ -2265,20 +2230,63 @@ function CalendarPage({
           </div>
 
           <div className="cal-toolbar">
-            {[
-              ['block', 'Block Dates'],
-              ['available', 'Mark Available'],
-            ].map(([m, lbl]) => (
-              <button
-                key={m}
-                className={cn('cal-mode-btn', mode === m && 'active')}
-                onClick={() => setMode(m)}
+            {isEditing ? (
+              <>
+                <span
+                  className="chip chip-teal"
+                  style={{ fontSize: 11, padding: '4px 9px', fontWeight: 600 }}
+                >
+                  Editing
+                </span>
+                {[
+                  ['block', 'Block Dates'],
+                  ['available', 'Mark Available'],
+                ].map(([m, lbl]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={cn('cal-mode-btn', mode === m && 'active')}
+                    onClick={() => setMode(m)}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <span
+                className="chip"
+                style={{
+                  fontSize: 11,
+                  padding: '4px 9px',
+                  fontWeight: 600,
+                  background: 'var(--canvas)',
+                  color: 'var(--ink-muted)',
+                  border: '1px solid var(--border-mid)',
+                }}
               >
-                {lbl}
-              </button>
-            ))}
+                Read-only
+              </span>
+            )}
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <button className="cal-nav" onClick={() => changeMonth(-1)}>
+              <button
+                type="button"
+                className="cal-today-btn"
+                aria-label="Jump to current date"
+                disabled={isCurrentMonth}
+                onClick={() => {
+                  clearSel();
+                  setYear(todayYear);
+                  setMonth(todayMonth);
+                }}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                className="cal-nav"
+                aria-label="Previous month"
+                onClick={() => changeMonth(-1)}
+              >
                 <svg
                   width="10"
                   height="10"
@@ -2292,13 +2300,42 @@ function CalendarPage({
                   <polyline points="15 18 9 12 15 6" />
                 </svg>
               </button>
-              <span
-                className="cal-month"
-                style={{ padding: '0 8px', minWidth: 120, textAlign: 'center' }}
+              <select
+                className="cal-select"
+                aria-label="Select month"
+                value={month}
+                onChange={(e) => {
+                  clearSel();
+                  setMonth(Number(e.target.value));
+                }}
               >
-                {MONTHS[month]} {year}
-              </span>
-              <button className="cal-nav" onClick={() => changeMonth(1)}>
+                {MONTHS.map((label, idx) => (
+                  <option key={label} value={idx}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="cal-select"
+                aria-label="Select year"
+                value={year}
+                onChange={(e) => {
+                  clearSel();
+                  setYear(Number(e.target.value));
+                }}
+              >
+                {yearOptions.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="cal-nav"
+                aria-label="Next month"
+                onClick={() => changeMonth(1)}
+              >
                 <svg
                   width="10"
                   height="10"
@@ -2328,7 +2365,7 @@ function CalendarPage({
           </div>
 
           <div
-            className="avail-calendar"
+            className={cn('avail-calendar', !isEditing && 'cal-readonly')}
             style={{ padding: '18px 22px' }}
             onMouseLeave={() => setHoverDay(null)}
           >
@@ -2484,23 +2521,54 @@ function CalendarPage({
                       r.startDate === r.endDate ? r.startDate : `${r.startDate} → ${r.endDate}`;
                     const span = daysBetweenInclusive(r.startDate, r.endDate);
                     return (
-                      <button
-                        key={`${r.startDate}-${r.endDate}`}
-                        type="button"
-                        className="cal-blocked-chip"
-                        onClick={() => {
-                          const parts = parseDateParts(r.startDate);
-                          if (parts) {
-                            clearSel();
-                            setMonth(parts.month);
-                            setYear(parts.year);
+                      <div key={`${r.startDate}-${r.endDate}`} className="cal-blocked-row">
+                        <button
+                          type="button"
+                          className="cal-blocked-chip"
+                          onClick={() => {
+                            const parts = parseDateParts(r.startDate);
+                            if (parts) {
+                              clearSel();
+                              setMonth(parts.month);
+                              setYear(parts.year);
+                            }
+                          }}
+                          title="Jump calendar to this month"
+                        >
+                          <span>{label}</span>
+                          <span className="cal-blocked-days">{span}d</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="cal-blocked-del"
+                          aria-label={`Remove blocked dates ${label}`}
+                          title={
+                            isEditing
+                              ? `Remove blocked dates ${label}`
+                              : 'Click Edit availability to remove'
                           }
-                        }}
-                        title="Jump calendar to this month"
-                      >
-                        <span>{label}</span>
-                        <span className="cal-blocked-days">{span}d</span>
-                      </button>
+                          disabled={!isEditing || isLoading || isSaving}
+                          onClick={() => removeBlockedRange(r.startDate, r.endDate)}
+                        >
+                          <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                            <path d="M10 11v6" />
+                            <path d="M14 11v6" />
+                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                          </svg>
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -2529,6 +2597,7 @@ function CalendarPage({
                 className="form-control"
                 min={serverToday || undefined}
                 value={qb.from}
+                disabled={!isEditing || isLoading || isSaving}
                 onChange={(e) => setQb({ ...qb, from: e.target.value })}
               />
             </div>
@@ -2540,6 +2609,7 @@ function CalendarPage({
                 className="form-control"
                 min={qb.from || serverToday || undefined}
                 value={qb.to}
+                disabled={!isEditing || isLoading || isSaving}
                 onChange={(e) => setQb({ ...qb, to: e.target.value })}
               />
             </div>
@@ -2549,6 +2619,7 @@ function CalendarPage({
                 id="qb-action"
                 className="form-control"
                 value={qb.type}
+                disabled={!isEditing || isLoading || isSaving}
                 onChange={(e) => setQb({ ...qb, type: e.target.value })}
               >
                 <option value="block">Block Dates</option>
@@ -2559,7 +2630,7 @@ function CalendarPage({
               className="btn-teal"
               style={{ width: '100%', justifyContent: 'center' }}
               onClick={applyQuick}
-              disabled={isLoading || isSaving}
+              disabled={!isEditing || isLoading || isSaving}
             >
               Apply Date Range
             </button>
@@ -3463,38 +3534,7 @@ export function OwnerDashboard() {
   const [modal, setModal] = useState(null); // {type, brand, listing, tender, name}
   const [refreshKey, setRefreshKey] = useState(0);
   const fetchSeqRef = useRef(0);
-  const hydratedOverviewListingRef = useRef(null);
   const today = new Date().toISOString().slice(0, 10);
-
-  const primaryListingId = listings[0]?.id ?? null;
-
-  useEffect(() => {
-    if (!user || page !== 'overview' || !primaryListingId) {
-      return;
-    }
-    if (hydratedOverviewListingRef.current === primaryListingId) {
-      return;
-    }
-
-    let isMounted = true;
-    Promise.resolve(availabilityApi.getListingAvailability(primaryListingId))
-      .then((data) => {
-        if (!isMounted || !data) return;
-        hydratedOverviewListingRef.current = primaryListingId;
-        const { statusMap } = blocksToDayStatusMap(data.blocks || []);
-        setCalData((prev) => ({
-          ...prev,
-          0: { ...statusMap },
-        }));
-      })
-      .catch(() => {
-        // Overview MiniCalendar stays blank-available if availability API is unreachable.
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [user, page, primaryListingId]);
 
   const refreshListings = () => {
     setListingsError(null);
@@ -3597,14 +3637,13 @@ export function OwnerDashboard() {
       <Sidebar active={page} onNav={nav} userName={userName} listingsCount={listings.length} />
       <div className="main">
         <Topbar
-          title={TITLES[page] || 'Dashboard'}
+          title={page === 'overview' ? 'Overview' : null}
           onAddListing={() => navigate(ROUTES.newBillboardListing)}
           onNav={nav}
         />
         {page === 'overview' && (
           <Overview
             onNav={nav}
-            calData={calData}
             listings={listings}
             loadingListings={loadingListings}
             listingsError={listingsError}

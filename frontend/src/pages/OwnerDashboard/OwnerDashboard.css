@@ -600,6 +600,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    margin-left: auto;
   }
 
   .notif-wrap {
@@ -1354,6 +1355,48 @@
     background: var(--teal-xlight);
   }
 
+  .cal-select {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink-rich);
+    background: var(--surface);
+    border: 1px solid var(--border-mid);
+    border-radius: 8px;
+    padding: 4px 8px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .cal-select:hover,
+  .cal-select:focus {
+    outline: none;
+    border-color: var(--teal);
+  }
+
+  .cal-today-btn {
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-mid);
+    background: var(--surface);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .cal-today-btn:hover:not(:disabled) {
+    border-color: var(--teal);
+    color: var(--teal);
+    background: var(--teal-xlight);
+  }
+
+  .cal-today-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
   .cal-alert {
     display: flex;
     align-items: center;
@@ -1500,6 +1543,10 @@
     cursor: default;
   }
 
+  .cal-readonly .cal-day {
+    cursor: default;
+  }
+
   .cal-day.past:not(.booked):not(.blocked):not(.hold) {
     background: var(--canvas);
     border-color: transparent;
@@ -1520,12 +1567,19 @@
     gap: 6px;
   }
 
+  .cal-blocked-row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+  }
+
   .cal-blocked-chip {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     padding: 7px 10px;
     border-radius: 8px;
     border: 1px solid rgba(217, 119, 6, 0.35);
@@ -1539,6 +1593,34 @@
     transition:
       background 0.15s,
       border-color 0.15s;
+  }
+
+  .cal-blocked-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    background: rgba(245, 158, 11, 0.08);
+    color: #b45309;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      background 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+  }
+
+  .cal-blocked-del:hover:not(:disabled) {
+    background: rgba(220, 38, 38, 0.1);
+    border-color: rgba(220, 38, 38, 0.45);
+    color: var(--rose, #dc2626);
+  }
+
+  .cal-blocked-del:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 
   .cal-blocked-chip:hover {

@@ -595,6 +595,50 @@ describe('OwnerRegister and Wizard Widgets', () => {
       fireEvent.click(holdCell);
       expect(JSON.parse(screen.getByTestId('blocked-json').textContent)).toEqual({});
     });
+
+    it('supports month/year dropdowns, Today jump button, and prev/next month arrows', () => {
+      render(
+        <RegisterProvider
+          initialData={{
+            f_availabilityServerToday: '2026-12-11',
+            f_blockedDates: {},
+          }}
+        >
+          <AvailabilityCalendar />
+        </RegisterProvider>,
+      );
+
+      const monthSelect = screen.getByLabelText('Select month');
+      const yearSelect = screen.getByLabelText('Select year');
+      const todayBtn = screen.getByRole('button', { name: /jump to current date/i });
+      const prevBtn = screen.getByRole('button', { name: /previous month/i });
+      const nextBtn = screen.getByRole('button', { name: /next month/i });
+
+      expect(monthSelect.value).toBe('11');
+      expect(yearSelect.value).toBe('2026');
+      expect(todayBtn.disabled).toBe(true);
+
+      // Jump directly via year & month dropdowns
+      fireEvent.change(yearSelect, { target: { value: '2028' } });
+      fireEvent.change(monthSelect, { target: { value: '2' } });
+      expect(yearSelect.value).toBe('2028');
+      expect(monthSelect.value).toBe('2');
+      expect(document.querySelector('[data-date="2028-03-15"]')).not.toBeNull();
+      expect(todayBtn.disabled).toBe(false);
+
+      // Arrow buttons still step one month at a time
+      fireEvent.click(nextBtn);
+      expect(monthSelect.value).toBe('3');
+      fireEvent.click(prevBtn);
+      expect(monthSelect.value).toBe('2');
+
+      // Today button resets back to 2026-12
+      fireEvent.click(todayBtn);
+      expect(yearSelect.value).toBe('2026');
+      expect(monthSelect.value).toBe('11');
+      expect(todayBtn.disabled).toBe(true);
+      expect(document.querySelector('[data-date="2026-12-11"]')).not.toBeNull();
+    });
   });
 
   describe('MinBookingInput validation (Issue #49)', () => {
