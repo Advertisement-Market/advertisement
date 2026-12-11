@@ -405,6 +405,11 @@ public class OwnerListingService {
         BillboardListing listing = billboardListingRepository.findByIdAndUserIdForUpdate(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BILLBOARD_NOT_FOUND, "Billboard listing not found"));
 
+        // An owner must always keep at least one billboard listing.
+        if (billboardListingRepository.countByUserId(userId) <= 1) {
+            throw new BadRequestException(ErrorCode.LISTING_MIN_REQUIRED);
+        }
+
         billboardListingRepository.delete(listing);
         log.info("Deleted billboard listing entity id={} for user id={}", id, userId);
 
