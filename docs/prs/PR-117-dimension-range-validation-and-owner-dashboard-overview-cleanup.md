@@ -18,13 +18,14 @@
 - **Goal:** Make billboard dimension limits unambiguous before submission across both client and server layers, and simplify the Owner Dashboard **Overview** tab by removing the redundant mini calendar while keeping the dedicated **Availability Calendar** and **Booking Rules** intact.
 - **User Impact:**
   - **Owners creating or registering a billboard** immediately see explicit allowed ranges (`Allowed range: 1–200 ft` for Width, `1–100 ft` for Height, `0–300 ft` for Ground height) and receive consistent validation messages both client-side and server-side.
-  - **Owners viewing the dashboard** get a cleaner, gap-free Overview without a duplicate calendar widget, no duplicate smaller Topbar heading on pages that already have a `PageHeader` (#116), and a focused `BookingRulesCard` with Advance Notice removed while Minimum Duration remains (so #111 stays open).
+  - **Owners viewing the dashboard** get a cleaner, gap-free Overview without a duplicate calendar widget, no duplicate smaller Topbar heading on pages that already have a `PageHeader` (#116), and a focused `BookingRulesCard` with **Advance Notice (7 days)** removed while **Minimum Duration** is retained (#111).
 - **Core Requirements Addressed:**
   1. Replace `"Typical range: ..."` helper text with `"Allowed range: ..."` on Width, Height, and Ground height across both Owner Registration and New Billboard Listing forms (and static HTML templates).
   2. Keep existing min/max rejection while making helper text and error wording consistent across React forms, templates, and tests.
   3. Enforce the same min/max dimension bounds server-side via Jakarta Bean Validation on `BillboardListingRequest`, `BillboardListingCreateRequest`, and `BillboardListingUpdateRequest`.
   4. Remove `MiniCalendar` and its unused `calData` / Overview availability fetch wiring from `Overview`, and reflow the Overview grid so no empty gap remains.
-  5. Preserve the dedicated **Availability Calendar** tab (`CalendarPage`) and the **Booking Rules (Minimum Duration)** panel (`BookingRulesCard`).
+  5. Preserve the dedicated **Availability Calendar** tab (`CalendarPage`) and **Booking Rules (Minimum Duration)** (`BookingRulesCard`), while removing **Advance Notice (7 days)** (#111).
+  6. Remove the duplicate smaller Topbar heading on non-overview Owner Dashboard tabs that already display a `PageHeader` (#116).
 
 ---
 
@@ -82,7 +83,7 @@ flowchart LR
   - Removed the `MiniCalendar` component and its render call inside `Overview`.
   - Removed the unused `calData` prop from `Overview` and removed the `page === 'overview'` `availabilityApi.getListingAvailability(primaryListingId)` effect (`hydratedOverviewListingRef` / `primaryListingId`).
   - Reflowed `Overview` so **My Listings** and **Quote Requests** share the top `.content-grid` row and **Revenue — Last 6 Months** spans full width (`gridColumn: '1 / -1'`).
-  - Kept the full **Availability Calendar** tab (`CalendarPage`) and **Minimum Duration** in `BookingRulesCard` (`848632e`), while removing the **Advance Notice** control from `BookingRulesCard` (`28b7a80`, leaving #111 open).
+  - Kept the full **Availability Calendar** tab (`CalendarPage`) and **Minimum Duration** in `BookingRulesCard` (`848632e`), while removing the **Advance Notice (7 days)** control from `BookingRulesCard` (`28b7a80`, resolving #111).
 - **`frontend/templates/owner-dashboard.html`:**
   - Synced static dashboard markup and retained the Booking Rules panel.
 - **`frontend/src/pages/OwnerDashboard/CalendarPage.test.jsx`:**
