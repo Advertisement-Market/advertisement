@@ -208,7 +208,7 @@ const APPROVAL = [
 
 /* ── STEP 1 ── */
 export function Step1() {
-  const { field, setField } = useRegister();
+  const { field } = useRegister();
   const { isAuthenticated, user } = useAuth();
   const phoneLocked = isAuthenticated && Boolean(user?.phone && String(user.phone).trim());
   const phone = field('f_phone').replace(/\D/g, '');
@@ -271,18 +271,6 @@ export function Step1() {
               rules={[v.maxLength(180, 'Email must be at most 180 characters.')]}
               placeholder="rajesh@sharmaoutdoor.com"
               hint="This will be your login ID"
-              groupStyle={{ marginBottom: 8 }}
-              onChange={(e) => {
-                const next = e.target.value;
-                if (next !== field('f_email') && field('f_emailVerified')) {
-                  setField('f_emailVerified', false);
-                }
-              }}
-            />
-            <OtpBoxes
-              channel="email"
-              disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field('f_email').trim())}
-              dest={() => field('f_email').trim() || 'your email'}
             />
           </div>
         ) : (
@@ -297,13 +285,7 @@ export function Step1() {
               readOnly
               aria-readonly="true"
             />
-            <div className="form-hint" style={{ marginBottom: 8 }}>
-              Linked to your account — verify your email below.
-            </div>
-            <OtpBoxes
-              channel="email"
-              dest={() => user?.email || field('f_email').trim() || 'your email'}
-            />
+            <div className="form-hint">Linked to your account.</div>
           </div>
         )}
       </FormSection>
