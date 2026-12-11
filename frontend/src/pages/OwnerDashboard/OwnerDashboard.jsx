@@ -1213,6 +1213,9 @@ function Listings({
     return queryMatch && statusMatch;
   });
 
+  // An owner must always keep at least one billboard listing.
+  const isOnlyListing = listings.length <= 1;
+
   return (
     <div className="page active">
       <PageHeader
@@ -1366,6 +1369,10 @@ function Listings({
                     <button
                       className="btn-danger btn-sm"
                       onClick={() => onDeleteListing && onDeleteListing(l)}
+                      disabled={isOnlyListing}
+                      title={
+                        isOnlyListing ? 'You must have at least one billboard listing' : undefined
+                      }
                     >
                       Delete
                     </button>
