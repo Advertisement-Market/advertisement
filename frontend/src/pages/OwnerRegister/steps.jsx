@@ -749,7 +749,7 @@ export function Step3() {
             max="200"
             step="1"
             rules={[v.integer('Width must be a whole number.')]}
-            hint="Typical range: 1–200 ft"
+            hint="Allowed range: 1–200 ft"
           />
           <Field
             name="f_bbHeight"
@@ -764,7 +764,7 @@ export function Step3() {
             max="100"
             step="1"
             rules={[v.integer('Height must be a whole number.')]}
-            hint="Typical range: 1–100 ft"
+            hint="Allowed range: 1–100 ft"
           />
         </FormRow>
         <FormRow>
@@ -781,7 +781,7 @@ export function Step3() {
             max="300"
             step="1"
             rules={[v.integer('Ground height must be a whole number.')]}
-            hint="Typical range: 0–300 ft"
+            hint="Allowed range: 0–300 ft"
           />
           <div className="form-group" />
         </FormRow>
@@ -1472,7 +1472,7 @@ export function Step7() {
             return join([
               v('f_startPrice') && `From ₹${v('f_startPrice')}/day`,
               v('f_minBookingValue') &&
-                `Min booking: ${v('f_minBookingValue')} ${(v('f_minBookingUnit') || 'MONTHS').toLowerCase()}`,
+              `Min booking: ${v('f_minBookingValue')} ${(v('f_minBookingUnit') || 'MONTHS').toLowerCase()}`,
               blockedDays > 0 && `${blockedDays} blocked day${blockedDays === 1 ? '' : 's'}`,
               v('f_discountNote'),
             ]);

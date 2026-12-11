@@ -1209,7 +1209,7 @@ describe('Step 2 & Step 3 Reorganization, Pincode Auto-lock, and Form Validation
     expect(groundHeightInput.getAttribute('type')).toBe('number');
     expect(groundHeightInput.getAttribute('min')).toBe('0');
     expect(groundHeightInput.getAttribute('max')).toBe('300');
-    expect(screen.getByText('Typical range: 0–300 ft')).toBeDefined();
+    expect(screen.getByText('Allowed range: 0–300 ft')).toBeDefined();
     expect(groundHeightInput.classList.contains('form-control')).toBe(true);
     expect(screen.getByText(/Height from Ground \(ft\)/i)).toBeDefined();
 

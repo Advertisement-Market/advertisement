@@ -1489,7 +1489,7 @@ describe('NewBillboardListing - Canonical Codes & Step 1 Validation', () => {
       expect(groundInput.getAttribute('type')).toBe('number');
       expect(groundInput.getAttribute('min')).toBe('0');
       expect(groundInput.getAttribute('max')).toBe('300');
-      expect(screen.getByText('Typical range: 0–300 ft')).toBeDefined();
+      expect(screen.getByText('Allowed range: 0–300 ft')).toBeDefined();
 
       // Type 350 into ground height input
       fireEvent.change(groundInput, { target: { value: '350' } });
