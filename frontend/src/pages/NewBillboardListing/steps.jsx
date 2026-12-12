@@ -966,7 +966,7 @@ export function ListingStep3() {
       <FormSection title="Day Photos">
         <UploadZone
           sectionTitle="Day Photos"
-          badge={<span className="badge-mandatory">Mandatory · Min 2</span>}
+          badge={<span className="badge-mandatory">Min 2 for Verification</span>}
           icon={SunIcon}
           title="Drag & drop or click to browse"
           instruction="Clear angle required"
