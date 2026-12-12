@@ -33,6 +33,8 @@ vi.mock('@/features/owner/ownerProfileApi', () => ({
     updateProfile: (...a) => updateProfile(...a),
     getNotificationPreferences: (...a) => getNotificationPreferences(...a),
     updateNotificationPreferences: (...a) => updateNotificationPreferences(...a),
+    // Overview mounts first and fetches onboarding status; keep it inert for profile-tab tests.
+    getOnboardingStatus: () => Promise.resolve(null),
   },
 }));
 

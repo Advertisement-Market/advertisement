@@ -53,6 +53,31 @@ import {
 import { ListingStatusStepper } from './ListingStatusStepper';
 import './OwnerDashboard.css';
 
+function getDayPhotoCount(listing) {
+  if (Array.isArray(listing?.media)) {
+    return listing.media.filter((m) => m?.category === 'DAY_PHOTO').length;
+  }
+  return listing?.coverPhotoUrl ? 2 : 0;
+}
+
+function pruneReviewErrorsMap(prev, nextListings) {
+  const keys = Object.keys(prev);
+  if (keys.length === 0 || nextListings.length === 0) return prev;
+  let changed = false;
+  const next = { ...prev };
+  for (const l of nextListings) {
+    if (!l?.id || !next[l.id]) continue;
+    const statusUpper = (l.status || '').toUpperCase();
+    const dayPhotoCount = getDayPhotoCount(l);
+    const isPhotoError = /daylight photo|photo|image/i.test(next[l.id]);
+    if (statusUpper !== 'DRAFT' || (isPhotoError && dayPhotoCount >= 2)) {
+      delete next[l.id];
+      changed = true;
+    }
+  }
+  return changed ? next : prev;
+}
+
 function BillboardIcon({ type = '', name = '', meta = '', size = 24 }) {
   const combined = `${type} ${name} ${meta}`.toLowerCase();
   if (combined.includes('led')) {
@@ -817,20 +842,40 @@ export function Overview({
 }) {
   const { user } = useAuth();
   const { showToast } = useToast();
-  const [onboard, setOnboard] = useState(true);
-  const [steps, setSteps] = useState(ONBOARD_STEPS);
-  const done = steps.filter((s) => s.done).length;
+  const [dismissed, setDismissed] = useState(false);
+  const [onboardStatus, setOnboardStatus] = useState(null);
+
+  // Drive the onboarding checklist from the owner's real account state (issue #107) instead of static
+  // demo flags: GST uploaded, first listing added, photos uploaded, availability configured.
+  useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
+    ownerProfileApi
+      .getOnboardingStatus()
+      .then((data) => {
+        if (active) setOnboardStatus(data);
+      })
+      .catch(() => {
+        if (active) setOnboardStatus(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const done = onboardStatus?.completedSteps ?? 0;
+  const totalSteps = onboardStatus?.totalSteps ?? ONBOARD_STEPS.length;
+  const allComplete = Boolean(onboardStatus) && done >= totalSteps;
+  // Auto-hide once every step is complete; otherwise show once the real state has loaded (and the
+  // owner hasn't manually dismissed it).
+  const showOnboard = Boolean(onboardStatus) && !allComplete && !dismissed;
+
+  const goToStep = (step) => {
+    if (step.action === 'addListing' && onAddListing) onAddListing();
+    else if (step.nav) onNav(step.nav);
+  };
 
   const recentListings = useMemo(() => getRecentListings(listings, 3), [listings]);
-
-  const complete = (i) =>
-    setSteps((prev) => {
-      if (prev[i].done) return prev;
-      const next = prev.map((s, idx) => (idx === i ? { ...s, done: true } : s));
-      if (next.every((s) => s.done))
-        showToast('All steps complete! Listings fully optimised.', 'success');
-      return next;
-    });
 
   const check = (
     <div className="onboard-step-check">
@@ -849,34 +894,55 @@ export function Overview({
 
   return (
     <div className="page active">
-      {onboard && (
+      {showOnboard && (
         <div className="onboard-card">
           <div className="onboard-header">
             <div>
               <h3>Welcome back, {user?.firstName || 'there'}. Let&apos;s get you earning.</h3>
               <p>Complete these steps to start receiving inbound leads.</p>
             </div>
-            <button className="onboard-dismiss" onClick={() => setOnboard(false)}>
+            <button className="onboard-dismiss" onClick={() => setDismissed(true)}>
               Dismiss
             </button>
           </div>
-          <div className="onboard-progress-bar">
-            <div
-              className="onboard-progress-fill"
-              style={{ width: `${(done / steps.length) * 100}%` }}
-            />
+          <div className="onboard-progress">
+            <div className="onboard-progress-bar">
+              <div
+                className="onboard-progress-fill"
+                style={{ width: `${(done / totalSteps) * 100}%` }}
+              />
+            </div>
+            <span className="onboard-progress-count">
+              {done} of {totalSteps} done
+            </span>
           </div>
           <div className="onboard-steps">
-            {steps.map((s, i) => (
-              <div
-                key={s.label}
-                className={cn('onboard-step', s.done && 'done')}
-                onClick={() => complete(i)}
-              >
-                {check}
-                {s.label}
-              </div>
-            ))}
+            {ONBOARD_STEPS.map((s) => {
+              const stepDone = Boolean(onboardStatus?.[s.key]);
+              const interactive = !stepDone && Boolean(s.nav || s.action);
+              return (
+                <div
+                  key={s.key}
+                  className={cn('onboard-step', stepDone && 'done', interactive && 'actionable')}
+                  onClick={interactive ? () => goToStep(s) : undefined}
+                  role={interactive ? 'button' : undefined}
+                  tabIndex={interactive ? 0 : undefined}
+                  onKeyDown={
+                    interactive
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            goToStep(s);
+                          }
+                        }
+                      : undefined
+                  }
+                >
+                  {check}
+                  {s.label}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -1113,6 +1179,9 @@ function Listings({
   onDeleteListing,
   onSubmitForReview,
   submittingId = null,
+  reviewErrors = {},
+  onOpenReviewAlert,
+  onDismissReviewError,
 }) {
   const { showToast } = useToast();
   const [q, setQ] = useState('');
@@ -1206,6 +1275,10 @@ function Listings({
               statusUpper,
             );
             const isLive = ['ACTIVE', 'AVAILABLE', 'BOOKED'].includes(statusUpper);
+            const dayPhotoCount = getDayPhotoCount(l);
+            const missingRequiredPhotos = statusUpper === 'DRAFT' && dayPhotoCount < 2;
+            const showCautionBadge =
+              missingRequiredPhotos || (statusUpper === 'DRAFT' && Boolean(reviewErrors[l.id]));
 
             return (
               <div className="listing-card-full" key={l.id || l.name}>
@@ -1252,6 +1325,39 @@ function Listings({
                   </div>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                     <ListingStatusStepper status={l.status} />
+                    {showCautionBadge && (
+                      <button
+                        type="button"
+                        className="lcf-caution-badge"
+                        title="Click to view required action before submitting for review"
+                        onClick={() =>
+                          onOpenReviewAlert &&
+                          onOpenReviewAlert(
+                            l,
+                            missingRequiredPhotos
+                              ? 'Listing cannot be submitted for review — at least 2 daylight photos are required. Click "Edit & Fix" to upload at least 2 daylight photos, then submit again.'
+                              : null,
+                          )
+                        }
+                      >
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                          <line x1="12" y1="9" x2="12" y2="13" />
+                          <line x1="12" y1="17" x2="12.01" y2="17" />
+                        </svg>
+                        Action required
+                      </button>
+                    )}
                     {/* State-appropriate actions (issue #106) */}
                     {statusUpper === 'DRAFT' && (
                       <>
@@ -1303,6 +1409,48 @@ function Listings({
                     </button>
                   </div>
                 </div>
+                {statusUpper === 'DRAFT' && reviewErrors[l.id] && (
+                  <div className="lcf-review-alert" role="alert">
+                    <div className="lcf-review-alert-body">
+                      <span className="lcf-review-alert-icon" aria-hidden="true">
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                          <line x1="12" y1="9" x2="12" y2="13" />
+                          <line x1="12" y1="17" x2="12.01" y2="17" />
+                        </svg>
+                      </span>
+                      <span>{reviewErrors[l.id]}</span>
+                    </div>
+                    <div className="lcf-review-alert-actions">
+                      <button
+                        type="button"
+                        className="btn-teal btn-xs"
+                        onClick={() => onEditListing && onEditListing(l)}
+                      >
+                        Edit &amp; Fix
+                      </button>
+                      {onDismissReviewError && (
+                        <button
+                          type="button"
+                          className="lcf-review-alert-dismiss"
+                          aria-label={`Dismiss alert for ${l.name}`}
+                          onClick={() => onDismissReviewError(l.id)}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div className="lcf-stats">
                   <div className="lcf-stat">
                     <div className="lcf-stat-val">{l.views ?? 0}</div>
@@ -3563,6 +3711,27 @@ export function OwnerDashboard() {
   const [refreshKey, setRefreshKey] = useState(0);
   const fetchSeqRef = useRef(0);
   const today = new Date().toISOString().slice(0, 10);
+  const reviewErrorsStorageKey = `ad_basket_review_errors_${user?.id || 'anon'}`;
+  const [reviewErrors, setReviewErrors] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem(`ad_basket_review_errors_${user?.id || 'anon'}`);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (Object.keys(reviewErrors).length === 0) {
+        sessionStorage.removeItem(reviewErrorsStorageKey);
+      } else {
+        sessionStorage.setItem(reviewErrorsStorageKey, JSON.stringify(reviewErrors));
+      }
+    } catch {
+      // Ignore storage quota / private-mode errors
+    }
+  }, [reviewErrors, reviewErrorsStorageKey]);
 
   const refreshListings = () => {
     setListingsError(null);
@@ -3588,8 +3757,10 @@ export function OwnerDashboard() {
       .getListings()
       .then((data) => {
         if (isMounted && seq === fetchSeqRef.current) {
+          const nextListings = Array.isArray(data) ? data : [];
           setListingsError(null);
-          setListings(Array.isArray(data) ? data : []);
+          setListings(nextListings);
+          setReviewErrors((prev) => pruneReviewErrorsMap(prev, nextListings));
         }
       })
       .catch((err) => {
@@ -3629,6 +3800,7 @@ export function OwnerDashboard() {
     if (user && id) {
       try {
         await ownerListingApi.deleteListing(id);
+        dismissReviewError(id);
         showToast('Billboard listing deleted successfully.', 'success');
         refreshListings();
       } catch (err) {
@@ -3636,8 +3808,31 @@ export function OwnerDashboard() {
       }
     } else {
       setListings((prev) => prev.filter((l) => l.id !== id && l.name !== modal?.listing?.name));
+      dismissReviewError(id);
       showToast('Billboard listing deleted successfully.', 'success');
     }
+  };
+
+  const dismissReviewError = (listingId) => {
+    setReviewErrors((prev) => {
+      if (!(listingId in prev)) return prev;
+      const next = { ...prev };
+      delete next[listingId];
+      return next;
+    });
+  };
+
+  const openReviewAlert = (listing, defaultMsg) => {
+    if (!listing?.id) return;
+    setReviewErrors((prev) => {
+      if (prev[listing.id]) {
+        const next = { ...prev };
+        delete next[listing.id];
+        return next;
+      }
+      if (!defaultMsg) return prev;
+      return { ...prev, [listing.id]: defaultMsg };
+    });
   };
 
   const [submittingReviewId, setSubmittingReviewId] = useState(null);
@@ -3645,12 +3840,22 @@ export function OwnerDashboard() {
   const handleSubmitForReview = async (listing) => {
     if (!listing?.id || submittingReviewId === listing.id) return;
     setSubmittingReviewId(listing.id);
+    dismissReviewError(listing.id);
     try {
       await ownerListingApi.submitListing(listing.id);
       showToast(`"${listing.name}" submitted for review!`, 'success');
       refreshListings();
     } catch (err) {
-      showToast(apiErrorMessage(err, 'Failed to submit listing for review.'), 'error');
+      const rawMsg = apiErrorMessage(err, 'Failed to submit listing for review.');
+      const actionHint = /photo|image/i.test(rawMsg)
+        ? 'Click "Edit & Fix" to upload at least 2 daylight photos, then submit again.'
+        : 'Click "Edit & Fix" to complete the required details, then submit again.';
+      const fullMsg = `Listing not submitted for review — ${rawMsg}${rawMsg.endsWith('.') ? '' : '.'} ${actionHint}`;
+      setReviewErrors((prev) => ({
+        ...prev,
+        [listing.id]: fullMsg,
+      }));
+      showToast(fullMsg, 'error');
     } finally {
       setSubmittingReviewId(null);
     }
@@ -3692,6 +3897,9 @@ export function OwnerDashboard() {
             onDeleteListing={(listing) => setModal({ type: 'deleteListing', listing })}
             onSubmitForReview={handleSubmitForReview}
             submittingId={submittingReviewId}
+            reviewErrors={reviewErrors}
+            onOpenReviewAlert={openReviewAlert}
+            onDismissReviewError={dismissReviewError}
           />
         )}
         {page === 'calendar' && (

@@ -674,7 +674,6 @@ export function NewBillboardListing() {
         <RegisterShell
           tagline={isEdit ? 'Edit Billboard Listing' : 'Add New Billboard Listing'}
           steps={STEPS}
-          signInTo={ROUTES.ownerListingsTab}
           cancelTo={ROUTES.ownerListingsTab}
         >
           <WizardBody
