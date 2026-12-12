@@ -2238,13 +2238,13 @@
   }
 
   .lsx-dot svg {
-    width: 13px;
-    height: 13px;
+    width: 15px;
+    height: 15px;
   }
 
   .lsx-dot.done {
-    background: var(--teal);
-    border-color: var(--teal);
+    background: #1d9e75;
+    border-color: #1d9e75;
     color: #fff;
   }
 
@@ -2285,7 +2285,7 @@
   }
 
   .lsx-bar.done {
-    background: var(--teal);
+    background: #1d9e75;
   }
 
   .booking-row {

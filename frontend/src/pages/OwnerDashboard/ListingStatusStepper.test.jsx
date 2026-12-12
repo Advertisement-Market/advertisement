@@ -51,4 +51,20 @@ describe('ListingStatusStepper', () => {
       expect(dotOf(label).classList.contains('done')).toBe(true);
     });
   });
+
+  it('gives every node a stage icon (never colour alone)', () => {
+    render(<ListingStatusStepper status="DRAFT" />);
+    // Current and upcoming nodes carry their own glyph, not an empty circle.
+    ['Draft', 'Pending', 'Active'].forEach((label) => {
+      expect(dotOf(label).querySelector('svg')).toBeTruthy();
+    });
+  });
+
+  it('uses a ban glyph (not a cross) for a suspended listing', () => {
+    render(<ListingStatusStepper status="SUSPENDED" />);
+    const finalNode = screen.getByText('Suspended').closest('.lsx-node');
+    expect(finalNode.querySelector('.lsx-dot.error svg')).toBeTruthy();
+    // A ban sign is a circle + slash; a cross has no circle.
+    expect(finalNode.querySelector('.lsx-dot svg circle')).toBeTruthy();
+  });
 });

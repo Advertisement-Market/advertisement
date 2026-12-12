@@ -52,10 +52,10 @@ getListingLifecycle('PENDING_APPROVAL')
 
 ## 3. Component — `ListingStatusStepper`
 
-- Renders the three stages as circular nodes joined by connector bars. Connectors fill (teal) once the preceding node is `done`.
-- **Node glyphs** convey state without relying on colour: `done` → check, `current` → filled dot, `error` → cross, `upcoming` → empty circle. Each node also shows its text label below.
+- Renders the three stages as circular nodes joined by connector bars. Connectors fill (green) once the preceding node is `done`.
+- **Stage-specific glyphs** convey state without relying on colour: a completed stage shows a check; otherwise each stage shows its own icon (Draft → pencil, Pending → clock, Active → broadcast). The final node turns into a cross (rejected) or a ban sign (suspended). Each node also shows its text label below.
 - **Accessibility:** the container is `role="img"` with `aria-label="Listing status: <summary>"` (e.g. "Listing status: Rejected"), so assistive tech reads one concise status instead of three disconnected labels.
-- **Colours** reuse the existing status palette (teal for done, amber `#b45309`/`#fef3c7` for the pending/current node, red `#b91c1c` for error), consistent with `getListingStatusBadge`.
+- **Colours:** green `#1d9e75` for completed stages, amber `#b45309`/`#fef3c7` for the current (pending) node, red `#b91c1c` for the error node, muted grey for upcoming stages.
 
 ### Card integration (`OwnerDashboard.jsx`)
 
