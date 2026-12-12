@@ -126,7 +126,7 @@ describe('registrationMappers - Address and Payload Structure', () => {
         f_phone: '+91 98765 43210',
         f_password: 'Passw0rd!',
         f_companyName: 'Gujarat Outdoor Media',
-        f_companyPhone: '  079-12345678  ',
+        f_companyPhone: '  079-1234567  ',
         f_companyReg: '  REG-1234  ',
         f_gst: '  24AAAAA0000A1Z5  ',
         f_bizAddr1: '100 Ring Road',
@@ -166,8 +166,8 @@ describe('registrationMappers - Address and Payload Structure', () => {
       expect(result.city).toBe('Ahmedabad');
       expect(result.state).toBe('Gujarat');
       expect(result.pincode).toBe('380015');
-      // Company phone is trimmed/whitespace-normalized before submission.
-      expect(result.companyPhone).toBe('079-12345678');
+      // Company phone is reduced to digits only before submission (the +91 prefix is UI-only).
+      expect(result.companyPhone).toBe('0791234567');
 
       // Billboard Address
       expect(result.billboard).toMatchObject({
@@ -909,27 +909,28 @@ describe('registrationMappers - Address and Payload Structure', () => {
   });
 
   describe('phoneOrNull', () => {
-    it('collapses internal whitespace runs to a single space and trims', () => {
-      expect(phoneOrNull('+91  20   2222 3333')).toBe('+91 20 2222 3333');
-      expect(phoneOrNull('  079-12345678  ')).toBe('079-12345678');
-      expect(phoneOrNull('\t+91 98765\n43210 ')).toBe('+91 98765 43210');
+    it('strips spaces, separators and the +91 prefix down to digits only', () => {
+      expect(phoneOrNull('+91  20   2222 3333')).toBe('912022223333');
+      expect(phoneOrNull('  079-1234567  ')).toBe('0791234567');
+      expect(phoneOrNull('\t98765\n43210 ')).toBe('9876543210');
     });
 
-    it('leaves an already-clean number unchanged', () => {
-      expect(phoneOrNull('+91 20 2222 3333')).toBe('+91 20 2222 3333');
+    it('leaves an already-clean digit string unchanged', () => {
+      expect(phoneOrNull('2022223333')).toBe('2022223333');
       expect(phoneOrNull('9876543210')).toBe('9876543210');
     });
 
-    it('maps empty, whitespace-only, null and undefined to null', () => {
+    it('maps empty, whitespace-only, non-digit, null and undefined to null', () => {
       expect(phoneOrNull('')).toBeNull();
       expect(phoneOrNull('   ')).toBeNull();
+      expect(phoneOrNull('---')).toBeNull();
       expect(phoneOrNull(null)).toBeNull();
       expect(phoneOrNull(undefined)).toBeNull();
     });
   });
 
   describe('mapOwner companyPhone normalization', () => {
-    it('collapses multi-space company phone and maps blank to null', () => {
+    it('reduces the company phone to digits only and maps blank to null', () => {
       const base = {
         f_firstName: 'Amit',
         f_lastName: 'Patel',
@@ -953,9 +954,7 @@ describe('registrationMappers - Address and Payload Structure', () => {
         f_termsAccept: true,
       };
 
-      expect(mapOwner({ ...base, f_companyPhone: '+91  20   2222 3333' }).companyPhone).toBe(
-        '+91 20 2222 3333',
-      );
+      expect(mapOwner({ ...base, f_companyPhone: '20 2222 3333' }).companyPhone).toBe('2022223333');
       expect(mapOwner({ ...base, f_companyPhone: '   ' }).companyPhone).toBeNull();
       expect(mapOwner({ ...base }).companyPhone).toBeNull();
     });
