@@ -5,6 +5,7 @@ import {
   formatListingMonthlyPrice,
   getListingStatusBadge,
   getListingCardColor,
+  getListingLifecycle,
   escapeRegExp,
 } from './ownerDashboardUtils';
 
@@ -338,6 +339,70 @@ describe('ownerDashboardUtils', () => {
         text: 'Unknown',
         className: 'chip-neutral',
       });
+    });
+  });
+
+  describe('getListingLifecycle', () => {
+    const states = (status) => getListingLifecycle(status).steps.map((s) => s.state);
+
+    it('DRAFT: on the first stage, the rest upcoming', () => {
+      const lc = getListingLifecycle('DRAFT');
+      expect(states('DRAFT')).toEqual(['current', 'upcoming', 'upcoming']);
+      expect(lc.error).toBeNull();
+      expect(lc.action).toBe('submit');
+      expect(lc.summary).toBe('Draft (not submitted)');
+      expect(lc.steps[2].label).toBe('Active');
+    });
+
+    it('PENDING_APPROVAL: draft done, pending current, active upcoming', () => {
+      const lc = getListingLifecycle('PENDING_APPROVAL');
+      expect(states('PENDING_APPROVAL')).toEqual(['done', 'current', 'upcoming']);
+      expect(lc.action).toBe('view');
+      expect(lc.summary).toBe('Pending review');
+    });
+
+    it('UNDER_REVIEW / PENDING_VERIFICATION are treated as pending', () => {
+      expect(states('UNDER_REVIEW')).toEqual(['done', 'current', 'upcoming']);
+      expect(states('PENDING_VERIFICATION')).toEqual(['done', 'current', 'upcoming']);
+    });
+
+    it('ACTIVE: every stage done', () => {
+      const lc = getListingLifecycle('ACTIVE');
+      expect(states('ACTIVE')).toEqual(['done', 'done', 'done']);
+      expect(lc.error).toBeNull();
+      expect(lc.action).toBe('manage');
+      expect(lc.steps[2].label).toBe('Active');
+    });
+
+    it('REJECTED: final stage is an error labelled Rejected', () => {
+      const lc = getListingLifecycle('REJECTED');
+      expect(states('REJECTED')).toEqual(['done', 'done', 'error']);
+      expect(lc.error).toBe('rejected');
+      expect(lc.action).toBe('resubmit');
+      expect(lc.steps[2].label).toBe('Rejected');
+      expect(lc.summary).toBe('Rejected');
+    });
+
+    it('SUSPENDED: final stage is an error labelled Suspended', () => {
+      const lc = getListingLifecycle('SUSPENDED');
+      expect(states('SUSPENDED')).toEqual(['done', 'done', 'error']);
+      expect(lc.error).toBe('suspended');
+      expect(lc.action).toBe('contact');
+      expect(lc.steps[2].label).toBe('Suspended');
+    });
+
+    it('is case-insensitive and tolerates whitespace', () => {
+      expect(states('  active  ')).toEqual(['done', 'done', 'done']);
+    });
+
+    it('falls back to the draft stage for null/unknown status', () => {
+      expect(states(null)).toEqual(['current', 'upcoming', 'upcoming']);
+      expect(states('WAT')).toEqual(['current', 'upcoming', 'upcoming']);
+      expect(getListingLifecycle(null).action).toBe('submit');
+      // Unknown statuses fall back to the Draft stage, so their action must be
+      // the Draft action ('submit') too — not 'manage'.
+      expect(getListingLifecycle('WAT').action).toBe('submit');
+      expect(getListingLifecycle('WAT').summary).toBe('Draft (not submitted)');
     });
   });
 });

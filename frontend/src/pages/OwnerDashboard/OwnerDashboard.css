@@ -2312,6 +2312,105 @@
     letter-spacing: 0.4px;
   }
 
+  /* Listing lifecycle stepper (Draft -> Pending -> Active) — issue #106 */
+  /* Right-anchored action cluster: the status stepper sits on its own row above
+     the action buttons so every card's stepper shares the same right edge (and,
+     since the stepper is a fixed width, the same left edge) — they line up
+     vertically down the list regardless of which status-specific buttons render. */
+  .lcf-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .lcf-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .lsx-stepper {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .lsx-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 56px;
+    text-align: center;
+  }
+
+  .lsx-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-faint);
+    flex-shrink: 0;
+  }
+
+  .lsx-dot svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .lsx-dot.done {
+    background: #1d9e75;
+    border-color: #1d9e75;
+    color: #fff;
+  }
+
+  .lsx-dot.current {
+    background: #fef3c7;
+    border-color: #b45309;
+    color: #b45309;
+  }
+
+  .lsx-dot.error {
+    background: #b91c1c;
+    border-color: #b91c1c;
+    color: #fff;
+  }
+
+  .lsx-label {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ink-faint);
+    letter-spacing: 0.2px;
+  }
+
+  .lsx-node.on .lsx-label {
+    color: var(--ink-rich);
+  }
+
+  .lsx-node.err .lsx-label {
+    color: #b91c1c;
+  }
+
+  .lsx-bar {
+    height: 2px;
+    width: 18px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 12px;
+    flex-shrink: 0;
+  }
+
+  .lsx-bar.done {
+    background: #1d9e75;
+  }
+
   .booking-row {
     padding: 12px 0;
     border-bottom: 1px solid var(--border);
