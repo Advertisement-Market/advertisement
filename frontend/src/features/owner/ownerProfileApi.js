@@ -6,6 +6,7 @@ import { api } from '@/lib/apiClient';
  */
 export const ownerProfileApi = {
   getProfile: () => api.get('/api/owner/profile').then((r) => r.data),
+  getOnboardingStatus: () => api.get('/api/owner/onboarding').then((r) => r.data),
   updateProfile: (payload) => api.patch('/api/owner/profile', payload).then((r) => r.data),
   getNotificationPreferences: () =>
     api.get('/api/owner/notification-preferences').then((r) => r.data),
