@@ -476,6 +476,7 @@ export function PricingTable() {
           <span>Rate (₹)</span>
           <span>Discount vs Base</span>
           <span>Notes</span>
+          <span className="pricing-action-head" aria-hidden="true"></span>
         </div>
         {packages.map((pkg) => {
           const isBase = pkg.isBase;
@@ -593,72 +594,46 @@ export function PricingTable() {
                   {discount}
                 </div>
 
-                {/* 4. Notes & Action */}
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', width: '100%' }}>
-                  <input
-                    type="text"
-                    className={cn('price-input', showNoteErr && 'invalid')}
-                    placeholder={pkg.notePlaceholder}
-                    aria-label="Package notes"
-                    value={pkg.note}
-                    maxLength={150}
-                    style={{ flex: 1, minWidth: 0, width: '100%' }}
-                    onChange={(e) => handleUpdate(pkg.id, 'note', e.target.value)}
-                    onBlur={() => markTouched(pkg.id, 'note')}
-                  />
-                  <div
-                    style={{
-                      width: 28,
-                      height: 28,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {!isBase && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemovePackage(pkg.id)}
-                        title="Remove package"
-                        aria-label="Remove package"
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: 'var(--ink-faint)',
-                          cursor: 'pointer',
-                          padding: '4px',
-                          borderRadius: 6,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          transition: 'all 0.15s ease',
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.color = '#dc2626';
-                          e.currentTarget.style.background = 'rgba(220, 38, 38, 0.08)';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.color = 'var(--ink-faint)';
-                          e.currentTarget.style.background = 'none';
-                        }}
+                {/* 4. Notes */}
+                <input
+                  type="text"
+                  className={cn('price-input', showNoteErr && 'invalid')}
+                  placeholder={pkg.notePlaceholder}
+                  aria-label="Package notes"
+                  value={pkg.note}
+                  maxLength={150}
+                  style={{ width: '100%', minWidth: 0 }}
+                  onChange={(e) => handleUpdate(pkg.id, 'note', e.target.value)}
+                  onBlur={() => markTouched(pkg.id, 'note')}
+                />
+
+                {/* 5. Action (sticky to the right so it stays visible if the table scrolls) */}
+                <div className="pricing-action-cell">
+                  {!isBase && (
+                    <button
+                      type="button"
+                      className="pricing-remove-btn"
+                      onClick={() => handleRemovePackage(pkg.id)}
+                      title="Remove package"
+                      aria-label="Remove package"
+                    >
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
                       >
-                        <svg
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <line x1="18" y1="6" x2="6" y2="18" />
-                          <line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
-                      </button>
-                    )}
-                  </div>
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        <line x1="10" y1="11" x2="10" y2="17" />
+                        <line x1="14" y1="11" x2="14" y2="17" />
+                      </svg>
+                    </button>
+                  )}
                 </div>
               </div>
               {rowMessage && (
