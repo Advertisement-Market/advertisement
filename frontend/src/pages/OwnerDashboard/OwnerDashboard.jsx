@@ -52,6 +52,31 @@ import {
 } from '@/features/availability/availabilityUtils';
 import './OwnerDashboard.css';
 
+function getDayPhotoCount(listing) {
+  if (Array.isArray(listing?.media)) {
+    return listing.media.filter((m) => m?.category === 'DAY_PHOTO').length;
+  }
+  return listing?.coverPhotoUrl ? 2 : 0;
+}
+
+function pruneReviewErrorsMap(prev, nextListings) {
+  const keys = Object.keys(prev);
+  if (keys.length === 0 || nextListings.length === 0) return prev;
+  let changed = false;
+  const next = { ...prev };
+  for (const l of nextListings) {
+    if (!l?.id || !next[l.id]) continue;
+    const statusUpper = (l.status || '').toUpperCase();
+    const dayPhotoCount = getDayPhotoCount(l);
+    const isPhotoError = /daylight photo|photo|image/i.test(next[l.id]);
+    if (statusUpper !== 'DRAFT' || (isPhotoError && dayPhotoCount >= 2)) {
+      delete next[l.id];
+      changed = true;
+    }
+  }
+  return changed ? next : prev;
+}
+
 function BillboardIcon({ type = '', name = '', meta = '', size = 24 }) {
   const combined = `${type} ${name} ${meta}`.toLowerCase();
   if (combined.includes('led')) {
@@ -1198,11 +1223,7 @@ function Listings({
             const priceText = l.price || formatListingMonthlyPrice(l);
             const statusUpper = (l.status || '').toUpperCase();
             const statusBadge = getListingStatusBadge(l.status);
-            const dayPhotoCount = Array.isArray(l.media)
-              ? l.media.filter((m) => m?.category === 'DAY_PHOTO').length
-              : l.coverPhotoUrl
-                ? 2
-                : 0;
+            const dayPhotoCount = getDayPhotoCount(l);
             const missingRequiredPhotos = statusUpper === 'DRAFT' && dayPhotoCount < 2;
             const showCautionBadge =
               missingRequiredPhotos || (statusUpper === 'DRAFT' && Boolean(reviewErrors[l.id]));
@@ -3621,6 +3642,27 @@ export function OwnerDashboard() {
   const [refreshKey, setRefreshKey] = useState(0);
   const fetchSeqRef = useRef(0);
   const today = new Date().toISOString().slice(0, 10);
+  const reviewErrorsStorageKey = `ad_basket_review_errors_${user?.id || 'anon'}`;
+  const [reviewErrors, setReviewErrors] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem(`ad_basket_review_errors_${user?.id || 'anon'}`);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (Object.keys(reviewErrors).length === 0) {
+        sessionStorage.removeItem(reviewErrorsStorageKey);
+      } else {
+        sessionStorage.setItem(reviewErrorsStorageKey, JSON.stringify(reviewErrors));
+      }
+    } catch {
+      // Ignore storage quota / private-mode errors
+    }
+  }, [reviewErrors, reviewErrorsStorageKey]);
 
   const refreshListings = () => {
     setListingsError(null);
@@ -3646,8 +3688,10 @@ export function OwnerDashboard() {
       .getListings()
       .then((data) => {
         if (isMounted && seq === fetchSeqRef.current) {
+          const nextListings = Array.isArray(data) ? data : [];
           setListingsError(null);
-          setListings(Array.isArray(data) ? data : []);
+          setListings(nextListings);
+          setReviewErrors((prev) => pruneReviewErrorsMap(prev, nextListings));
         }
       })
       .catch((err) => {
@@ -3687,6 +3731,7 @@ export function OwnerDashboard() {
     if (user && id) {
       try {
         await ownerListingApi.deleteListing(id);
+        dismissReviewError(id);
         showToast('Billboard listing deleted successfully.', 'success');
         refreshListings();
       } catch (err) {
@@ -3698,28 +3743,6 @@ export function OwnerDashboard() {
       showToast('Billboard listing deleted successfully.', 'success');
     }
   };
-
-  const reviewErrorsStorageKey = `ad_basket_review_errors_${user?.id || 'anon'}`;
-  const [reviewErrors, setReviewErrors] = useState(() => {
-    try {
-      const raw = sessionStorage.getItem(`ad_basket_review_errors_${user?.id || 'anon'}`);
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
-  });
-
-  useEffect(() => {
-    try {
-      if (Object.keys(reviewErrors).length === 0) {
-        sessionStorage.removeItem(reviewErrorsStorageKey);
-      } else {
-        sessionStorage.setItem(reviewErrorsStorageKey, JSON.stringify(reviewErrors));
-      }
-    } catch {
-      // Ignore storage quota / private-mode errors
-    }
-  }, [reviewErrors, reviewErrorsStorageKey]);
 
   const dismissReviewError = (listingId) => {
     setReviewErrors((prev) => {
