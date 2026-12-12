@@ -107,8 +107,6 @@ export function validate(step, { data, showToast, user }) {
       if (!d('f_email').includes('@') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d('f_email')))
         return fail('Please enter a valid email address.');
       if (d('f_email').length > 180) return fail('Email address must be at most 180 characters.');
-      if (!data.f_emailVerified)
-        return fail('Please verify your email address with OTP before continuing.');
     }
     if (!d('f_firstName') || !d('f_lastName')) return fail('Please enter your full name.');
     if (d('f_firstName').length > 80 || d('f_lastName').length > 80)

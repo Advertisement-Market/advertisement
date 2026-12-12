@@ -421,8 +421,8 @@ describe('OwnerRegister Component, Authenticated Onboarding & Recovery Flows', (
     const phoneInput = screen.getByPlaceholderText('98765 43210');
     expect(phoneInput.readOnly).toBe(true);
     expect(screen.queryByText(/create password/i)).toBeNull();
-    // Both email and phone OTP verification controls must remain available for signed-in MEMBER
-    expect(screen.getByRole('button', { name: /send otp to verify email/i })).toBeDefined();
+    // Phone OTP remains; email OTP has been removed (Google login verifies email)
+    expect(screen.queryByRole('button', { name: /send otp to verify email/i })).toBeNull();
     expect(screen.getByRole('button', { name: /send otp to verify mobile/i })).toBeDefined();
     unmount();
 
@@ -1027,12 +1027,11 @@ describe('ownerDraftStorage allowlist, TTL & handoff', () => {
     expect(noteInputs[3].value).toBe('Annual special');
   });
 
-  it('persists f_emailVerified and f_phoneVerified flags in draft so user does not need to reverify on refresh', () => {
+  it('persists f_phoneVerified flag in draft so user does not need to reverify on refresh', () => {
     saveOwnerRegisterDraft(
       {
         f_email: 'verified.owner@example.com',
         f_phone: '9876543210',
-        f_emailVerified: true,
         f_phoneVerified: true,
       },
       null,
@@ -1044,10 +1043,8 @@ describe('ownerDraftStorage allowlist, TTL & handoff', () => {
       </MemoryRouter>,
     );
 
-    // Both email and phone show verified badges on load without needing reverification
-    expect(screen.getByText(/Email verified/i)).toBeDefined();
+    // Phone shows verified badge on load without needing reverification
     expect(screen.getByText(/Mobile verified/i)).toBeDefined();
-    expect(screen.queryByRole('button', { name: /send otp to verify email/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /send otp to verify mobile/i })).toBeNull();
 
     // When the phone number is changed, phone verification resets and requires reverifying
@@ -1056,8 +1053,6 @@ describe('ownerDraftStorage allowlist, TTL & handoff', () => {
 
     expect(screen.queryByText(/Mobile verified/i)).toBeNull();
     expect(screen.getByRole('button', { name: /send otp to verify mobile/i })).toBeDefined();
-    // Email verification remains intact
-    expect(screen.getByText(/Email verified/i)).toBeDefined();
   });
 });
 
@@ -1298,41 +1293,16 @@ describe('Mobile & Email Verification, Step 1 Hierarchy, Company Phone & Passwor
     expect(sectionTitles[3].textContent).toContain('Set a Password');
   });
 
-  it('disables Email OTP send button until valid email format is entered, and verifies with demo OTP', () => {
+  it('does not render an Email OTP control (Google login verifies email)', () => {
     render(
       <MemoryRouter>
         <OwnerRegister initialStep={1} />
       </MemoryRouter>,
     );
 
-    const emailSendBtn = screen.getByRole('button', { name: /send otp to verify email/i });
-    expect(emailSendBtn.disabled).toBe(true);
-
-    const emailInput = screen.getByPlaceholderText('rajesh@sharmaoutdoor.com');
-    // Invalid email -> still disabled
-    fireEvent.change(emailInput, { target: { value: 'invalid-email' } });
-    expect(emailSendBtn.disabled).toBe(true);
-
-    // Valid email -> enabled
-    fireEvent.change(emailInput, { target: { value: 'valid@example.com' } });
-    expect(emailSendBtn.disabled).toBe(false);
-
-    // Send OTP
-    fireEvent.click(emailSendBtn);
-    const otpBoxes = screen
-      .getAllByRole('textbox')
-      .filter((el) => el.classList.contains('otp-box'));
-    expect(otpBoxes.length).toBe(6);
-
-    // Fill OTP 123456
-    '123456'.split('').forEach((digit, i) => {
-      fireEvent.change(otpBoxes[i], { target: { value: digit } });
-    });
-
-    const verifyBtn = screen.getByRole('button', { name: /^verify$/i });
-    fireEvent.click(verifyBtn);
-
-    expect(screen.getAllByText(/Email verified/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole('button', { name: /send otp to verify email/i })).toBeNull();
+    // The email field itself remains as the login ID
+    expect(screen.getByPlaceholderText('rajesh@sharmaoutdoor.com')).toBeDefined();
   });
 
   it('persists mobile verification across step navigation without requiring re-verification', () => {
@@ -1348,12 +1318,14 @@ describe('Mobile & Email Verification, Step 1 Hierarchy, Company Phone & Passwor
     const phoneSendBtn = screen.getByRole('button', { name: /send otp to verify mobile/i });
     fireEvent.click(phoneSendBtn);
 
-    let otpBoxes = screen.getAllByRole('textbox').filter((el) => el.classList.contains('otp-box'));
+    const otpBoxes = screen
+      .getAllByRole('textbox')
+      .filter((el) => el.classList.contains('otp-box'));
     '123456'.split('').forEach((digit, i) => {
       fireEvent.change(otpBoxes[i], { target: { value: digit } });
     });
 
-    let verifyBtn = screen.getByRole('button', { name: /^verify$/i });
+    const verifyBtn = screen.getByRole('button', { name: /^verify$/i });
     fireEvent.click(verifyBtn);
 
     expect(screen.getByText(/Mobile verified/i)).toBeDefined();
@@ -1361,14 +1333,6 @@ describe('Mobile & Email Verification, Step 1 Hierarchy, Company Phone & Passwor
     // Fill remaining Step 1 fields
     const emailInput = screen.getByPlaceholderText('rajesh@sharmaoutdoor.com');
     fireEvent.change(emailInput, { target: { value: 'owner@example.com' } });
-    const emailSendBtn = screen.getByRole('button', { name: /send otp to verify email/i });
-    fireEvent.click(emailSendBtn);
-    otpBoxes = screen.getAllByRole('textbox').filter((el) => el.classList.contains('otp-box'));
-    '123456'.split('').forEach((digit, i) => {
-      fireEvent.change(otpBoxes[i], { target: { value: digit } });
-    });
-    verifyBtn = screen.getByRole('button', { name: /^verify$/i });
-    fireEvent.click(verifyBtn);
 
     fireEvent.change(screen.getByPlaceholderText('Rajesh'), { target: { value: 'Rajesh' } });
     fireEvent.change(screen.getByPlaceholderText('Sharma'), { target: { value: 'Sharma' } });
@@ -1406,7 +1370,9 @@ describe('Mobile & Email Verification, Step 1 Hierarchy, Company Phone & Passwor
     const phoneInput = screen.getByPlaceholderText('98765 43210');
     fireEvent.change(phoneInput, { target: { value: '9876543210' } });
     fireEvent.click(screen.getByRole('button', { name: /send otp to verify mobile/i }));
-    let otpBoxes = screen.getAllByRole('textbox').filter((el) => el.classList.contains('otp-box'));
+    const otpBoxes = screen
+      .getAllByRole('textbox')
+      .filter((el) => el.classList.contains('otp-box'));
     '123456'
       .split('')
       .forEach((digit, i) => fireEvent.change(otpBoxes[i], { target: { value: digit } }));
@@ -1414,12 +1380,6 @@ describe('Mobile & Email Verification, Step 1 Hierarchy, Company Phone & Passwor
 
     const emailInput = screen.getByPlaceholderText('rajesh@sharmaoutdoor.com');
     fireEvent.change(emailInput, { target: { value: 'owner@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /send otp to verify email/i }));
-    otpBoxes = screen.getAllByRole('textbox').filter((el) => el.classList.contains('otp-box'));
-    '123456'
-      .split('')
-      .forEach((digit, i) => fireEvent.change(otpBoxes[i], { target: { value: digit } }));
-    fireEvent.click(screen.getByRole('button', { name: /^verify$/i }));
 
     fireEvent.change(screen.getByPlaceholderText('Rajesh'), { target: { value: 'Rajesh' } });
     fireEvent.change(screen.getByPlaceholderText('Sharma'), { target: { value: 'Sharma' } });
@@ -1917,7 +1877,6 @@ describe('OwnerRegister Wiring & Input Constraints', () => {
           f_phone: '9876543210',
           f_phoneVerified: true,
           f_email: 'owner@example.com',
-          f_emailVerified: true,
           f_firstName: 'Raj',
           f_lastName: 'Patel',
           f_password: longPw,

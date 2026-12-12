@@ -577,12 +577,6 @@ export function Step3() {
             {EnvelopeIcon}
             Use same email as Login Setup
           </button>
-          <OtpVerify
-            sendIcon={EnvelopeIcon}
-            label="Verify Email via OTP"
-            typeLabel="Email"
-            getDest={() => field('f_email').trim() || 'your email'}
-          />
         </div>
         <div className="form-group">
           <label>
