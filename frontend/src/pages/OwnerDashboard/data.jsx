@@ -61,7 +61,7 @@ export const NAV = [
       {
         page: 'quotes',
         label: 'Quote Requests',
-        badge: '4',
+        comingSoon: true,
         icon: (
           <I>
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -71,6 +71,7 @@ export const NAV = [
       {
         page: 'tenders',
         label: 'Tender Board',
+        comingSoon: true,
         icon: (
           <I>
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -88,6 +89,7 @@ export const NAV = [
       {
         page: 'analytics',
         label: 'Analytics',
+        comingSoon: true,
         icon: (
           <I>
             <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />

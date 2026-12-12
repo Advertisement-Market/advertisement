@@ -152,7 +152,11 @@ function Sidebar({ active, onNav, userName, listingsCount }) {
                 >
                   {it.icon}
                   {it.label}
-                  {badge && <span className="sb-badge">{badge}</span>}
+                  {it.comingSoon ? (
+                    <span className="sb-soon">Soon</span>
+                  ) : (
+                    badge && <span className="sb-badge">{badge}</span>
+                  )}
                 </button>
               );
             })}
@@ -759,11 +763,14 @@ function StatCards({ items }) {
     </div>
   );
 }
-function PageHeader({ title, sub, children }) {
+function PageHeader({ title, sub, children, comingSoon = false }) {
   return (
     <div className="page-header">
       <div>
-        <h2>{title}</h2>
+        <h2>
+          {title}
+          {comingSoon && <span className="coming-soon-badge">Coming Soon</span>}
+        </h2>
         <p>{sub}</p>
       </div>
       {children}
@@ -2701,6 +2708,7 @@ function QuotesPage({ onRespond }) {
       <PageHeader
         title="Quote Requests"
         sub="Respond to inbound quote requests from verified businesses."
+        comingSoon
       />
       <div className="section-card">
         <div className="sc-header">
@@ -2809,6 +2817,7 @@ function TendersPage({ onBid }) {
       <PageHeader
         title="Tender Board"
         sub="Browse and bid on active advertiser tenders that match your listings."
+        comingSoon
       />
       <div className="section-card">
         <div className="sc-header">
@@ -2893,6 +2902,7 @@ function AnalyticsPage() {
       <PageHeader
         title="Analytics"
         sub="Track your listing performance, views, and revenue over time."
+        comingSoon
       >
         <button
           className="btn-ghost"
