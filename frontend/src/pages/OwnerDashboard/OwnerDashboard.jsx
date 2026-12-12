@@ -816,20 +816,40 @@ export function Overview({
 }) {
   const { user } = useAuth();
   const { showToast } = useToast();
-  const [onboard, setOnboard] = useState(true);
-  const [steps, setSteps] = useState(ONBOARD_STEPS);
-  const done = steps.filter((s) => s.done).length;
+  const [dismissed, setDismissed] = useState(false);
+  const [onboardStatus, setOnboardStatus] = useState(null);
+
+  // Drive the onboarding checklist from the owner's real account state (issue #107) instead of static
+  // demo flags: GST uploaded, first listing added, photos uploaded, availability configured.
+  useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
+    ownerProfileApi
+      .getOnboardingStatus()
+      .then((data) => {
+        if (active) setOnboardStatus(data);
+      })
+      .catch(() => {
+        if (active) setOnboardStatus(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const done = onboardStatus?.completedSteps ?? 0;
+  const totalSteps = onboardStatus?.totalSteps ?? ONBOARD_STEPS.length;
+  const allComplete = Boolean(onboardStatus) && done >= totalSteps;
+  // Auto-hide once every step is complete; otherwise show once the real state has loaded (and the
+  // owner hasn't manually dismissed it).
+  const showOnboard = Boolean(onboardStatus) && !allComplete && !dismissed;
+
+  const goToStep = (step) => {
+    if (step.action === 'addListing' && onAddListing) onAddListing();
+    else if (step.nav) onNav(step.nav);
+  };
 
   const recentListings = useMemo(() => getRecentListings(listings, 3), [listings]);
-
-  const complete = (i) =>
-    setSteps((prev) => {
-      if (prev[i].done) return prev;
-      const next = prev.map((s, idx) => (idx === i ? { ...s, done: true } : s));
-      if (next.every((s) => s.done))
-        showToast('All steps complete! Listings fully optimised.', 'success');
-      return next;
-    });
 
   const check = (
     <div className="onboard-step-check">
@@ -848,34 +868,55 @@ export function Overview({
 
   return (
     <div className="page active">
-      {onboard && (
+      {showOnboard && (
         <div className="onboard-card">
           <div className="onboard-header">
             <div>
               <h3>Welcome back, {user?.firstName || 'there'}. Let&apos;s get you earning.</h3>
               <p>Complete these steps to start receiving inbound leads.</p>
             </div>
-            <button className="onboard-dismiss" onClick={() => setOnboard(false)}>
+            <button className="onboard-dismiss" onClick={() => setDismissed(true)}>
               Dismiss
             </button>
           </div>
-          <div className="onboard-progress-bar">
-            <div
-              className="onboard-progress-fill"
-              style={{ width: `${(done / steps.length) * 100}%` }}
-            />
+          <div className="onboard-progress">
+            <div className="onboard-progress-bar">
+              <div
+                className="onboard-progress-fill"
+                style={{ width: `${(done / totalSteps) * 100}%` }}
+              />
+            </div>
+            <span className="onboard-progress-count">
+              {done} of {totalSteps} done
+            </span>
           </div>
           <div className="onboard-steps">
-            {steps.map((s, i) => (
-              <div
-                key={s.label}
-                className={cn('onboard-step', s.done && 'done')}
-                onClick={() => complete(i)}
-              >
-                {check}
-                {s.label}
-              </div>
-            ))}
+            {ONBOARD_STEPS.map((s) => {
+              const stepDone = Boolean(onboardStatus?.[s.key]);
+              const interactive = !stepDone && Boolean(s.nav || s.action);
+              return (
+                <div
+                  key={s.key}
+                  className={cn('onboard-step', stepDone && 'done', interactive && 'actionable')}
+                  onClick={interactive ? () => goToStep(s) : undefined}
+                  role={interactive ? 'button' : undefined}
+                  tabIndex={interactive ? 0 : undefined}
+                  onKeyDown={
+                    interactive
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            goToStep(s);
+                          }
+                        }
+                      : undefined
+                  }
+                >
+                  {check}
+                  {s.label}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

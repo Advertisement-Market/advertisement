@@ -181,12 +181,15 @@ export const NOTIFICATIONS = [
   },
 ];
 
+// Onboarding checklist metadata. The `done` flags are NOT stored here — they are driven by the
+// owner's real account state from GET /api/owner/onboarding (see Overview). `key` maps each step to
+// a boolean on that response; `nav`/`action` deep-link the step to where the owner completes it.
 export const ONBOARD_STEPS = [
-  { label: 'Register account', done: true },
-  { label: 'Upload GST & PAN', done: true },
-  { label: 'Add first listing', done: true },
-  { label: 'Upload photos', done: false },
-  { label: 'Set availability calendar', done: false },
+  { key: 'accountRegistered', label: 'Register account' },
+  { key: 'identityDocsUploaded', label: 'Upload GST & PAN', nav: 'settings' },
+  { key: 'firstListingAdded', label: 'Add first listing', action: 'addListing' },
+  { key: 'photosUploaded', label: 'Upload photos', nav: 'listings' },
+  { key: 'availabilityConfigured', label: 'Set availability calendar', nav: 'calendar' },
 ];
 
 export const LISTING_NAMES = ['BKC LED Screen', 'Andheri Flyover', 'Powai IT Park LED'];
