@@ -244,3 +244,82 @@ export function getListingStatusBadge(status) {
     }
   }
 }
+
+/**
+ * Maps a backend BillboardStatus to a three-stage lifecycle stepper model
+ * (Draft -> Pending -> Active). A rejected or suspended listing turns the final
+ * stage into an `error` node (Rejected / Suspended) instead of Active.
+ *
+ * Each returned step carries a `state` of 'done' | 'current' | 'upcoming' | 'error'
+ * so the UI can pair every node with an icon AND a label (never colour alone).
+ *
+ * @param {string} status backend BillboardStatus (DRAFT, PENDING_APPROVAL, ACTIVE, REJECTED, SUSPENDED)
+ * @returns {{
+ *   steps: Array<{ key: string, label: string, state: 'done'|'current'|'upcoming'|'error' }>,
+ *   status: string,
+ *   error: null | 'rejected' | 'suspended',
+ *   action: 'submit' | 'view' | 'resubmit' | 'contact' | 'manage',
+ *   summary: string,
+ * }}
+ */
+export function getListingLifecycle(status) {
+  const norm = status ? String(status).trim().toUpperCase() : '';
+
+  const isPending =
+    norm === 'PENDING_APPROVAL' || norm === 'PENDING_VERIFICATION' || norm === 'UNDER_REVIEW';
+  const isActive = norm === 'ACTIVE' || norm === 'AVAILABLE' || norm === 'BOOKED';
+  const isRejected = norm === 'REJECTED';
+  const isSuspended = norm === 'SUSPENDED';
+
+  // Index of the stage the listing currently sits at: 0 = Draft, 1 = Pending, 2 = final.
+  let current = 0;
+  if (isPending) current = 1;
+  else if (isActive || isRejected || isSuspended) current = 2;
+
+  const error = isRejected ? 'rejected' : isSuspended ? 'suspended' : null;
+
+  const base = [
+    { key: 'draft', label: 'Draft' },
+    { key: 'pending', label: 'Pending' },
+    { key: 'active', label: 'Active' },
+  ];
+
+  const steps = base.map((s, i) => {
+    let state;
+    if (i < current) state = 'done';
+    else if (i === current) state = 'current';
+    else state = 'upcoming';
+
+    let label = s.label;
+    if (i === 2) {
+      if (error === 'rejected') {
+        state = 'error';
+        label = 'Rejected';
+      } else if (error === 'suspended') {
+        state = 'error';
+        label = 'Suspended';
+      } else if (isActive) {
+        state = 'done';
+      }
+    }
+    return { key: s.key, label, state };
+  });
+
+  let action = 'manage';
+  if (norm === 'DRAFT' || norm === '') action = 'submit';
+  else if (isPending) action = 'view';
+  else if (isRejected) action = 'resubmit';
+  else if (isSuspended) action = 'contact';
+
+  const summary = isPending
+    ? 'Pending review'
+    : isActive
+      ? 'Active'
+      : isRejected
+        ? 'Rejected'
+        : isSuspended
+          ? 'Suspended'
+          : 'Draft (not submitted)';
+
+  return { steps, status: norm, error, action, summary };
+}
