@@ -497,6 +497,14 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
             type: 'UNIPOLE',
             status: 'DRAFT',
           },
+          // Second listing so the owner is not on their last billboard — otherwise
+          // the per-listing Delete button is disabled by the last-listing guard (#115).
+          {
+            id: 404,
+            name: 'Active Billboard',
+            type: 'UNIPOLE',
+            status: 'ACTIVE',
+          },
         ])
         .mockResolvedValue([]);
       vi.spyOn(ownerListingApi, 'deleteListing').mockResolvedValue({});
@@ -521,7 +529,8 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
         expect(screen.getByRole('alert')).toBeDefined();
       });
 
-      fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+      // Delete the first (draft) listing; both cards now render an enabled Delete.
+      fireEvent.click(screen.getAllByRole('button', { name: /^delete$/i })[0]);
       await waitFor(() => {
         expect(screen.getByRole('button', { name: /delete listing/i })).toBeDefined();
       });
