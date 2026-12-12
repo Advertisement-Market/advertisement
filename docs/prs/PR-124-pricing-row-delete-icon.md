@@ -61,7 +61,7 @@ At desktop width the full row — Duration, Rate, Discount vs Base, Notes, and t
 - [x] The delete control remains a real `<button>` with `aria-label="Remove package"` and a `title` tooltip.
 - [x] Keyboard focus and activation are unchanged.
 - [x] The action column header is marked `aria-hidden` (decorative spacer) so screen readers are not given an empty column label.
-- [x] Responsive: the grid columns were trimmed and the fixed `600px` row min-width removed so the table fits common form widths; the sticky action column guarantees the control is reachable even when the table does scroll.
+- [x] Responsive: the grid columns were trimmed and the oversized `600px` min-width corrected to `584px` — the exact sum of the five track minimums (150 + 84 + 96 + 130 + 40), the four 12px gaps, and the 36px horizontal padding — applied identically to both `.pricing-table-header` and `.pricing-table-row` so their columns stay aligned and no spurious 584–599px horizontal scroll band appears; the sticky action column guarantees the control is reachable even when the table does scroll on very narrow containers.
 
 ---
 
