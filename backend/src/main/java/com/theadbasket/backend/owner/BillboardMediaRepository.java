@@ -20,6 +20,9 @@ public interface BillboardMediaRepository extends JpaRepository<BillboardMedia, 
 
     long countByBillboardIdAndCategory(Long billboardId, MediaCategory category);
 
+    /** True if the owner has at least one media item of the given category across any of their listings. */
+    boolean existsByBillboard_User_IdAndCategory(Long userId, MediaCategory category);
+
     Optional<BillboardMedia> findFirstByBillboardIdAndCategoryOrderByDisplayOrderAsc(Long billboardId, MediaCategory category);
 
     @Query("SELECT m FROM BillboardMedia m WHERE m.billboard.id = :billboardId AND m.isCover = true")

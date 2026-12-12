@@ -16,6 +16,20 @@ public interface BillboardAvailabilityBlockRepository extends JpaRepository<Bill
     List<BillboardAvailabilityBlock> findByBillboardIdAndBlockTypeOrderByStartDateAsc(
             Long billboardId, AvailabilityBlockType blockType);
 
+    /**
+     * True when the owner has set at least one availability block of the given type on any of their
+     * listings. Joins blocks (which carry only {@code billboardId}) to the owner's listings by id.
+     */
+    @Query("""
+        SELECT CASE WHEN COUNT(b) > 0 THEN true ELSE false END
+        FROM BillboardAvailabilityBlock b, com.theadbasket.backend.owner.BillboardListing l
+        WHERE b.billboardId = l.id
+          AND l.user.id = :userId
+          AND b.blockType = :blockType
+        """)
+    boolean existsOwnerBlockForUser(
+            @Param("userId") Long userId, @Param("blockType") AvailabilityBlockType blockType);
+
     @Query("""
         SELECT b FROM BillboardAvailabilityBlock b
         WHERE b.billboardId = :billboardId
