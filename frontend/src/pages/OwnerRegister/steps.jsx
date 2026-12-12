@@ -364,10 +364,7 @@ export function Step2() {
   const biz = usePincode('f_bizPin', 'f_bizCity', 'f_bizState');
   const cityErr = useFieldError('f_bizCity', [v.required('Please enter your city.'), v.city()]);
   const stateErr = useFieldError('f_bizState', [v.required('Please enter your state.'), v.state()]);
-  const companyPhoneErr = useFieldError('f_companyPhone', [
-    v.telephone(),
-    v.maxLength(20, 'Phone number must be at most 20 characters.'),
-  ]);
+  const companyPhoneErr = useFieldError('f_companyPhone', [v.telephone()]);
   const { field, setField } = useRegister();
 
   return (
@@ -405,20 +402,23 @@ export function Step2() {
               <span className="phone-prefix">+91</span>
               <input
                 id="f_companyPhone"
-                type="text"
+                type="tel"
+                inputMode="numeric"
                 name="f_companyPhone"
-                maxLength={20}
+                maxLength={10}
                 className={cn('form-control', companyPhoneErr.invalidClass)}
-                placeholder="20 2222 3333 or 98765 43210"
+                placeholder="2022223333 or 9876543210"
                 value={field('f_companyPhone')}
-                onChange={(e) => setField('f_companyPhone', e.target.value)}
+                onChange={(e) =>
+                  setField('f_companyPhone', e.target.value.replace(/\D/g, '').slice(0, 10))
+                }
                 onBlur={companyPhoneErr.onBlur}
               />
             </div>
             {companyPhoneErr.show ? (
               <FieldError show={companyPhoneErr.show} error={companyPhoneErr.error} />
             ) : (
-              <div className="form-hint">Landline or mobile phone number</div>
+              <div className="form-hint">10-digit landline or mobile number (digits only)</div>
             )}
           </div>
         </FormRow>

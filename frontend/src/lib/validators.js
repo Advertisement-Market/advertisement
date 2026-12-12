@@ -9,8 +9,9 @@ export const MSG = {
   required: 'This field is required.',
   email: 'Enter a valid email address.',
   phone: 'Enter a valid 10-digit mobile number.',
-  // Office/landline numbers: keep in sync with backend ValidationPatterns.PHONE.
-  telephone: 'Enter a valid phone number.',
+  // Company phone (landline or mobile): exactly 10 digits, no spaces/+/separators.
+  // Keep in sync with backend ValidationPatterns.PHONE_DIGITS_MESSAGE.
+  telephone: 'Enter a valid 10-digit phone number.',
   number: 'Enter a valid number.',
   url: 'Enter a valid URL (https://…).',
   // Keep in sync with backend ValidationPatterns.PINCODE_MESSAGE
@@ -40,10 +41,10 @@ export const phone =
   (v) =>
     isEmpty(v) || String(v).replace(/\D/g, '').length === 10 ? null : msg;
 
-// General phone (office/landline): digits, spaces, +, -, 10-20 chars.
-// Mirrors backend ValidationPatterns.PHONE so a formatted number like
-// "+91 20 2222 3333" validates identically on both sides.
-const TELEPHONE_RE = /^[0-9+\-\s]{10,20}$/;
+// Company phone: exactly 10 digits and nothing else (the national subscriber number;
+// the "+91" country code is shown in the UI and not stored). Mirrors backend
+// ValidationPatterns.PHONE_DIGITS_OPTIONAL so a value validates identically on both sides.
+const TELEPHONE_RE = /^[0-9]{10}$/;
 export const telephone =
   (msg = MSG.telephone) =>
   (v) =>
