@@ -15,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.Mock;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -90,6 +91,9 @@ class OwnerListingServiceTest {
         );
         owner = new User("Vikram", "Kumar", "owner@example.com", "hash", "9876543210", Role.OWNER);
         org.springframework.test.util.ReflectionTestUtils.setField(owner, "id", 1L);
+        // deleteListing locks the owner's User row first (per-owner serialization); lenient so the
+        // many non-delete tests don't trip strict-stub checks.
+        lenient().when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
     }
 
     @AfterEach
