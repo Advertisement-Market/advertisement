@@ -471,6 +471,127 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
       cleanup();
       vi.restoreAllMocks();
     });
+
+    it('clears reviewErrors from sessionStorage when an authenticated owner deletes a listing', async () => {
+      const { cleanup, render, screen, waitFor, fireEvent } =
+        await import('@testing-library/react');
+      const { MemoryRouter, Routes, Route } = await import('react-router-dom');
+      const { OwnerDashboard } = await import('./OwnerDashboard');
+      const { AuthContext } = await import('@/context/AuthContext');
+      const { ToastProvider } = await import('@/context/ToastProvider');
+      const { ownerListingApi } = await import('@/features/owner/ownerListingApi');
+      const { notificationApi } = await import('@/features/notification/notificationApi');
+
+      cleanup();
+      sessionStorage.clear();
+      sessionStorage.setItem(
+        'ad_basket_review_errors_1',
+        JSON.stringify({ 303: 'At least 2 daylight photos are required to submit for review.' }),
+      );
+
+      vi.spyOn(ownerListingApi, 'getListings')
+        .mockResolvedValueOnce([
+          {
+            id: 303,
+            name: 'Draft Billboard Incomplete Photos',
+            type: 'UNIPOLE',
+            status: 'DRAFT',
+          },
+        ])
+        .mockResolvedValue([]);
+      vi.spyOn(ownerListingApi, 'deleteListing').mockResolvedValue({});
+      vi.spyOn(notificationApi, 'getNotifications').mockResolvedValue({
+        notifications: [],
+        unreadCount: 0,
+      });
+
+      render(
+        <AuthContext.Provider value={{ user: { id: 1, firstName: 'Ramesh', role: 'OWNER' } }}>
+          <ToastProvider>
+            <MemoryRouter initialEntries={['/owners/dashboard?tab=listings']}>
+              <Routes>
+                <Route path="/owners/dashboard" element={<OwnerDashboard />} />
+              </Routes>
+            </MemoryRouter>
+          </ToastProvider>
+        </AuthContext.Provider>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByRole('alert')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /delete listing/i })).toBeDefined();
+      });
+      fireEvent.click(screen.getByRole('button', { name: /delete listing/i }));
+
+      await waitFor(() => {
+        expect(ownerListingApi.deleteListing).toHaveBeenCalledWith(303);
+        expect(sessionStorage.getItem('ad_basket_review_errors_1')).toBeNull();
+      });
+
+      cleanup();
+      vi.restoreAllMocks();
+    });
+
+    it('prunes stale photo reviewErrors when listings update with 2+ DAY_PHOTO images', async () => {
+      const { cleanup, render, screen, waitFor } = await import('@testing-library/react');
+      const { MemoryRouter, Routes, Route } = await import('react-router-dom');
+      const { OwnerDashboard } = await import('./OwnerDashboard');
+      const { AuthContext } = await import('@/context/AuthContext');
+      const { ToastProvider } = await import('@/context/ToastProvider');
+      const { ownerListingApi } = await import('@/features/owner/ownerListingApi');
+      const { notificationApi } = await import('@/features/notification/notificationApi');
+
+      cleanup();
+      sessionStorage.clear();
+      sessionStorage.setItem(
+        'ad_basket_review_errors_1',
+        JSON.stringify({ 303: 'At least 2 daylight photos are required to submit for review.' }),
+      );
+
+      vi.spyOn(ownerListingApi, 'getListings').mockResolvedValue([
+        {
+          id: 303,
+          name: 'Draft Billboard Complete Photos',
+          type: 'UNIPOLE',
+          status: 'DRAFT',
+          media: [
+            { id: 1, category: 'DAY_PHOTO' },
+            { id: 2, category: 'DAY_PHOTO' },
+          ],
+        },
+      ]);
+      vi.spyOn(notificationApi, 'getNotifications').mockResolvedValue({
+        notifications: [],
+        unreadCount: 0,
+      });
+
+      render(
+        <AuthContext.Provider value={{ user: { id: 1, firstName: 'Ramesh', role: 'OWNER' } }}>
+          <ToastProvider>
+            <MemoryRouter initialEntries={['/owners/dashboard?tab=listings']}>
+              <Routes>
+                <Route path="/owners/dashboard" element={<OwnerDashboard />} />
+              </Routes>
+            </MemoryRouter>
+          </ToastProvider>
+        </AuthContext.Provider>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Draft Billboard Complete Photos')).toBeDefined();
+        expect(sessionStorage.getItem('ad_basket_review_errors_1')).toBeNull();
+      });
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByRole('button', { name: /action required/i })).toBeNull();
+
+      cleanup();
+      vi.restoreAllMocks();
+    });
   });
 
   describe('OwnerDashboard Overview - My Listings section', () => {
