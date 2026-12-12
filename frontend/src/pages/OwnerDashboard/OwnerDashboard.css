@@ -2313,6 +2313,26 @@
   }
 
   /* Listing lifecycle stepper (Draft -> Pending -> Active) — issue #106 */
+  /* Right-anchored action cluster: the status stepper sits on its own row above
+     the action buttons so every card's stepper shares the same right edge (and,
+     since the stepper is a fixed width, the same left edge) — they line up
+     vertically down the list regardless of which status-specific buttons render. */
+  .lcf-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .lcf-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
   .lsx-stepper {
     display: flex;
     align-items: flex-start;

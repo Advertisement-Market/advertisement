@@ -71,6 +71,8 @@ The flat `<span>` chip in `listing-card-full` is replaced by `<ListingStatusStep
 
 `getListingStatusBadge` is retained — it still drives the compact chip in the Overview "recent listings" list.
 
+**Alignment across cards.** The stepper and the status-specific buttons are laid out as a right-anchored column (`.lcf-actions` → `flex-direction: column; align-items: flex-end`): the stepper sits on its own row above the buttons (`.lcf-action-row`). Because the stepper is a fixed width (three 56px nodes + two 18px connectors) and is pinned to the card's right edge, every card's stepper shares the same left/right edge and the `Draft → Pending → Active` nodes line up vertically down the list — regardless of which (variable-width) action buttons render for each status. Previously the stepper shared one wrapping row with those buttons, so differing button widths pushed each card's stepper to a different horizontal position.
+
 ---
 
 ## 4. Testing

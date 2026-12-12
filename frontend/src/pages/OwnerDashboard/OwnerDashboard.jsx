@@ -1323,90 +1323,92 @@ function Listings({
                       </div>
                     )}
                   </div>
-                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div className="lcf-actions">
                     <ListingStatusStepper status={l.status} />
-                    {showCautionBadge && (
+                    <div className="lcf-action-row">
+                      {showCautionBadge && (
+                        <button
+                          type="button"
+                          className="lcf-caution-badge"
+                          title="Click to view required action before submitting for review"
+                          onClick={() =>
+                            onOpenReviewAlert &&
+                            onOpenReviewAlert(
+                              l,
+                              missingRequiredPhotos
+                                ? 'Listing cannot be submitted for review — at least 2 daylight photos are required. Click "Edit & Fix" to upload at least 2 daylight photos, then submit again.'
+                                : null,
+                            )
+                          }
+                        >
+                          <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                            <line x1="12" y1="9" x2="12" y2="13" />
+                            <line x1="12" y1="17" x2="12.01" y2="17" />
+                          </svg>
+                          Action required
+                        </button>
+                      )}
+                      {/* State-appropriate actions (issue #106) */}
+                      {statusUpper === 'DRAFT' && (
+                        <>
+                          <button className="btn-ghost btn-sm" onClick={() => onEditListing(l)}>
+                            Continue
+                          </button>
+                          <button
+                            className="btn-teal btn-sm"
+                            onClick={() => onSubmitForReview && onSubmitForReview(l)}
+                            disabled={submittingId === l.id}
+                          >
+                            {submittingId === l.id ? 'Submitting...' : 'Submit for Review'}
+                          </button>
+                        </>
+                      )}
+                      {isPending && (
+                        <span style={{ fontSize: 11.5, color: '#b45309', fontWeight: 500 }}>
+                          In review — view only
+                        </span>
+                      )}
+                      {isLive && (
+                        <>
+                          <button className="btn-ghost btn-sm" onClick={() => onEditListing(l)}>
+                            Edit
+                          </button>
+                          <button
+                            className="btn-teal btn-sm"
+                            onClick={() => showToast(`"${l.name}" boosted for 7 days!`, 'success')}
+                          >
+                            Boost
+                          </button>
+                        </>
+                      )}
+                      {statusUpper === 'REJECTED' && (
+                        <button className="btn-teal btn-sm" onClick={() => onEditListing(l)}>
+                          Edit &amp; Resubmit
+                        </button>
+                      )}
+                      {statusUpper === 'SUSPENDED' && (
+                        <span style={{ fontSize: 11.5, color: '#be123c', fontWeight: 500 }}>
+                          Contact support to restore
+                        </span>
+                      )}
                       <button
-                        type="button"
-                        className="lcf-caution-badge"
-                        title="Click to view required action before submitting for review"
-                        onClick={() =>
-                          onOpenReviewAlert &&
-                          onOpenReviewAlert(
-                            l,
-                            missingRequiredPhotos
-                              ? 'Listing cannot be submitted for review — at least 2 daylight photos are required. Click "Edit & Fix" to upload at least 2 daylight photos, then submit again.'
-                              : null,
-                          )
-                        }
+                        className="btn-danger btn-sm"
+                        onClick={() => onDeleteListing && onDeleteListing(l)}
                       >
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.3"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                          <line x1="12" y1="9" x2="12" y2="13" />
-                          <line x1="12" y1="17" x2="12.01" y2="17" />
-                        </svg>
-                        Action required
+                        Delete
                       </button>
-                    )}
-                    {/* State-appropriate actions (issue #106) */}
-                    {statusUpper === 'DRAFT' && (
-                      <>
-                        <button className="btn-ghost btn-sm" onClick={() => onEditListing(l)}>
-                          Continue
-                        </button>
-                        <button
-                          className="btn-teal btn-sm"
-                          onClick={() => onSubmitForReview && onSubmitForReview(l)}
-                          disabled={submittingId === l.id}
-                        >
-                          {submittingId === l.id ? 'Submitting...' : 'Submit for Review'}
-                        </button>
-                      </>
-                    )}
-                    {isPending && (
-                      <span style={{ fontSize: 11.5, color: '#b45309', fontWeight: 500 }}>
-                        In review — view only
-                      </span>
-                    )}
-                    {isLive && (
-                      <>
-                        <button className="btn-ghost btn-sm" onClick={() => onEditListing(l)}>
-                          Edit
-                        </button>
-                        <button
-                          className="btn-teal btn-sm"
-                          onClick={() => showToast(`"${l.name}" boosted for 7 days!`, 'success')}
-                        >
-                          Boost
-                        </button>
-                      </>
-                    )}
-                    {statusUpper === 'REJECTED' && (
-                      <button className="btn-teal btn-sm" onClick={() => onEditListing(l)}>
-                        Edit &amp; Resubmit
-                      </button>
-                    )}
-                    {statusUpper === 'SUSPENDED' && (
-                      <span style={{ fontSize: 11.5, color: '#be123c', fontWeight: 500 }}>
-                        Contact support to restore
-                      </span>
-                    )}
-                    <button
-                      className="btn-danger btn-sm"
-                      onClick={() => onDeleteListing && onDeleteListing(l)}
-                    >
-                      Delete
-                    </button>
+                    </div>
                   </div>
                 </div>
                 {statusUpper === 'DRAFT' && reviewErrors[l.id] && (
