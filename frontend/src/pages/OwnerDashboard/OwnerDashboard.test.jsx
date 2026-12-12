@@ -497,6 +497,14 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
             type: 'UNIPOLE',
             status: 'DRAFT',
           },
+          // Second listing so the owner is not on their last billboard — otherwise
+          // the per-listing Delete button is disabled by the last-listing guard (#115).
+          {
+            id: 404,
+            name: 'Active Billboard',
+            type: 'UNIPOLE',
+            status: 'ACTIVE',
+          },
         ])
         .mockResolvedValue([]);
       vi.spyOn(ownerListingApi, 'deleteListing').mockResolvedValue({});
@@ -521,7 +529,8 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
         expect(screen.getByRole('alert')).toBeDefined();
       });
 
-      fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+      // Delete the first (draft) listing; both cards now render an enabled Delete.
+      fireEvent.click(screen.getAllByRole('button', { name: /^delete$/i })[0]);
       await waitFor(() => {
         expect(screen.getByRole('button', { name: /delete listing/i })).toBeDefined();
       });
@@ -1162,6 +1171,76 @@ describe('OwnerDashboard Billboard Type LOV helpers', () => {
       expect(() => {
         resolvePromise([]);
       }).not.toThrow();
+
+      cleanup();
+      vi.restoreAllMocks();
+    });
+  });
+
+  describe('OwnerDashboard - last-listing Delete guard', () => {
+    async function renderListingsTab(mockListings) {
+      const { render, screen, waitFor } = await import('@testing-library/react');
+      const { MemoryRouter, Routes, Route } = await import('react-router-dom');
+      const { OwnerDashboard } = await import('./OwnerDashboard');
+      const { AuthContext } = await import('@/context/AuthContext');
+      const { ToastProvider } = await import('@/context/ToastProvider');
+      const { ownerListingApi } = await import('@/features/owner/ownerListingApi');
+      const { notificationApi } = await import('@/features/notification/notificationApi');
+
+      vi.spyOn(ownerListingApi, 'getListings').mockResolvedValue(mockListings);
+      vi.spyOn(notificationApi, 'getNotifications').mockResolvedValue({
+        notifications: [],
+        unreadCount: 0,
+      });
+
+      render(
+        <AuthContext.Provider value={{ user: { id: 1, firstName: 'Ramesh', role: 'OWNER' } }}>
+          <ToastProvider>
+            <MemoryRouter initialEntries={['/owners/dashboard?tab=listings']}>
+              <Routes>
+                <Route path="/owners/dashboard" element={<OwnerDashboard />} />
+              </Routes>
+            </MemoryRouter>
+          </ToastProvider>
+        </AuthContext.Provider>,
+      );
+
+      return { screen, waitFor };
+    }
+
+    it('disables the per-listing Delete button with a tooltip when the owner has only one listing', async () => {
+      const { cleanup } = await import('@testing-library/react');
+      cleanup();
+
+      const { screen } = await renderListingsTab([
+        { id: 401, name: 'Only Billboard', type: 'UNIPOLE', status: 'APPROVED' },
+      ]);
+
+      const deleteBtn = await screen.findByRole('button', { name: /^delete$/i });
+      expect(deleteBtn.disabled).toBe(true);
+      expect(deleteBtn.getAttribute('title')).toBe('You must have at least one billboard listing');
+
+      cleanup();
+      vi.restoreAllMocks();
+    });
+
+    it('enables the Delete button (no tooltip) when the owner has more than one listing', async () => {
+      const { cleanup, waitFor } = await import('@testing-library/react');
+      cleanup();
+
+      const { screen } = await renderListingsTab([
+        { id: 402, name: 'First Billboard', type: 'UNIPOLE', status: 'APPROVED' },
+        { id: 403, name: 'Second Billboard', type: 'GANTRY', status: 'APPROVED' },
+      ]);
+
+      await waitFor(() => expect(screen.getByText('First Billboard')).toBeDefined());
+
+      const deleteBtns = screen.getAllByRole('button', { name: /^delete$/i });
+      expect(deleteBtns).toHaveLength(2);
+      deleteBtns.forEach((btn) => {
+        expect(btn.disabled).toBe(false);
+        expect(btn.getAttribute('title')).toBeNull();
+      });
 
       cleanup();
       vi.restoreAllMocks();

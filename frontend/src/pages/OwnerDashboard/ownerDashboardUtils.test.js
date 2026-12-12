@@ -399,6 +399,10 @@ describe('ownerDashboardUtils', () => {
       expect(states(null)).toEqual(['current', 'upcoming', 'upcoming']);
       expect(states('WAT')).toEqual(['current', 'upcoming', 'upcoming']);
       expect(getListingLifecycle(null).action).toBe('submit');
+      // Unknown statuses fall back to the Draft stage, so their action must be
+      // the Draft action ('submit') too — not 'manage'.
+      expect(getListingLifecycle('WAT').action).toBe('submit');
+      expect(getListingLifecycle('WAT').summary).toBe('Draft (not submitted)');
     });
   });
 });

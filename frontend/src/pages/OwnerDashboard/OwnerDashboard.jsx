@@ -16,6 +16,7 @@ import {
   formatListingMonthlyPrice,
   getListingStatusBadge,
   getListingCardColor,
+  getListingLifecycle,
 } from './ownerDashboardUtils';
 import {
   NAV,
@@ -1197,6 +1198,9 @@ function Listings({
     return queryMatch && statusMatch;
   });
 
+  // An owner must always keep at least one billboard listing.
+  const isOnlyListing = listings.length <= 1;
+
   return (
     <div className="page active">
       <PageHeader
@@ -1271,10 +1275,9 @@ function Listings({
             const meta = l.meta || formatListingMeta(l);
             const priceText = l.price || formatListingMonthlyPrice(l);
             const statusUpper = (l.status || '').toUpperCase();
-            const isPending = ['PENDING_APPROVAL', 'PENDING_VERIFICATION', 'UNDER_REVIEW'].includes(
-              statusUpper,
-            );
-            const isLive = ['ACTIVE', 'AVAILABLE', 'BOOKED'].includes(statusUpper);
+            // Single source of truth for status-driven actions: the same helper the
+            // stepper uses. action is one of submit | view | manage | resubmit | contact.
+            const lifecycleAction = getListingLifecycle(l.status).action;
             const dayPhotoCount = getDayPhotoCount(l);
             const missingRequiredPhotos = statusUpper === 'DRAFT' && dayPhotoCount < 2;
             const showCautionBadge =
@@ -1359,8 +1362,8 @@ function Listings({
                           Action required
                         </button>
                       )}
-                      {/* State-appropriate actions (issue #106) */}
-                      {statusUpper === 'DRAFT' && (
+                      {/* State-appropriate actions (issue #106), driven by the lifecycle action */}
+                      {lifecycleAction === 'submit' && (
                         <>
                           <button className="btn-ghost btn-sm" onClick={() => onEditListing(l)}>
                             Continue
@@ -1374,12 +1377,12 @@ function Listings({
                           </button>
                         </>
                       )}
-                      {isPending && (
+                      {lifecycleAction === 'view' && (
                         <span style={{ fontSize: 11.5, color: '#b45309', fontWeight: 500 }}>
                           In review — view only
                         </span>
                       )}
-                      {isLive && (
+                      {lifecycleAction === 'manage' && (
                         <>
                           <button className="btn-ghost btn-sm" onClick={() => onEditListing(l)}>
                             Edit
@@ -1392,12 +1395,12 @@ function Listings({
                           </button>
                         </>
                       )}
-                      {statusUpper === 'REJECTED' && (
+                      {lifecycleAction === 'resubmit' && (
                         <button className="btn-teal btn-sm" onClick={() => onEditListing(l)}>
                           Edit &amp; Resubmit
                         </button>
                       )}
-                      {statusUpper === 'SUSPENDED' && (
+                      {lifecycleAction === 'contact' && (
                         <span style={{ fontSize: 11.5, color: '#be123c', fontWeight: 500 }}>
                           Contact support to restore
                         </span>
@@ -1405,6 +1408,10 @@ function Listings({
                       <button
                         className="btn-danger btn-sm"
                         onClick={() => onDeleteListing && onDeleteListing(l)}
+                        disabled={isOnlyListing}
+                        title={
+                          isOnlyListing ? 'You must have at least one billboard listing' : undefined
+                        }
                       >
                         Delete
                       </button>

@@ -23,10 +23,11 @@ import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 
 /**
- * Exercises the shared phone regexes (ValidationPatterns.PHONE / PHONE_OPTIONAL)
- * through OwnerRegistrationRequest.companyPhone, covering issue #44: a formatted
- * company phone with a country code and spaces must pass, and the {10,20} length
- * boundary must still reject over-long or malformed input.
+ * Exercises the company-phone regex (ValidationPatterns.PHONE_DIGITS_OPTIONAL)
+ * through OwnerRegistrationRequest.companyPhone, covering issue #101: the company
+ * phone must be exactly 10 digits (the national subscriber number — the +91 prefix
+ * is UI-only), so formatted values with a country code, spaces or separators are
+ * rejected, while a plain 10-digit number or a blank value passes.
  */
 class PhoneValidationTest {
 
@@ -87,13 +88,12 @@ class PhoneValidationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "+91 20 2222 3333", // 16-char formatted landline from issue #44
-        "9876543210",       // plain 10-digit
-        "+91 98765 43210",  // 15-char formatted mobile
-        ""                  // optional: blank is allowed
+        "9876543210", // plain 10-digit mobile
+        "2022223333", // plain 10-digit landline (national number, no STD trunk 0)
+        ""            // optional: blank is allowed
     })
-    @DisplayName("Formatted company phone up to 20 chars passes validation")
-    void formattedCompanyPhone_passes(String companyPhone) {
+    @DisplayName("A plain 10-digit company phone (or blank) passes validation")
+    void digitsOnlyCompanyPhone_passes(String companyPhone) {
         Set<ConstraintViolation<OwnerRegistrationRequest>> violations =
                 validator.validate(ownerWithCompanyPhone(companyPhone));
         assertThat(violations)
@@ -102,16 +102,21 @@ class PhoneValidationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "123456789012345678901", // 21 digits (too long)
-        "12345",                 // too short (< 10)
-        "98765abcde"             // illegal characters
+        "+91 20 2222 3333", // formatted with country code and spaces (allowed pre-#101)
+        "+91 98765 43210",  // formatted mobile
+        "98765 43210",      // internal space
+        "079-1234567",      // separator
+        "123456789012345678901", // far too long
+        "12345",            // too short (< 10)
+        "09876543210",      // 11 digits
+        "98765abcde"        // illegal characters
     })
-    @DisplayName("Company phone outside the allowed format or length fails validation")
+    @DisplayName("Company phone with formatting, separators or wrong length fails validation")
     void invalidCompanyPhone_fails(String companyPhone) {
         Set<ConstraintViolation<OwnerRegistrationRequest>> violations =
                 validator.validate(ownerWithCompanyPhone(companyPhone));
         assertThat(violations)
                 .anyMatch(v -> v.getPropertyPath().toString().equals("companyPhone")
-                        && v.getMessage().equals("Enter a valid phone number."));
+                        && v.getMessage().equals("Enter a valid 10-digit phone number."));
     }
 }

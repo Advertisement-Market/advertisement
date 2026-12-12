@@ -39,7 +39,8 @@ public record OwnerRegistrationRequest(
         @NotBlank(message = "Company name is required.")
         @Size(max = 150)
         String companyName,
-        @Pattern(regexp = ValidationPatterns.PHONE_OPTIONAL, message = "Enter a valid phone number.")
+        @Pattern(regexp = ValidationPatterns.PHONE_DIGITS_OPTIONAL,
+                message = ValidationPatterns.PHONE_DIGITS_MESSAGE)
         String companyPhone,
         @SanitizeText
         @Size(max = 60)

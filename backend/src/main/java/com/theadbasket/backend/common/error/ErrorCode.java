@@ -69,6 +69,7 @@ public enum ErrorCode {
     MINIMUM_DAY_PHOTOS_REQUIRED("error.media.minDayPhotosRequired"),
     MEDIA_CAP_EXCEEDED("error.media.capExceeded"),
     LISTING_CAP_EXCEEDED("error.listing.capExceeded"),
+    LISTING_MIN_REQUIRED("error.listing.minRequired"),
     LISTING_SUSPENDED("error.listing.suspended"),
     INVALID_STATUS_TRANSITION("error.listing.invalidTransition"),
     SERVICE_UNAVAILABLE("error.service.unavailable"),

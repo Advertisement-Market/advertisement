@@ -1445,7 +1445,7 @@ describe('Mobile & Email Verification, Step 1 Hierarchy, Company Phone & Passwor
     expect(screen.getByText(/Mobile Number Verification/i)).toBeDefined();
   });
 
-  it('displays greyed-out country code (+91) for Company Phone and allows landlines without 10-digit restrictions', () => {
+  it('displays greyed-out country code (+91) for Company Phone and accepts a landline as 10 stripped digits', () => {
     render(
       <MemoryRouter>
         <OwnerRegister initialStep={2} />
@@ -1456,9 +1456,10 @@ describe('Mobile & Email Verification, Step 1 Hierarchy, Company Phone & Passwor
     const prefixElements = screen.getAllByText('+91');
     expect(prefixElements.some((el) => el.classList.contains('phone-prefix'))).toBe(true);
 
-    const compPhoneInput = screen.getByPlaceholderText(/20 2222 3333 or 98765 43210/i);
-    // Enter landline format
+    const compPhoneInput = screen.getByPlaceholderText(/2022223333 or 9876543210/i);
+    // A spaced landline is reduced to its 10 digits on input and still passes.
     fireEvent.change(compPhoneInput, { target: { value: '20 2222 3333' } });
+    expect(compPhoneInput.value).toBe('2022223333');
 
     // Fill other required Step 2 fields
     fireEvent.change(screen.getByPlaceholderText(/Sharma Outdoor Advertising Pvt\. Ltd\./i), {
@@ -1888,6 +1889,21 @@ describe('OwnerRegister Wiring & Input Constraints', () => {
     expect(showToast).toHaveBeenCalledWith('Password must be at most 72 characters long.', 'error');
   });
 
+  it('strips non-digits from company phone on input and caps it at 10 digits', () => {
+    render(
+      <MemoryRouter>
+        <OwnerRegister initialStep={2} />
+      </MemoryRouter>,
+    );
+
+    const compPhoneInput = screen.getByPlaceholderText(/2022223333 or 9876543210/i);
+    // Letters, spaces and separators are rejected on input; only digits remain, capped at 10.
+    fireEvent.change(compPhoneInput, { target: { value: '98765-43210abc99' } });
+    expect(compPhoneInput.value).toBe('9876543210');
+    fireEvent.blur(compPhoneInput);
+    expect(compPhoneInput.classList.contains('invalid')).toBe(false);
+  });
+
   it('marks company phone invalid with inline warning on blur and blocks Step 2 Next when malformed', () => {
     render(
       <MemoryRouter>
@@ -1895,12 +1911,12 @@ describe('OwnerRegister Wiring & Input Constraints', () => {
       </MemoryRouter>,
     );
 
-    const compPhoneInput = screen.getByPlaceholderText(/20 2222 3333 or 98765 43210/i);
+    const compPhoneInput = screen.getByPlaceholderText(/2022223333 or 9876543210/i);
     fireEvent.change(compPhoneInput, { target: { value: '123' } });
     fireEvent.blur(compPhoneInput);
 
     expect(compPhoneInput.classList.contains('invalid')).toBe(true);
-    expect(screen.getByText('Enter a valid phone number.')).toBeDefined();
+    expect(screen.getByText('Enter a valid 10-digit phone number.')).toBeDefined();
 
     const showToast = vi.fn();
     expect(
@@ -1916,7 +1932,10 @@ describe('OwnerRegister Wiring & Input Constraints', () => {
         showToast,
       }),
     ).toBe(false);
-    expect(showToast).toHaveBeenCalledWith('Please enter a valid company phone number.', 'error');
+    expect(showToast).toHaveBeenCalledWith(
+      'Please enter a valid 10-digit company phone number.',
+      'error',
+    );
   });
 
   it('enforces Step 3 integer dimension ranges (step=1, no decimals) and marks invalid Step 3 fields red', () => {

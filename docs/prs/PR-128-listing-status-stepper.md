@@ -45,7 +45,7 @@ getListingLifecycle('PENDING_APPROVAL')
 - Stage index: `DRAFT` → 0, pending states → 1, `ACTIVE`/`REJECTED`/`SUSPENDED` → 2.
 - Each step's `state` is `done` (before current), `current` (at the stage), or `upcoming` (after).
 - For `REJECTED` / `SUSPENDED`, the final node's `state` becomes `error` and its label becomes "Rejected" / "Suspended" (replacing "Active").
-- `action` is `submit` (draft) / `view` (pending) / `resubmit` (rejected) / `contact` (suspended) / `manage` (active).
+- `action` is `submit` / `view` (pending) / `manage` (active) / `resubmit` (rejected) / `contact` (suspended). It **defaults to `submit`**, so an unknown status — which already falls back to the Draft stage for `steps`/`summary` — also gets the Draft action, rather than inconsistently reporting `manage`.
 - Input is upper-cased and trimmed; pending aliases (`PENDING_VERIFICATION`, `UNDER_REVIEW`) and active aliases (`AVAILABLE`, `BOOKED`) are handled; null/unknown falls back to the draft stage.
 
 ---
@@ -59,7 +59,7 @@ getListingLifecycle('PENDING_APPROVAL')
 
 ### Card integration (`OwnerDashboard.jsx`)
 
-The flat `<span>` chip in `listing-card-full` is replaced by `<ListingStatusStepper status={l.status} />`, and the action row is now gated by state:
+The flat `<span>` chip in `listing-card-full` is replaced by `<ListingStatusStepper status={l.status} />`. The card reads `getListingLifecycle(l.status).action` — the **same helper the stepper uses** — as the single source of truth for which buttons render, instead of re-deriving the status-to-stage mapping locally. The action row is gated on that `action`:
 
 | State | Actions |
 | --- | --- |

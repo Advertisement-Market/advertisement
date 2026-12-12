@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 /**
@@ -220,19 +220,34 @@ describe('OwnerDashboard — Profile tab API wiring', () => {
     renderProfileTab();
     await waitFor(() => expect(prefCheckbox('Weekly digest').checked).toBe(false));
 
-    // Two quick toggles on different keys → two concurrent PUTs (seq 1, then seq 2).
+    // Two toggles on different keys → two concurrent PUTs (seq 1, then seq 2). Await the re-render
+    // after each click so the second toggle reads the updated state (matching discrete user events),
+    // instead of relying on React flush timing between two synchronous clicks.
     fireEvent.click(prefCheckbox('Weekly digest')); // seq 1: weeklyDigest -> true
+    await waitFor(() => expect(prefCheckbox('Weekly digest').checked).toBe(true));
+    expect(deferreds).toHaveLength(1);
+
     fireEvent.click(prefCheckbox('Payment confirmations')); // seq 2: paymentConfirmations -> true
+    await waitFor(() => expect(prefCheckbox('Payment confirmations').checked).toBe(true));
     expect(deferreds).toHaveLength(2);
+    // seq 1's payload carries the newer weeklyDigest:true but the older paymentConfirmations:false.
+    expect(deferreds[0].payload).toMatchObject({ weeklyDigest: true, paymentConfirmations: false });
+    expect(deferreds[1].payload).toMatchObject({ weeklyDigest: true, paymentConfirmations: true });
 
     // Resolve the LATEST request first; its server state is applied.
-    deferreds[1].resolve(deferreds[1].payload);
-    await waitFor(() => expect(prefCheckbox('Payment confirmations').checked).toBe(true));
+    await act(async () => {
+      deferreds[1].resolve(deferreds[1].payload);
+    });
+    expect(prefCheckbox('Payment confirmations').checked).toBe(true);
+    expect(prefCheckbox('Weekly digest').checked).toBe(true);
 
-    // Now resolve the STALE first request. Its payload still has paymentConfirmations:false, so if it
-    // were applied it would clobber the newer toggle — the seq guard must drop it.
-    deferreds[0].resolve(deferreds[0].payload);
-    await waitFor(() => expect(prefCheckbox('Weekly digest').checked).toBe(true));
+    // Now resolve the STALE first request. Its payload has paymentConfirmations:false, so if it were
+    // applied it would clobber the newer toggle — the seq guard must drop it. Flush its continuation
+    // with act() so any erroneous state update would have landed before we assert.
+    await act(async () => {
+      deferreds[0].resolve(deferreds[0].payload);
+    });
+    expect(prefCheckbox('Weekly digest').checked).toBe(true);
     expect(prefCheckbox('Payment confirmations').checked).toBe(true);
   });
 });

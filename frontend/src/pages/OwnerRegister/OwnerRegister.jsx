@@ -131,11 +131,8 @@ export function validate(step, { data, showToast, user }) {
       return fail('Company name must be at most 150 characters.');
     if (d('f_companyReg') && !isValidCompanyReg(d('f_companyReg')))
       return fail('Please enter a valid Company Registration / CIN number.');
-    if (
-      d('f_companyPhone') &&
-      (telephone()(d('f_companyPhone')) || d('f_companyPhone').length > 20)
-    )
-      return fail('Please enter a valid company phone number.');
+    if (d('f_companyPhone') && telephone()(d('f_companyPhone')))
+      return fail('Please enter a valid 10-digit company phone number.');
     if (d('f_gst') && !isValidGst(d('f_gst')))
       return fail('Please enter a valid 15-character GSTIN.');
     if (!d('f_bizAddr1')) return fail('Please enter your address.');

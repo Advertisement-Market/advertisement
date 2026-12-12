@@ -305,9 +305,11 @@ export function getListingLifecycle(status) {
     return { key: s.key, label, state };
   });
 
-  let action = 'manage';
-  if (norm === 'DRAFT' || norm === '') action = 'submit';
-  else if (isPending) action = 'view';
+  // Default to 'submit' so unknown statuses — which fall back to the Draft stage
+  // for steps/summary above — get a consistent Draft action instead of 'manage'.
+  let action = 'submit';
+  if (isPending) action = 'view';
+  else if (isActive) action = 'manage';
   else if (isRejected) action = 'resubmit';
   else if (isSuspended) action = 'contact';
 

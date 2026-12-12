@@ -473,6 +473,24 @@ class OwnerMediaSyncIntegrationTest {
         assertThat(billboardListingRepository.findById(listing.getId())).isPresent();
         assertThat(billboardMediaRepository.findByBillboardIdOrderByDisplayOrderAscCreatedTsAsc(listing.getId())).isNotEmpty();
 
+        // Owner must retain at least one listing after delete, so add a second one.
+        BillboardListing keeper = new BillboardListing();
+        keeper.setUser(owner);
+        keeper.setName("Keeper LED");
+        keeper.setAddress(Address.of("201 SV Road", "Near Station", "Bandra", "Mumbai", "Maharashtra", "400050"));
+        keeper.setType(BillboardType.DIGITAL_SCREEN);
+        keeper.setWidthFt(new BigDecimal("40.00"));
+        keeper.setHeightFt(new BigDecimal("20.00"));
+        keeper.setFacing(FacingDirection.NORTH);
+        keeper.setTrafficType(TrafficType.COMMERCIAL_ZONE);
+        keeper.setAudienceType(AudienceType.COMMUTERS);
+        keeper.setStartPrice(new BigDecimal("150000.00"));
+        keeper.setMinBookingValue(1);
+        keeper.setMinBookingUnit(BookingDurationUnit.MONTHS);
+        keeper.setMinBookingDays(30);
+        keeper.setStatus(BillboardStatus.DRAFT);
+        billboardListingRepository.save(keeper);
+
         // Perform DELETE /api/owner/listings/{id}
         mockMvc.perform(delete("/api/owner/listings/" + listing.getId())
                         .header("Authorization", "Bearer " + ownerToken))
@@ -1031,6 +1049,24 @@ class OwnerMediaSyncIntegrationTest {
         Path documentsDir = Paths.get(uploadDir, "documents", String.valueOf(listing.getId()));
         assertThat(Files.exists(billboardsDir)).isTrue();
         assertThat(Files.exists(documentsDir)).isTrue();
+
+        // Owner must retain at least one listing after delete, so add a second one.
+        BillboardListing keeper = new BillboardListing();
+        keeper.setUser(owner);
+        keeper.setName("Keeper LED");
+        keeper.setAddress(Address.of("201 SV Road", "Near Station", "Bandra", "Mumbai", "Maharashtra", "400050"));
+        keeper.setType(BillboardType.DIGITAL_SCREEN);
+        keeper.setWidthFt(new BigDecimal("40.00"));
+        keeper.setHeightFt(new BigDecimal("20.00"));
+        keeper.setFacing(FacingDirection.NORTH);
+        keeper.setTrafficType(TrafficType.COMMERCIAL_ZONE);
+        keeper.setAudienceType(AudienceType.COMMUTERS);
+        keeper.setStartPrice(new BigDecimal("150000.00"));
+        keeper.setMinBookingValue(1);
+        keeper.setMinBookingUnit(BookingDurationUnit.MONTHS);
+        keeper.setMinBookingDays(30);
+        keeper.setStatus(BillboardStatus.DRAFT);
+        billboardListingRepository.save(keeper);
 
         mockMvc.perform(delete("/api/owner/listings/" + listing.getId())
                         .header("Authorization", "Bearer " + ownerToken))
