@@ -402,8 +402,20 @@ public class OwnerListingService {
 
     @Transactional
     public void deleteListing(Long id, Long userId) {
+        // Lock the owner's User row first (first query in this transaction, OSIV off) so concurrent
+        // deletes for the same owner serialize. Without this, two DELETEs for different listing IDs
+        // each lock only their own row, both read countByUserId == 2, and both delete, leaving the
+        // owner with zero listings and racing past the minimum-listing guard below.
+        userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account not found"));
+
         BillboardListing listing = billboardListingRepository.findByIdAndUserIdForUpdate(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BILLBOARD_NOT_FOUND, "Billboard listing not found"));
+
+        // An owner must always keep at least one billboard listing.
+        if (billboardListingRepository.countByUserId(userId) <= 1) {
+            throw new BadRequestException(ErrorCode.LISTING_MIN_REQUIRED);
+        }
 
         billboardListingRepository.delete(listing);
         log.info("Deleted billboard listing entity id={} for user id={}", id, userId);

@@ -15,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.Mock;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -90,6 +91,9 @@ class OwnerListingServiceTest {
         );
         owner = new User("Vikram", "Kumar", "owner@example.com", "hash", "9876543210", Role.OWNER);
         org.springframework.test.util.ReflectionTestUtils.setField(owner, "id", 1L);
+        // deleteListing locks the owner's User row first (per-owner serialization); lenient so the
+        // many non-delete tests don't trip strict-stub checks.
+        lenient().when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
     }
 
     @AfterEach
@@ -282,6 +286,7 @@ class OwnerListingServiceTest {
     void deleteListing_whenOwned_deletesListing() {
         BillboardListing listing = createSampleListing("Delete Me", owner);
         when(billboardListingRepository.findByIdAndUserIdForUpdate(15L, 1L)).thenReturn(Optional.of(listing));
+        when(billboardListingRepository.countByUserId(1L)).thenReturn(2L);
 
         ownerListingService.deleteListing(15L, 1L);
 
@@ -295,6 +300,7 @@ class OwnerListingServiceTest {
     void deleteListing_whenTransactionActive_defersDirectoryDeletionUntilAfterCommit() {
         BillboardListing listing = createSampleListing("Delete Me", owner);
         when(billboardListingRepository.findByIdAndUserIdForUpdate(15L, 1L)).thenReturn(Optional.of(listing));
+        when(billboardListingRepository.countByUserId(1L)).thenReturn(2L);
 
         TransactionSynchronizationManager.initSynchronization();
         try {
@@ -322,6 +328,7 @@ class OwnerListingServiceTest {
     void deleteListing_whenTransactionRollsBack_doesNotDeletePhysicalDirectory() {
         BillboardListing listing = createSampleListing("Rollback Me", owner);
         when(billboardListingRepository.findByIdAndUserIdForUpdate(15L, 1L)).thenReturn(Optional.of(listing));
+        when(billboardListingRepository.countByUserId(1L)).thenReturn(2L);
 
         TransactionSynchronizationManager.initSynchronization();
         try {
@@ -346,6 +353,7 @@ class OwnerListingServiceTest {
     void deleteListing_whenAfterCommitThrows_doesNotPropagateException() {
         BillboardListing listing = createSampleListing("Delete Error", owner);
         when(billboardListingRepository.findByIdAndUserIdForUpdate(15L, 1L)).thenReturn(Optional.of(listing));
+        when(billboardListingRepository.countByUserId(1L)).thenReturn(2L);
         doThrow(new RuntimeException("Disk I/O error")).when(fileStorageService).deleteDirectory("billboards/15");
 
         TransactionSynchronizationManager.initSynchronization();
@@ -374,6 +382,21 @@ class OwnerListingServiceTest {
                 .satisfies(ex -> assertThat(((ResourceNotFoundException) ex).getErrorCode()).isEqualTo(ErrorCode.BILLBOARD_NOT_FOUND));
 
         verify(billboardListingRepository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("deleteListing blocks deleting the owner's only remaining billboard")
+    void deleteListing_whenLastListing_throwsAndDoesNotDelete() {
+        BillboardListing listing = createSampleListing("Only One", owner);
+        when(billboardListingRepository.findByIdAndUserIdForUpdate(15L, 1L)).thenReturn(Optional.of(listing));
+        when(billboardListingRepository.countByUserId(1L)).thenReturn(1L);
+
+        assertThatThrownBy(() -> ownerListingService.deleteListing(15L, 1L))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(ex -> assertThat(((BadRequestException) ex).getErrorCode()).isEqualTo(ErrorCode.LISTING_MIN_REQUIRED));
+
+        verify(billboardListingRepository, never()).delete(any());
+        verify(fileStorageService, never()).deleteDirectory(any());
     }
 
     @Test

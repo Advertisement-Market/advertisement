@@ -123,6 +123,24 @@ class PostgresLockTimeoutIT {
         listing.setStatus(BillboardStatus.ACTIVE);
         final BillboardListing saved = billboardListingRepository.save(listing);
 
+        // Owner must retain at least one listing after delete, so add a second one.
+        BillboardListing keeper = new BillboardListing();
+        keeper.setUser(owner);
+        keeper.setName("Lock Timeout Keeper");
+        keeper.setAddress(Address.of("Keeper St", "Landmark", "City", "Bangalore", "Karnataka", "560001"));
+        keeper.setType(BillboardType.UNIPOLE);
+        keeper.setWidthFt(new BigDecimal("20.0"));
+        keeper.setHeightFt(new BigDecimal("10.0"));
+        keeper.setFacing(FacingDirection.NORTH);
+        keeper.setTrafficType(TrafficType.HIGHWAY);
+        keeper.setAudienceType(AudienceType.COMMUTERS);
+        keeper.setStartPrice(new BigDecimal("50000.00"));
+        keeper.setMinBookingValue(1);
+        keeper.setMinBookingUnit(BookingDurationUnit.MONTHS);
+        keeper.setMinBookingDays(30);
+        keeper.setStatus(BillboardStatus.ACTIVE);
+        billboardListingRepository.save(keeper);
+
         String token = jwtService.generateAccessToken(owner);
 
         CountDownLatch lockAcquiredLatch = new CountDownLatch(1);
