@@ -50,6 +50,7 @@ import {
   dayStatusMapToRanges,
   extractRetryAfterSeconds,
 } from '@/features/availability/availabilityUtils';
+import { ListingStatusStepper } from './ListingStatusStepper';
 import './OwnerDashboard.css';
 
 function BillboardIcon({ type = '', name = '', meta = '', size = 24 }) {
@@ -1201,7 +1202,10 @@ function Listings({
             const meta = l.meta || formatListingMeta(l);
             const priceText = l.price || formatListingMonthlyPrice(l);
             const statusUpper = (l.status || '').toUpperCase();
-            const statusBadge = getListingStatusBadge(l.status);
+            const isPending = ['PENDING_APPROVAL', 'PENDING_VERIFICATION', 'UNDER_REVIEW'].includes(
+              statusUpper,
+            );
+            const isLive = ['ACTIVE', 'AVAILABLE', 'BOOKED'].includes(statusUpper);
 
             return (
               <div className="listing-card-full" key={l.id || l.name}>
@@ -1246,37 +1250,51 @@ function Listings({
                       </div>
                     )}
                   </div>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span
-                      style={{
-                        fontSize: 11.5,
-                        fontWeight: 600,
-                        padding: '3px 9px',
-                        borderRadius: 6,
-                        background: statusBadge.bg,
-                        color: statusBadge.color,
-                      }}
-                    >
-                      {statusBadge.text}
-                    </span>
-                    <button className="btn-ghost btn-sm" onClick={() => onEditListing(l)}>
-                      Edit
-                    </button>
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <ListingStatusStepper status={l.status} />
+                    {/* State-appropriate actions (issue #106) */}
                     {statusUpper === 'DRAFT' && (
-                      <button
-                        className="btn-teal btn-sm"
-                        onClick={() => onSubmitForReview && onSubmitForReview(l)}
-                        disabled={submittingId === l.id}
-                      >
-                        {submittingId === l.id ? 'Submitting...' : 'Submit for Review'}
+                      <>
+                        <button className="btn-ghost btn-sm" onClick={() => onEditListing(l)}>
+                          Continue
+                        </button>
+                        <button
+                          className="btn-teal btn-sm"
+                          onClick={() => onSubmitForReview && onSubmitForReview(l)}
+                          disabled={submittingId === l.id}
+                        >
+                          {submittingId === l.id ? 'Submitting...' : 'Submit for Review'}
+                        </button>
+                      </>
+                    )}
+                    {isPending && (
+                      <span style={{ fontSize: 11.5, color: '#b45309', fontWeight: 500 }}>
+                        In review — view only
+                      </span>
+                    )}
+                    {isLive && (
+                      <>
+                        <button className="btn-ghost btn-sm" onClick={() => onEditListing(l)}>
+                          Edit
+                        </button>
+                        <button
+                          className="btn-teal btn-sm"
+                          onClick={() => showToast(`"${l.name}" boosted for 7 days!`, 'success')}
+                        >
+                          Boost
+                        </button>
+                      </>
+                    )}
+                    {statusUpper === 'REJECTED' && (
+                      <button className="btn-teal btn-sm" onClick={() => onEditListing(l)}>
+                        Edit &amp; Resubmit
                       </button>
                     )}
-                    <button
-                      className="btn-teal btn-sm"
-                      onClick={() => showToast(`"${l.name}" boosted for 7 days!`, 'success')}
-                    >
-                      Boost
-                    </button>
+                    {statusUpper === 'SUSPENDED' && (
+                      <span style={{ fontSize: 11.5, color: '#be123c', fontWeight: 500 }}>
+                        Contact support to restore
+                      </span>
+                    )}
                     <button
                       className="btn-danger btn-sm"
                       onClick={() => onDeleteListing && onDeleteListing(l)}
