@@ -50,16 +50,19 @@ describe('Frontend Field Validators', () => {
     expect(validate('9876543210')).toBeNull();
   });
 
-  it('validates general/office phone numbers (telephone)', () => {
+  it('validates company phone numbers (telephone): exactly 10 digits, nothing else', () => {
     const validate = telephone();
-    // Accepts formatted landline/office numbers up to 20 chars (matches backend PHONE).
-    expect(validate('+91 20 2222 3333')).toBeNull();
+    // Accepts a plain 10-digit national number (the +91 prefix is UI-only).
     expect(validate('9876543210')).toBeNull();
+    expect(validate('2022223333')).toBeNull();
     expect(validate('')).toBeNull(); // optional-friendly
-    // Rejects too-short, too-long, and illegal characters.
-    expect(validate('12345')).toBe(MSG.telephone);
-    expect(validate('123456789012345678901')).toBe(MSG.telephone); // 21 chars
-    expect(validate('98765abcde')).toBe(MSG.telephone);
+    // Rejects formatting (spaces, +, separators), letters, and wrong length.
+    expect(validate('+91 20 2222 3333')).toBe(MSG.telephone);
+    expect(validate('98765 43210')).toBe(MSG.telephone);
+    expect(validate('079-12345678')).toBe(MSG.telephone);
+    expect(validate('12345')).toBe(MSG.telephone); // too short
+    expect(validate('09876543210')).toBe(MSG.telephone); // 11 digits
+    expect(validate('98765abcde')).toBe(MSG.telephone); // letters
   });
 
   it('validates PIN code and GST', () => {

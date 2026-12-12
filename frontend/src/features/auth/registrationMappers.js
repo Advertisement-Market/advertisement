@@ -27,12 +27,15 @@ const trimOrNull = (v) => {
   return s === '' ? null : s;
 };
 
-// Normalizes a phone number: trims and collapses internal whitespace runs to a
-// single space, so a formatted value like "+91  20   2222 3333" stays within the
-// backend's 20-char limit (ValidationPatterns.PHONE_OPTIONAL). Exported for tests.
+// Normalizes a company phone to its digits only: the "+91" country code is shown in the
+// UI and never stored, so any spaces, separators or stray characters are stripped before
+// submission, leaving the national subscriber number (backend expects exactly 10 digits —
+// ValidationPatterns.PHONE_DIGITS_OPTIONAL). Returns null when empty. Exported for tests.
 export const phoneOrNull = (v) => {
   const s = trimOrNull(v);
-  return s == null ? null : s.replace(/\s+/g, ' ');
+  if (s == null) return null;
+  const digits = s.replace(/\D/g, '');
+  return digits === '' ? null : digits;
 };
 
 const toNumber = (v) => {

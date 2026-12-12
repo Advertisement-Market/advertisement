@@ -120,11 +120,11 @@ describe('OwnerRegister — Real-World Human Scenarios & Error Handling', () => 
     );
 
     // Company phone with too few digits
-    const compPhone = screen.getByPlaceholderText(/20 2222 3333 or 98765 43210/i);
+    const compPhone = screen.getByPlaceholderText(/2022223333 or 9876543210/i);
     fireEvent.change(compPhone, { target: { value: '1234' } });
     fireEvent.blur(compPhone);
     expect(compPhone.classList.contains('invalid')).toBe(true);
-    expect(screen.getByText('Enter a valid phone number.')).toBeDefined();
+    expect(screen.getByText('Enter a valid 10-digit phone number.')).toBeDefined();
 
     // Lowercase GST auto-uppercases; invalid GST triggers inline error
     const gstInput = screen.getByPlaceholderText('27AAPFU0939F1Z5');
