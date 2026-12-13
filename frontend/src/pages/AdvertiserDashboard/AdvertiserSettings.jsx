@@ -170,6 +170,8 @@ export function AdvertiserSettings({ onDirtyChange }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
+  const [businessTypes, setBusinessTypes] = useState(BUSINESS_TYPES);
+  const [industryOptions, setIndustryOptions] = useState(INDUSTRIES);
 
   const isMountedRef = useRef(true);
   const lastLoadedPincodeRef = useRef('');
@@ -213,6 +215,25 @@ export function AdvertiserSettings({ onDirtyChange }) {
     setLoadError(null);
     setReloadKey((k) => k + 1);
   };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.allSettled([
+      advertiserApi.getBusinessTypes({ signal: controller.signal }),
+      advertiserApi.getIndustries({ signal: controller.signal }),
+    ]).then(([btRes, indRes]) => {
+      if (btRes.status === 'fulfilled' && Array.isArray(btRes.value) && btRes.value.length > 0) {
+        setBusinessTypes([
+          { value: '', label: 'Select business type' },
+          ...btRes.value.map((o) => o.label),
+        ]);
+      }
+      if (indRes.status === 'fulfilled' && Array.isArray(indRes.value) && indRes.value.length > 0) {
+        setIndustryOptions(indRes.value.map((o) => o.label));
+      }
+    });
+    return () => controller.abort();
+  }, []);
 
   const dirty = useMemo(() => isFormDirty(form, baseline), [form, baseline]);
 
@@ -298,8 +319,8 @@ export function AdvertiserSettings({ onDirtyChange }) {
   };
 
   const allIndustries = useMemo(
-    () => Array.from(new Set([...INDUSTRIES, ...form.industries])),
-    [form.industries],
+    () => Array.from(new Set([...industryOptions, ...form.industries])),
+    [industryOptions, form.industries],
   );
 
   const handleSubmit = async (e) => {
@@ -583,7 +604,7 @@ export function AdvertiserSettings({ onDirtyChange }) {
                 aria-invalid={Boolean(errors.businessType)}
                 aria-describedby={describedBy('businessType')}
               >
-                {BUSINESS_TYPES.map((opt) => {
+                {businessTypes.map((opt) => {
                   const val = typeof opt === 'string' ? opt : opt.value;
                   const label = typeof opt === 'string' ? opt : opt.label;
                   return (

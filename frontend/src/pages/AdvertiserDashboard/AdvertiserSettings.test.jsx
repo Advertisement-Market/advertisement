@@ -24,6 +24,8 @@ vi.mock('@/features/advertiser/advertiserApi', () => ({
   advertiserApi: {
     getProfile: (...args) => getProfileMock(...args),
     updateProfile: (...args) => updateProfileMock(...args),
+    getBusinessTypes: vi.fn(() => Promise.resolve([])),
+    getIndustries: vi.fn(() => Promise.resolve([])),
   },
 }));
 

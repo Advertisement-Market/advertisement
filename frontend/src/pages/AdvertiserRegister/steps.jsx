@@ -4,6 +4,7 @@ import { ROUTES } from '@/lib/routes';
 import * as v from '@/lib/validators';
 import { useAuth } from '@/context/AuthContext';
 import { BUSINESS_TYPES, INDUSTRIES } from '@/features/advertiser/advertiserConstants';
+import { advertiserApi } from '@/features/advertiser/advertiserApi';
 import {
   useRegister,
   usePincode,
@@ -435,6 +436,28 @@ export function Step1() {
 
 /* ── STEP 2 ── */
 export function Step2() {
+  const [businessTypes, setBusinessTypes] = useState(BUSINESS_TYPES);
+  const [industries, setIndustries] = useState(INDUSTRIES);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.allSettled([
+      advertiserApi.getBusinessTypes({ signal: controller.signal }),
+      advertiserApi.getIndustries({ signal: controller.signal }),
+    ]).then(([btRes, indRes]) => {
+      if (btRes.status === 'fulfilled' && Array.isArray(btRes.value) && btRes.value.length > 0) {
+        setBusinessTypes([
+          { value: '', label: 'Select business type' },
+          ...btRes.value.map((o) => o.label),
+        ]);
+      }
+      if (indRes.status === 'fulfilled' && Array.isArray(indRes.value) && indRes.value.length > 0) {
+        setIndustries(indRes.value.map((o) => o.label));
+      }
+    });
+    return () => controller.abort();
+  }, []);
+
   return (
     <div className="step-panel active">
       <StepHeader
@@ -459,7 +482,7 @@ export function Step2() {
             type="select"
             label="Business Type"
             required
-            options={BUSINESS_TYPES}
+            options={businessTypes}
           />
           <Field
             name="f_website"
@@ -483,7 +506,7 @@ export function Step2() {
         <div className="form-group" style={{ marginBottom: 0 }}>
           <MultiSelectDropdown
             group="industries"
-            options={INDUSTRIES}
+            options={industries}
             placeholder="Select one or more industries"
             required="Please select at least one industry category."
           />
