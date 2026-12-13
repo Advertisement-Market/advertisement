@@ -30,6 +30,8 @@ public enum ErrorCode {
     NOTIFICATION_NOT_FOUND("error.notification.notFound"),
     BILLBOARD_NOT_FOUND("error.billboard.notFound"),
     OWNER_PROFILE_NOT_FOUND("error.owner.profile.notFound"),
+    ADVERTISER_PROFILE_NOT_FOUND("error.advertiser.profileNotFound"),
+    GST_ALREADY_EXISTS("error.advertiser.gstAlreadyExists"),
 
     // Google sign-in
     GOOGLE_NOT_CONFIGURED("error.google.notConfigured"),

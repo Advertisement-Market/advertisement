@@ -1,6 +1,7 @@
 package com.theadbasket.backend.registration;
 
 import java.util.ArrayList;
+import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,8 +75,10 @@ public class AdvertiserRegistrationService {
         profile.setCompanyName(request.companyName().trim());
         profile.setBusinessType(request.businessType());
         profile.setWebsite(blankToNull(request.website()));
-        profile.setGstNumber(blankToNull(request.gstNumber()));
-        profile.setPanNumber(blankToNull(request.panNumber()));
+        String gst = blankToNull(request.gstNumber());
+        profile.setGstNumber(gst != null ? gst.toUpperCase(Locale.ROOT) : null);
+        String pan = blankToNull(request.panNumber());
+        profile.setPanNumber(pan != null ? pan.toUpperCase(Locale.ROOT) : null);
         profile.setContactDesignation(request.contactDesignation());
         profile.setContactEmail(request.contactEmail().trim().toLowerCase());
         profile.setAddress(address);
