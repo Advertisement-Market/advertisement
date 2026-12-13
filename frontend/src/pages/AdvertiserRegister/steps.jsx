@@ -33,7 +33,8 @@ import {
   SignedInBanner,
 } from '@/features/register';
 
-const TOTAL = 7;
+// const TOTAL = 7;
+const TOTAL = 5;
 
 const DURATIONS = [
   'Select duration',
@@ -533,7 +534,7 @@ export function Step3() {
         </div>
       </FormSection>
 
-      <RegNav nextLabel="Continue to Project Details" />
+      <RegNav nextLabel="Continue to Verification" />
     </div>
   );
 }
@@ -744,7 +745,7 @@ export function Step6() {
   return (
     <div className="step-panel active">
       <StepHeader
-        step={6}
+        step={4}
         total={TOTAL}
         heading="Verification &"
         headingEm="Attachments"
@@ -923,6 +924,7 @@ export function Step7() {
   const industries = selection('industries');
   const contactName = v('f_firstName');
   const desig = v('f_desig');
+  /*
   const projTitle = v('f_projectTitle');
   const dur = v('f_duration');
 
@@ -950,11 +952,12 @@ export function Step7() {
   const prefText = selection('agencyPref')
     .map((p) => prefLabels[p])
     .join(', ');
+  */
 
   return (
     <div className="step-panel active">
       <StepHeader
-        step={7}
+        step={5}
         total={TOTAL}
         heading="Review &"
         headingEm="Submit"
@@ -1013,6 +1016,7 @@ export function Step7() {
         </ReviewBlock>
       </FormSection>
 
+      {/*
       <FormSection title="Project & Budget">
         <ReviewBlock>
           <ReviewRow
@@ -1038,10 +1042,11 @@ export function Step7() {
           />
         </ReviewBlock>
       </FormSection>
+      */}
 
       <FormSection title="Verification">
         <ReviewBlock>
-          <ReviewRow label="GST Number" value={v('f_gst')} editStep={6} />
+          <ReviewRow label="GST Number" value={v('f_gst')} editStep={4} />
         </ReviewBlock>
       </FormSection>
 

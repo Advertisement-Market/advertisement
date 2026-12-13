@@ -1,6 +1,6 @@
 import { ROUTES } from '@/lib/routes';
 import { RegisterProvider, RegisterShell, useRegister, SuccessScreen } from '@/features/register';
-import { Step1, Step2, Step3, Step4, Step5, Step6, Step7 } from './steps';
+import { Step1, Step2, Step3, /* Step4, Step5, */ Step6, Step7 } from './steps';
 import { useAuth } from '@/context/AuthContext';
 import { mapAdvertiser } from '@/features/auth/registrationMappers';
 import { apiErrorMessage } from '@/lib/apiClient';
@@ -11,8 +11,8 @@ const STEPS = [
   { title: 'Login Setup', desc: 'Email & password' },
   { title: 'Business Information', desc: 'Company, type, industry' },
   { title: 'Contact Details', desc: 'Primary contact & address' },
-  { title: 'Project Details', desc: 'What you want to advertise' },
-  { title: 'Budget & Quotations', desc: 'Budget range, agency prefs' },
+  // { title: 'Project Details', desc: 'What you want to advertise' },
+  // { title: 'Budget & Quotations', desc: 'Budget range, agency prefs' },
   { title: 'Verification & Attachments', desc: 'GST, PAN, brand files' },
   { title: 'Review & Submit', desc: 'Final check, terms' },
 ];
@@ -102,6 +102,7 @@ export function validate(step, { data, selections, showToast, user }) {
     if (!isValidPincode(d('f_pincode')))
       return fail('Please enter a valid 6-digit PIN code (cannot start with 0).');
   }
+  /*
   if (step === 4) {
     if (!d('f_projectTitle')) return fail('Please enter a project title.');
     if (!d('f_projectDesc')) return fail('Please describe your project.');
@@ -120,7 +121,8 @@ export function validate(step, { data, selections, showToast, user }) {
     if ((selections.agencyPref ?? []).length === 0)
       return fail('Please select at least one agency preference.');
   }
-  if (step === 6) {
+  */
+  if (step === 4) {
     const gst = d('f_gst');
     if (gst && gst.length !== 15) return fail('GST Number should be 15 characters.');
   }
@@ -135,7 +137,7 @@ function validateSubmit({ data, showToast }) {
   return true;
 }
 
-const STEP_COMPONENTS = [Step1, Step2, Step3, Step4, Step5, Step6, Step7];
+const STEP_COMPONENTS = [Step1, Step2, Step3, /* Step4, Step5, */ Step6, Step7];
 
 function WizardBody() {
   const { currentStep, submitted } = useRegister();
@@ -171,7 +173,7 @@ export function AdvertiserRegister() {
   return (
     <div className="advertiser-register-page">
       <RegisterProvider
-        totalSteps={7}
+        totalSteps={5}
         validate={(step, ctx) => validate(step, { ...ctx, user })}
         validateSubmit={validateSubmit}
         initialData={prefill}
