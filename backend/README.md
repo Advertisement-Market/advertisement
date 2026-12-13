@@ -214,6 +214,7 @@ mirror the frontend validators in `frontend/src/lib/validators.js`:
   must contain at least one alphanumeric.
 - **Address line** (`ADDRESS_LINE`) — like a display name plus the `#` unit marker.
 - **Footfall** (`FOOTFALL_OPTIONAL`) — digits, letters and a few separators.
+- **Company registration / CIN** (`COMPANY_REG_OPTIONAL`) — optional; 7–21 letters, digits or hyphens.
 
 Each pattern also matches the empty string, so a blank **required** field still reports the single
 `@NotBlank` "… is required" error rather than colliding with a format error. PATCH DTOs that have no

@@ -34,6 +34,7 @@ public static final String PERSON_NAME  = "^$|^[\\p{L}][\\p{L} .'\\-]*$";
 public static final String DISPLAY_NAME = "^$|^(?=.*[\\p{L}0-9])[\\p{L}0-9 &.,'()/+\\-]+$";
 public static final String ADDRESS_LINE = "^$|^(?=.*[\\p{L}0-9])[\\p{L}0-9 #&.,'()/+\\-]+$";
 public static final String FOOTFALL_OPTIONAL = "^$|^(?=.*[\\p{L}0-9])[\\p{L}0-9 ,./+~\\-]+$";
+public static final String COMPANY_REG_OPTIONAL = "^$|^[A-Za-z0-9\\-]{7,21}$";
 // Strict (non-blank) variants for PATCH fields with no @NotBlank:
 public static final String CITY_STATE_REQUIRED   = "^[\\p{L}][\\p{L} .'\\-]*$";
 public static final String DISPLAY_NAME_REQUIRED = "^(?=.*[\\p{L}0-9])[\\p{L}0-9 &.,'()/+\\-]+$";
@@ -58,12 +59,16 @@ Applied across the owner-flow DTOs:
 
 | DTO | Fields |
 | :--- | :--- |
-| `OwnerRegistrationRequest` | firstName, lastName, companyName, addressLine1/2, landmark, city, state |
-| `OwnerOnboardingRequest` | firstName, lastName, companyName, addressLine1/2, landmark, city, state |
-| `OwnerProfileUpdateRequest` (PATCH) | firstName, lastName, companyName, addressLine1/2, landmark, city, state |
+| `OwnerRegistrationRequest` | firstName, lastName, companyName, companyRegNumber, addressLine1/2, landmark, city, state |
+| `OwnerOnboardingRequest` | firstName, lastName, companyName, companyRegNumber, addressLine1/2, landmark, city, state |
+| `OwnerProfileUpdateRequest` (PATCH) | firstName, lastName, companyName, companyRegNumber, addressLine1/2, landmark, city, state |
 | `BillboardListingRequest` | name, addressLine1/2, landmark, city, state, footfall |
 | `BillboardListingCreateRequest` | name, addressLine1/2, landmark, city, state, footfall |
 | `BillboardListingUpdateRequest` (PATCH) | name, addressLine1/2, landmark, city, state, footfall |
+
+The optional **company registration / CIN** number (`companyRegNumber` on the three owner
+account DTOs) is gated by `COMPANY_REG_OPTIONAL` — blank, or 7–21 letters/digits/hyphens —
+mirroring the frontend `COMPANY_REG_RE`, so values like `!@#$` or `123` no longer pass.
 
 LOV-backed fields (type, facing, traffic, audience) are unchanged — they are validated
 against their configured lists (`INVALID_BILLBOARD_TYPE`, etc.).
@@ -84,15 +89,16 @@ against their configured lists (`INVALID_BILLBOARD_TYPE`, etc.).
 
 | Check | Result |
 | :--- | :--- |
-| New `FreeTextFormatValidationTest` | 36 / 36 pass |
+| New `FreeTextFormatValidationTest` | 44 / 44 pass |
 | Backend `AddressValidationTest` / `BillboardDimensionsValidationTest` | 20 / 20, 2 / 2 pass |
-| Backend full suite (`mvn test`) | 533 pass, 0 failures, 9 skipped |
+| Backend full suite (`mvn test`) | 541 pass, 0 failures, 9 skipped |
 | `mvn compile` | clean |
 
 New tests assert: city/state with digits or symbols is rejected with the field message;
 all-symbol names and bad footfall are rejected; legitimate names with spaces,
-apostrophes, `&` and digits pass; PATCH `null` leaves a field unchanged while a present
-garbage value is rejected.
+apostrophes, `&` and digits pass; a company registration number with bad characters or
+out-of-range length is rejected while valid CINs pass; PATCH `null` leaves a field
+unchanged while a present garbage value is rejected.
 
 ## 6. Scope boundaries
 
