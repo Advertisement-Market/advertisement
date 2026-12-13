@@ -77,6 +77,10 @@ export function RegisterProvider({
   );
 
   const replaceData = useCallback((nextData) => setData(nextData ?? {}), []);
+  const replaceSelections = useCallback(
+    (nextSelections) => setSelections(nextSelections ?? {}),
+    [],
+  );
 
   const selection = useCallback((group) => selections[group] ?? [], [selections]);
   const isSelected = useCallback(
@@ -233,6 +237,7 @@ export function RegisterProvider({
       setField,
       mergeData,
       replaceData,
+      replaceSelections,
       selection,
       isSelected,
       toggleSelection,
@@ -258,6 +263,7 @@ export function RegisterProvider({
       setField,
       mergeData,
       replaceData,
+      replaceSelections,
       selection,
       isSelected,
       toggleSelection,

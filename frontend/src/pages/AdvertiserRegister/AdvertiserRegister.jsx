@@ -9,7 +9,7 @@ import { isValidCityOrState, isValidGst, isValidPincode, pan as panValidator, ur
 import {
   saveAdvertiserRegisterDraft,
   loadAdvertiserRegisterDraft,
-  clearAnonAdvertiserDraft,
+  migrateAnonAdvertiserDraftToUser,
   clearAdvertiserRegisterDraft,
 } from './advertiserDraftStorage';
 import './AdvertiserRegister.css';
@@ -124,6 +124,9 @@ export function validate(step, { data, selections, showToast, user }) {
     if (!d('f_email') || !d('f_email').includes('@') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d('f_email')))
       return fail('Please enter a valid email address.');
     if (d('f_email').length > 180) return fail('Email address must be at most 180 characters.');
+    const phoneDigits = d('f_phone').replace(/\D/g, '');
+    if (phoneDigits.length !== 10)
+      return fail('Please enter a valid 10-digit mobile number.');
     if (data.f_loginEmail || user) {
       const contactLower = d('f_email').toLowerCase();
       const loginVerified = String(data.f_verifiedLoginEmail ?? '').trim().toLowerCase() === contactLower;
@@ -131,9 +134,12 @@ export function validate(step, { data, selections, showToast, user }) {
       const authVerified = Boolean(user?.email && user.email.trim().toLowerCase() === contactLower);
       if (!loginVerified && !contactVerified && !authVerified)
         return fail('Please verify your contact email with OTP before continuing.');
+      const phoneVerified = Boolean(
+        data.f_phoneVerified && (!data.f_verifiedPhone || data.f_verifiedPhone === phoneDigits),
+      );
+      if (!phoneVerified)
+        return fail('Please verify your mobile number with OTP before continuing.');
     }
-    if (d('f_phone').replace(/\D/g, '').length !== 10)
-      return fail('Please enter a valid 10-digit mobile number.');
     if (!d('f_addressLine1')) return fail('Please enter your address.');
     if (d('f_addressLine1').length > 300 || d('f_addressLine2').length > 300)
       return fail('Address lines must be at most 300 characters.');
@@ -206,7 +212,7 @@ function WizardBody() {
 }
 
 function DraftAndAuthSync({ user }) {
-  const { data, selections, submitted, replaceData } = useRegister();
+  const { data, selections, submitted, replaceData, replaceSelections } = useRegister();
   const prevUserIdRef = useRef(user?.id ?? null);
   const skipNextSaveRef = useRef(false);
 
@@ -217,8 +223,7 @@ function DraftAndAuthSync({ user }) {
     prevUserIdRef.current = nextId;
 
     if (prevId == null && nextId != null && user) {
-      clearAnonAdvertiserDraft();
-      const userDraft = loadAdvertiserRegisterDraft(nextId);
+      const userDraft = migrateAnonAdvertiserDraftToUser(nextId) || loadAdvertiserRegisterDraft(nextId);
       skipNextSaveRef.current = true;
       replaceData({
         ...(userDraft?.fields || {}),
@@ -226,10 +231,11 @@ function DraftAndAuthSync({ user }) {
         f_email: userDraft?.fields?.f_email || user.email || '',
         f_firstName: userDraft?.fields?.f_firstName || user.firstName || '',
       });
+      replaceSelections(userDraft?.selections || {});
     } else if (prevId != null && nextId == null) {
       skipNextSaveRef.current = true;
     }
-  }, [user, replaceData]);
+  }, [user, replaceData, replaceSelections]);
 
   useEffect(() => {
     if (submitted) return;

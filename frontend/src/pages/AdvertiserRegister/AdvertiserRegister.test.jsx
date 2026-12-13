@@ -5,6 +5,7 @@ import { AuthContext } from '@/context/AuthContext';
 import { RegisterProvider } from '@/features/register';
 import { Step1, Step3 } from './steps';
 import { validate as validateAdvertiser } from './AdvertiserRegister';
+import { mapAdvertiser } from '@/features/auth/registrationMappers';
 import { MSG } from '@/lib/validators';
 
 describe('AdvertiserRegister Pincode Validation', () => {
@@ -98,5 +99,31 @@ describe('AdvertiserRegister Pincode Validation', () => {
     // Use same email in Step 3 -> automatically shows Email verified without re-verifying
     fireEvent.click(screen.getByRole('button', { name: /Use same email as Login Setup/i }));
     expect(screen.getAllByText('Email verified')).toHaveLength(2);
+  });
+
+  it('requires mobile OTP in Step 3 wizard flow and omits project in mapAdvertiser when skipped', () => {
+    const showToast = vi.fn();
+    const res = validateAdvertiser(3, {
+      data: {
+        ...baseData,
+        f_pincode: '560001',
+        f_loginEmail: 'rohan@example.com',
+        f_verifiedLoginEmail: 'rohan@example.com',
+        f_phoneVerified: false,
+      },
+      selections: {},
+      showToast,
+    });
+    expect(res).toBe(false);
+    expect(showToast).toHaveBeenCalledWith(
+      'Please verify your mobile number with OTP before continuing.',
+      'error',
+    );
+
+    const mapped = mapAdvertiser(
+      { ...baseData, f_pincode: '560001', f_loginEmail: 'rohan@example.com', f_termsAccept: true },
+      { industries: ['FMCG'] },
+    );
+    expect(mapped.project).toBeNull();
   });
 });

@@ -161,6 +161,53 @@ export function loadAdvertiserRegisterDraft(userId = null, now = () => Date.now(
   }
 }
 
+/** Migrates a non-expired `:anon` draft to the newly signed-in user's scope, dropping login email. */
+export function migrateAnonAdvertiserDraftToUser(userId, now = () => Date.now()) {
+  if (userId == null) return null;
+  const storage = getStorage();
+  if (!storage) return null;
+  const anonKey = draftKeyFor(null);
+  try {
+    const raw = storage.getItem(anonKey);
+    if (!raw) return null;
+    storage.removeItem(anonKey);
+    const parsed = JSON.parse(raw);
+    const currentTs = now();
+    const hardCap =
+      typeof parsed?.createdAt === 'number'
+        ? parsed.createdAt + ADVERTISER_DRAFT_MAX_AGE_MS
+        : parsed?.expiresAt;
+    if (
+      !parsed ||
+      typeof parsed.expiresAt !== 'number' ||
+      currentTs >= parsed.expiresAt ||
+      currentTs >= hardCap
+    ) {
+      return null;
+    }
+    const fields = pickAllowlisted(parsed.fields, { excludeLoginEmail: true });
+    const selections = pickSelections(parsed.selections);
+    if (Object.keys(fields).length === 0 && Object.keys(selections).length === 0) {
+      return null;
+    }
+    const envelope = {
+      createdAt: typeof parsed.createdAt === 'number' ? parsed.createdAt : currentTs,
+      expiresAt: parsed.expiresAt,
+      fields,
+      selections,
+    };
+    storage.setItem(draftKeyFor(userId), JSON.stringify(envelope));
+    return { fields, selections };
+  } catch {
+    try {
+      storage.removeItem(anonKey);
+    } catch {
+      // Ignore storage errors
+    }
+    return null;
+  }
+}
+
 /** Discards only the `:anon` draft. */
 export function clearAnonAdvertiserDraft() {
   const storage = getStorage();
