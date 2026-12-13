@@ -30,31 +30,33 @@ import jakarta.validation.constraints.Size;
 public record BillboardListingUpdateRequest(
         @SanitizeText
         @Size(max = 150)
-        @Pattern(regexp = "^(?!\\s*$).+", message = "Billboard name cannot be blank.")
+        @Pattern(regexp = ValidationPatterns.DISPLAY_NAME_REQUIRED, message = ValidationPatterns.DISPLAY_NAME_MESSAGE)
         String name,
 
         // ── Address fields ──
         @SanitizeText
         @Size(max = 300)
-        @Pattern(regexp = "^(?!\\s*$).+", message = "Address line 1 cannot be blank.")
+        @Pattern(regexp = ValidationPatterns.ADDRESS_LINE_REQUIRED, message = ValidationPatterns.ADDRESS_LINE_MESSAGE)
         String addressLine1,
 
         @SanitizeText
         @Size(max = 300)
+        @Pattern(regexp = ValidationPatterns.ADDRESS_LINE_OPTIONAL, message = ValidationPatterns.ADDRESS_LINE_MESSAGE)
         String addressLine2,
 
         @SanitizeText
         @Size(max = 200)
+        @Pattern(regexp = ValidationPatterns.ADDRESS_LINE_OPTIONAL, message = ValidationPatterns.ADDRESS_LINE_MESSAGE)
         String landmark,
 
         @SanitizeText
         @Size(max = 100)
-        @Pattern(regexp = "^(?!\\s*$).+", message = "City cannot be blank.")
+        @Pattern(regexp = ValidationPatterns.CITY_STATE_REQUIRED, message = ValidationPatterns.CITY_MESSAGE)
         String city,
 
         @SanitizeText
         @Size(max = 100)
-        @Pattern(regexp = "^(?!\\s*$).+", message = "State cannot be blank.")
+        @Pattern(regexp = ValidationPatterns.CITY_STATE_REQUIRED, message = ValidationPatterns.STATE_MESSAGE)
         String state,
 
         @SanitizeText
@@ -112,6 +114,7 @@ public record BillboardListingUpdateRequest(
 
         @SanitizeText
         @Size(max = 60)
+        @Pattern(regexp = ValidationPatterns.FOOTFALL_OPTIONAL, message = ValidationPatterns.FOOTFALL_MESSAGE)
         String footfall,
 
         @Positive(message = "Starting price must be positive.")
