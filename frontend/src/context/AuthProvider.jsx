@@ -4,6 +4,7 @@ import { authStorage } from '@/lib/authStorage';
 import { authApi } from '@/features/auth/authApi';
 import { registerSessionRefreshedHandler, resetSessionExpiryGuard } from '@/lib/apiClient';
 import { clearOwnerRegisterDraft } from '@/pages/OwnerRegister/ownerDraftStorage';
+import { clearAdvertiserRegisterDraft } from '@/pages/AdvertiserRegister/advertiserDraftStorage';
 
 /**
  * Holds the authenticated user and exposes login / register / onboarding / logout actions.
@@ -23,6 +24,7 @@ export function AuthProvider({ children }) {
   const clearSessionLocal = useCallback(() => {
     authStorage.clear();
     clearOwnerRegisterDraft();
+    clearAdvertiserRegisterDraft();
     setUser(null);
   }, []);
 

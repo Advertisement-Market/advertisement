@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ROUTES } from '@/lib/routes';
 import { RegisterProvider, RegisterShell, useRegister, SuccessScreen } from '@/features/register';
 import { Step1, Step2, Step3, /* Step4, Step5, */ Step6, Step7 } from './steps';
@@ -5,6 +6,12 @@ import { useAuth } from '@/context/AuthContext';
 import { mapAdvertiser } from '@/features/auth/registrationMappers';
 import { apiErrorMessage } from '@/lib/apiClient';
 import { isValidCityOrState, isValidGst, isValidPincode, pan as panValidator, url as urlValidator } from '@/lib/validators';
+import {
+  saveAdvertiserRegisterDraft,
+  loadAdvertiserRegisterDraft,
+  clearAnonAdvertiserDraft,
+  clearAdvertiserRegisterDraft,
+} from './advertiserDraftStorage';
 import './AdvertiserRegister.css';
 
 const STEPS = [
@@ -198,14 +205,61 @@ function WizardBody() {
   return <Step />;
 }
 
+function DraftAndAuthSync({ user }) {
+  const { data, selections, submitted, replaceData } = useRegister();
+  const prevUserIdRef = useRef(user?.id ?? null);
+  const skipNextSaveRef = useRef(false);
+
+  useEffect(() => {
+    const prevId = prevUserIdRef.current;
+    const nextId = user?.id ?? null;
+    if (prevId === nextId) return;
+    prevUserIdRef.current = nextId;
+
+    if (prevId == null && nextId != null && user) {
+      clearAnonAdvertiserDraft();
+      const userDraft = loadAdvertiserRegisterDraft(nextId);
+      skipNextSaveRef.current = true;
+      replaceData({
+        ...(userDraft?.fields || {}),
+        f_loginEmail: user.email || '',
+        f_email: userDraft?.fields?.f_email || user.email || '',
+        f_firstName: userDraft?.fields?.f_firstName || user.firstName || '',
+      });
+    } else if (prevId != null && nextId == null) {
+      skipNextSaveRef.current = true;
+    }
+  }, [user, replaceData]);
+
+  useEffect(() => {
+    if (submitted) return;
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
+    }
+    saveAdvertiserRegisterDraft(data, selections, user?.id ?? null);
+  }, [data, selections, user?.id, submitted]);
+
+  return null;
+}
+
 export function AdvertiserRegister() {
   const { registerAdvertiser, user } = useAuth();
-  const prefill = user
-    ? { f_loginEmail: user.email, f_email: user.email, f_firstName: user.firstName || '' }
-    : {};
+  const savedDraft = loadAdvertiserRegisterDraft(user?.id ?? null);
+  const prefill = {
+    ...(savedDraft?.fields || {}),
+    ...(user
+      ? {
+          f_loginEmail: user.email,
+          f_email: savedDraft?.fields?.f_email || user.email,
+          f_firstName: savedDraft?.fields?.f_firstName || user.firstName || '',
+        }
+      : {}),
+  };
   const onSubmit = async ({ data, selections }) => {
     try {
       await registerAdvertiser(mapAdvertiser(data, selections));
+      clearAdvertiserRegisterDraft();
     } catch (err) {
       throw new Error(apiErrorMessage(err), { cause: err });
     }
@@ -217,13 +271,16 @@ export function AdvertiserRegister() {
         validate={(step, ctx) => validate(step, { ...ctx, user })}
         validateSubmit={validateSubmit}
         initialData={prefill}
+        initialSelections={savedDraft?.selections}
         onSubmit={onSubmit}
       >
+        <DraftAndAuthSync user={user} />
         <RegisterShell
           tagline="Advertiser Registration"
           steps={STEPS}
           signInTo={ROUTES.advertisers}
           cancelTo={ROUTES.advertisers}
+          onCancel={clearAdvertiserRegisterDraft}
         >
           <WizardBody />
         </RegisterShell>

@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { authStorage } from './authStorage';
 import { clearOwnerRegisterDraft } from '@/pages/OwnerRegister/ownerDraftStorage';
+import { clearAdvertiserRegisterDraft } from '@/pages/AdvertiserRegister/advertiserDraftStorage';
 
 /** Backend base URL (override with VITE_API_URL; defaults to '' to use reverse proxies). */
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '';
@@ -93,6 +94,7 @@ export function resetSessionExpiryGuard() {
 function notifySessionExpired(reason = 'SESSION_EXPIRED') {
   authStorage.clear();
   clearOwnerRegisterDraft();
+  clearAdvertiserRegisterDraft();
   if (!sessionExpiryNotified) {
     sessionExpiryNotified = true;
     sessionExpiredHandler?.({ reason });

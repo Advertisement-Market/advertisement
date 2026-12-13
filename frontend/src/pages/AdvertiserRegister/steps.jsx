@@ -526,7 +526,12 @@ export function Step3() {
   const { field, setField, showToast } = useRegister();
   const { isAuthenticated, user } = useAuth();
   const phone = field('f_phone');
-  const phoneOk = phone.replace(/\D/g, '').length === 10;
+  const phoneDigits = phone.replace(/\D/g, '');
+  const phoneOk = phoneDigits.length === 10;
+  const phoneVerified = Boolean(
+    field('f_phoneVerified') &&
+      (!field('f_verifiedPhone') || field('f_verifiedPhone') === phoneDigits),
+  );
   const contactEmail = String(field('f_email') || '').trim().toLowerCase();
   const contactEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail);
   const contactEmailVerified = Boolean(
@@ -670,6 +675,8 @@ export function Step3() {
           <OtpBoxes
             channel="phone"
             disabled={!phoneOk}
+            verified={phoneVerified}
+            onVerified={() => setField('f_verifiedPhone', phoneDigits)}
             dest={() => `+91 ${phone.trim() || 'your number'}`}
           />
         </div>
