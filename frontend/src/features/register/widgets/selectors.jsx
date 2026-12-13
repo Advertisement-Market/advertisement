@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { useRegister } from '../RegisterContext';
+import { FieldError } from './fields';
 
 const OptionCheck = (
   <span className="ms-option-check">
@@ -65,19 +66,29 @@ const PillCheck = (
 );
 
 /** Chips + dropdown multi-select bound to a selection `group`. */
-export function MultiSelectDropdown({ group, options, placeholder }) {
-  const { selection, isSelected, toggleSelection } = useRegister();
+export function MultiSelectDropdown({ group, options, placeholder, required }) {
+  const { selection, isSelected, toggleSelection, revealErrors } = useRegister();
   const [open, setOpen] = useState(false);
+  const [touched, setTouched] = useState(false);
   const wrapRef = useRef(null);
-  useClickOutside(wrapRef, () => setOpen(false), open);
+  useClickOutside(
+    wrapRef,
+    () => {
+      setOpen(false);
+      setTouched(true);
+    },
+    open,
+  );
 
   const selected = selection(group);
+  const errMsg = typeof required === 'string' ? required : 'Please select at least one option.';
+  const showErr = Boolean(required) && (touched || revealErrors) && selected.length === 0;
 
   return (
     <div className="ms-wrap" ref={wrapRef}>
       <button
         type="button"
-        className={cn('ms-trigger', open && 'open')}
+        className={cn('ms-trigger', open && 'open', showErr && 'invalid')}
         onClick={() => setOpen((v) => !v)}
       >
         <div className="ms-trigger-inner">
@@ -121,6 +132,7 @@ export function MultiSelectDropdown({ group, options, placeholder }) {
           );
         })}
       </div>
+      <FieldError show={showErr} error={errMsg} />
     </div>
   );
 }
