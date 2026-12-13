@@ -4,7 +4,7 @@ import { Step1, Step2, Step3, /* Step4, Step5, */ Step6, Step7 } from './steps';
 import { useAuth } from '@/context/AuthContext';
 import { mapAdvertiser } from '@/features/auth/registrationMappers';
 import { apiErrorMessage } from '@/lib/apiClient';
-import { isValidPincode } from '@/lib/validators';
+import { isValidCityOrState, isValidGst, isValidPincode, pan as panValidator, url as urlValidator } from '@/lib/validators';
 import './AdvertiserRegister.css';
 
 const STEPS = [
@@ -74,30 +74,58 @@ export function validate(step, { data, selections, showToast, user }) {
     if (!user) {
       // Anonymous: creating the account here — email + password required.
       const email = d('f_loginEmail');
-      if (!email || !email.includes('@')) return fail('Please enter a valid login email.');
-      if (pw.length < 8) return fail('Password must be at least 8 characters.');
-      if (pw !== confirm) return fail('Passwords do not match.');
+      if (!email || !email.includes('@') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        return fail('Please enter a valid email address.');
+      if (email.length > 180) return fail('Email address must be at most 180 characters.');
+      if (!pw) return fail('Please set a password for your account.');
+      if (pw.length < 8) return fail('Password must be at least 8 characters long.');
+      if (pw.length > 72) return fail('Password must be at most 72 characters long.');
+      if (!/[A-Z]/.test(pw)) return fail('Password must contain at least one uppercase letter.');
+      if (!/[0-9]/.test(pw)) return fail('Password must contain at least one number.');
+      if (!/[^A-Za-z0-9]/.test(pw))
+        return fail('Password must contain at least one special symbol.');
+      if (pw !== confirm)
+        return fail('Passwords do not match. Please re-enter your password to confirm.');
     } else if (!user.hasPassword && pw) {
       // Google account setting an optional password — validate only if one was typed.
-      if (pw.length < 8) return fail('Password must be at least 8 characters.');
-      if (pw !== confirm) return fail('Passwords do not match.');
+      if (pw.length < 8) return fail('Password must be at least 8 characters long.');
+      if (pw.length > 72) return fail('Password must be at most 72 characters long.');
+      if (!/[A-Z]/.test(pw)) return fail('Password must contain at least one uppercase letter.');
+      if (!/[0-9]/.test(pw)) return fail('Password must contain at least one number.');
+      if (!/[^A-Za-z0-9]/.test(pw))
+        return fail('Password must contain at least one special symbol.');
+      if (pw !== confirm)
+        return fail('Passwords do not match. Please re-enter your password to confirm.');
     }
   }
   if (step === 2) {
     if (!d('f_companyName')) return fail('Please enter your company name.');
+    if (d('f_companyName').length > 150)
+      return fail('Company name must be at most 150 characters.');
     if (!d('f_businessType')) return fail('Please select a business type.');
     if ((selections.industries ?? []).length === 0)
       return fail('Please select at least one industry category.');
+    if (d('f_website') && urlValidator()(d('f_website')))
+      return fail('Enter a valid URL (https://…).');
   }
   if (step === 3) {
     if (!d('f_firstName')) return fail("Please enter the contact person's name.");
+    if (d('f_firstName').length > 80) return fail('First name must be at most 80 characters.');
     if (!d('f_desig')) return fail('Please enter a designation.');
-    if (!d('f_email')) return fail('Please enter an email address.');
+    if (!d('f_email') || !d('f_email').includes('@') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d('f_email')))
+      return fail('Please enter a valid email address.');
+    if (d('f_email').length > 180) return fail('Email address must be at most 180 characters.');
     if (d('f_phone').replace(/\D/g, '').length !== 10)
       return fail('Please enter a valid 10-digit mobile number.');
-    if (!d('f_addressLine1')) return fail('Please enter your office address.');
+    if (!d('f_addressLine1')) return fail('Please enter your address.');
+    if (d('f_addressLine1').length > 300 || d('f_addressLine2').length > 300)
+      return fail('Address lines must be at most 300 characters.');
     if (!d('f_city')) return fail('Please enter your city.');
+    if (!isValidCityOrState(d('f_city')))
+      return fail('Please enter a valid city name (letters and spaces only).');
     if (!d('f_state')) return fail('Please enter your state.');
+    if (!isValidCityOrState(d('f_state')))
+      return fail('Please enter a valid state name (letters and spaces only).');
     if (!d('f_pincode')) return fail('Please enter your pincode.');
     if (!isValidPincode(d('f_pincode')))
       return fail('Please enter a valid 6-digit PIN code (cannot start with 0).');
@@ -124,7 +152,9 @@ export function validate(step, { data, selections, showToast, user }) {
   */
   if (step === 4) {
     const gst = d('f_gst');
-    if (gst && gst.length !== 15) return fail('GST Number should be 15 characters.');
+    if (gst && !isValidGst(gst)) return fail('Please enter a valid 15-character GSTIN.');
+    const pan = d('f_pan');
+    if (pan && panValidator()(pan)) return fail('Enter a valid PAN (e.g. AAAAA0000A).');
   }
   return true;
 }
