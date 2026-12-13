@@ -63,7 +63,7 @@ class AdvertiserProfileServiceTest {
                 "Aarav", "Mehta", "9876543210",
                 "Nimbus Foods Pvt. Ltd.", "Corporate", "https://nimbusfoods.in",
                 "27aabcn1234f1z5", "aabcn1234f", "Marketing Director",
-                "Marketing@NimbusFoods.IN", List.of("FMCG", "Retail"),
+                "Marketing@NimbusFoods.IN", List.of("FMCG", "Fashion"),
                 "Plot 42", "Vashi", "Near Mall", "Navi Mumbai", "Maharashtra", "400703");
     }
 

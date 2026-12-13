@@ -1,12 +1,15 @@
 package com.theadbasket.backend.registration;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.theadbasket.backend.advertiser.AdvertiserInputNormalizer;
 
 import com.theadbasket.backend.advertiser.AdvertiserProfile;
 import com.theadbasket.backend.advertiser.AdvertiserProfileRepository;
@@ -58,6 +61,9 @@ public class AdvertiserRegistrationService {
 
         }
 
+        String website = AdvertiserInputNormalizer.normalizeWebsite(request.website());
+        List<String> industries = AdvertiserInputNormalizer.normalizeIndustries(request.industries());
+
         User user = accountRegistrar.attachOrCreate(currentUserId, request.firstName().trim(),
                 request.lastName(), request.accountEmail(), request.password(), request.contactPhone(),
                 Role.ADVERTISER);
@@ -74,15 +80,13 @@ public class AdvertiserRegistrationService {
         profile.setUser(user);
         profile.setCompanyName(request.companyName().trim());
         profile.setBusinessType(request.businessType());
-        profile.setWebsite(blankToNull(request.website()));
-        String gst = blankToNull(request.gstNumber());
-        profile.setGstNumber(gst != null ? gst.toUpperCase(Locale.ROOT) : null);
-        String pan = blankToNull(request.panNumber());
-        profile.setPanNumber(pan != null ? pan.toUpperCase(Locale.ROOT) : null);
+        profile.setWebsite(website);
+        profile.setGstNumber(AdvertiserInputNormalizer.normalizeCode(request.gstNumber()));
+        profile.setPanNumber(AdvertiserInputNormalizer.normalizeCode(request.panNumber()));
         profile.setContactDesignation(request.contactDesignation());
-        profile.setContactEmail(request.contactEmail().trim().toLowerCase());
+        profile.setContactEmail(request.contactEmail().trim().toLowerCase(Locale.ROOT));
         profile.setAddress(address);
-        profile.setIndustries(new ArrayList<>(request.industries()));
+        profile.setIndustries(new ArrayList<>(industries));
         advertiserProfileRepository.save(profile);
 
         campaignBriefRepository.save(toBrief(request.project(), user));

@@ -155,6 +155,7 @@ class AdvertiserProfileControllerTest {
     void putProfile_validationRejectsMalformedAndMarkupOnlyInputs() throws Exception {
         String[] badPayloads = {
                 validPayloadJson().replace("\"https://nimbusfoods.in\"", "\"javascript:alert(1)\""),
+                validPayloadJson().replace("\"https://nimbusfoods.in\"", "\"data:text/html,<script>alert(1)</script>\""),
                 validPayloadJson().replace("\"https://nimbusfoods.in\"", "\"http://x.y<script>\""),
                 validPayloadJson().replace("\"https://nimbusfoods.in\"", "\"http://bad host\""),
                 validPayloadJson().replace("\"27AABCN1234F1Z5\"", "\"BADGST\""),
@@ -162,6 +163,7 @@ class AdvertiserProfileControllerTest {
                 validPayloadJson().replace("\"400703\"", "\"012345\""),
                 validPayloadJson().replace("\"9876543210\"", "\"123\""),
                 validPayloadJson().replace("[\"FMCG\"]", "[]"),
+                validPayloadJson().replace("[\"FMCG\"]", "[\"Crypto\"]"),
                 validPayloadJson().replace("\"Nimbus Foods Pvt. Ltd.\"", "\"<b></b>\""),
                 validPayloadJson().replace("\"Aarav\"", "\"<i></i>\""),
                 validPayloadJson().replace("[\"FMCG\"]", "[\"<b></b>\"]")
@@ -240,13 +242,16 @@ class AdvertiserProfileControllerTest {
         Instant initialUpdatedAt = advertiserProfile.getUpdatedAt();
         Thread.sleep(15);
 
-        String payload = validPayloadJson().replace("\"Aarav\"", "\"Rohan\"");
+        String payload = validPayloadJson()
+                .replace("\"Nimbus Foods Pvt. Ltd.\"", "\"<b>Acme</b>\"")
+                .replace("\"Aarav\"", "\"<i>Rohan</i>\"");
         mockMvc.perform(put("/api/advertiser/profile")
                         .header("Authorization", "Bearer " + advertiserToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstName").value("Rohan"));
+                .andExpect(jsonPath("$.firstName").value("Rohan"))
+                .andExpect(jsonPath("$.companyName").value("Acme"));
 
         AdvertiserProfile reloaded = profileRepository.findByUserId(advertiser.getId()).orElseThrow();
         assertThat(reloaded.getCreatedAt()).isEqualTo(initialCreatedAt);

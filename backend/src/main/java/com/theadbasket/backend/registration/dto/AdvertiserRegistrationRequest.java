@@ -2,6 +2,7 @@ package com.theadbasket.backend.registration.dto;
 
 import java.util.List;
 
+import com.theadbasket.backend.common.util.TextUtil;
 import com.theadbasket.backend.common.validation.SanitizeText;
 import com.theadbasket.backend.common.validation.ValidationPatterns;
 
@@ -36,15 +37,16 @@ public record AdvertiserRegistrationRequest(
         @NotBlank(message = "Business type is required.")
         @Size(max = 80)
         String businessType,
-        @SanitizeText
         @Size(max = 255)
+        @Pattern(regexp = ValidationPatterns.WEBSITE_OPTIONAL, message = "Enter a valid URL (https://…).")
         String website,
         @Pattern(regexp = ValidationPatterns.GST_OPTIONAL, message = "GST number must be 15 characters.")
         String gstNumber,
         @Pattern(regexp = ValidationPatterns.PAN_OPTIONAL, message = "PAN must be 10 characters.")
         String panNumber,
         @NotEmpty(message = "Select at least one industry.")
-        List<@NotBlank String> industries,
+        @Size(max = 20, message = "Select at most 20 industries.")
+        List<@NotBlank(message = "Industry cannot be blank.") @Size(max = 80, message = "Industry must be at most 80 characters.") String> industries,
         // ── Primary contact ──
         @SanitizeText
         @NotBlank(message = "First name is required.")
@@ -94,5 +96,24 @@ public record AdvertiserRegistrationRequest(
         @AssertTrue(message = "You must accept the Terms & Conditions.")
         boolean acceptedTerms
         ) {
+    public AdvertiserRegistrationRequest {
+        accountEmail = accountEmail != null ? accountEmail.trim() : null;
+        companyName = TextUtil.sanitizeText(companyName);
+        businessType = TextUtil.sanitizeText(businessType);
+        website = website != null ? website.trim() : null;
+        gstNumber = gstNumber != null ? gstNumber.trim() : null;
+        panNumber = panNumber != null ? panNumber.trim() : null;
+        firstName = TextUtil.sanitizeText(firstName);
+        lastName = TextUtil.sanitizeText(lastName);
+        contactDesignation = TextUtil.sanitizeText(contactDesignation);
+        contactEmail = contactEmail != null ? contactEmail.trim() : null;
+        contactPhone = contactPhone != null ? contactPhone.trim() : null;
+        addressLine1 = TextUtil.sanitizeText(addressLine1);
+        addressLine2 = TextUtil.sanitizeText(addressLine2);
+        landmark = TextUtil.sanitizeText(landmark);
+        city = TextUtil.sanitizeText(city);
+        state = TextUtil.sanitizeText(state);
+        pincode = TextUtil.sanitizeText(pincode);
+    }
 }
 

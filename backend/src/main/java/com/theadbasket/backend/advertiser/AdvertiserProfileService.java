@@ -1,11 +1,7 @@
 package com.theadbasket.backend.advertiser;
 
-import java.net.URI;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,22 +52,11 @@ public class AdvertiserProfileService {
                     return new ResourceNotFoundException(ErrorCode.ADVERTISER_PROFILE_NOT_FOUND);
                 });
 
-        String gstNumber = TextUtil.blankToNull(req.gstNumber());
-        if (gstNumber != null) {
-            gstNumber = gstNumber.toUpperCase(Locale.ROOT);
-        }
-        String panNumber = TextUtil.blankToNull(req.panNumber());
-        if (panNumber != null) {
-            panNumber = panNumber.toUpperCase(Locale.ROOT);
-        }
+        String gstNumber = AdvertiserInputNormalizer.normalizeCode(req.gstNumber());
+        String panNumber = AdvertiserInputNormalizer.normalizeCode(req.panNumber());
         String contactEmail = req.contactEmail().toLowerCase(Locale.ROOT);
-        String website = TextUtil.blankToNull(req.website());
-
-        if (website != null) {
-            validateWebsiteUri(website);
-        }
-
-        List<String> sanitizedIndustries = sanitizeIndustries(req.industries());
+        String website = AdvertiserInputNormalizer.normalizeWebsite(req.website());
+        List<String> sanitizedIndustries = AdvertiserInputNormalizer.normalizeIndustries(req.industries());
 
         if (gstNumber != null && advertiserProfileRepository.existsByGstNumberAndUserIdNot(gstNumber, userId)) {
             log.warn("Duplicate GST conflict on profile update for user id={}", userId);
@@ -117,43 +102,5 @@ public class AdvertiserProfileService {
         AdvertiserProfile saved = advertiserProfileRepository.saveAndFlush(profile);
         log.info("Updated advertiser profile id={} for user id={}", saved.getId(), userId);
         return AdvertiserProfileResponse.from(user, saved);
-    }
-
-    private static void validateWebsiteUri(String website) {
-        try {
-            URI uri = URI.create(website);
-            String scheme = uri.getScheme();
-            String host = uri.getHost();
-            if (scheme == null
-                    || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
-                    || host == null
-                    || host.isBlank()) {
-                throw BadRequestException.forFieldErrors(
-                        ErrorCode.VALIDATION_FAILED,
-                        Map.of("website", "Enter a valid URL (https://…)."));
-            }
-        } catch (IllegalArgumentException ex) {
-            throw BadRequestException.forFieldErrors(
-                    ErrorCode.VALIDATION_FAILED,
-                    Map.of("website", "Enter a valid URL (https://…)."));
-        }
-    }
-
-    private static List<String> sanitizeIndustries(List<String> rawIndustries) {
-        Set<String> deduped = new LinkedHashSet<>();
-        if (rawIndustries != null) {
-            for (String item : rawIndustries) {
-                String sanitized = TextUtil.sanitizeText(item);
-                if (!TextUtil.isBlank(sanitized)) {
-                    deduped.add(sanitized);
-                }
-            }
-        }
-        if (deduped.isEmpty()) {
-            throw BadRequestException.forFieldErrors(
-                    ErrorCode.VALIDATION_FAILED,
-                    Map.of("industries", "Select at least one industry."));
-        }
-        return List.copyOf(deduped);
     }
 }
