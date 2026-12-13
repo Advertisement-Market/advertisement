@@ -34,7 +34,14 @@ export function AppRoutes() {
       <Route path={ROUTES.ownerRegister} element={<OwnerRegister />} />
       <Route path={ROUTES.agencyRegister} element={<AgencyRegister />} />
 
-      <Route path={ROUTES.advertiserDashboard} element={<AdvertiserDashboard />} />
+      <Route
+        path={ROUTES.advertiserDashboard}
+        element={
+          <ProtectedRoute role="ADVERTISER" redirectTo={ROUTES.advertisers}>
+            <AdvertiserDashboard />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path={ROUTES.ownerDashboard}
         element={

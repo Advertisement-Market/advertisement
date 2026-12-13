@@ -2,6 +2,7 @@ import { cn } from '@/lib/cn';
 import { ROUTES } from '@/lib/routes';
 import * as v from '@/lib/validators';
 import { useAuth } from '@/context/AuthContext';
+import { BUSINESS_TYPES, INDUSTRIES } from '@/features/advertiser/advertiserConstants';
 import {
   useRegister,
   usePincode,
@@ -34,20 +35,6 @@ import {
 
 const TOTAL = 7;
 
-const BUSINESS_TYPES = [
-  'Select business type',
-  'Startup',
-  'SME',
-  'Corporate',
-  'Manufacturer',
-  'Retailer',
-  'Service Provider',
-  'Educational Institution',
-  'NGO',
-  'Government Organization',
-  'Other',
-].map((t, i) => (i === 0 ? { value: '', label: t } : t));
-
 const DURATIONS = [
   'Select duration',
   'Less than 1 week',
@@ -58,18 +45,6 @@ const DURATIONS = [
   '6–12 months',
   'Ongoing / Long-term',
 ].map((t, i) => (i === 0 ? { value: '', label: t } : t));
-
-const INDUSTRIES = [
-  'Electronics',
-  'Healthcare',
-  'Real Estate',
-  'FMCG',
-  'Education',
-  'Fashion',
-  'Agriculture',
-  'Technology',
-  'Other',
-];
 
 const UNIT_OPTIONS = [
   { value: 'thousand', label: 'Thousand' },
