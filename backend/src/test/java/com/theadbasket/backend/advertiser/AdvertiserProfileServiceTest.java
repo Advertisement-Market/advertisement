@@ -14,9 +14,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.support.ResourceBundleMessageSource;
 
 import com.theadbasket.backend.advertiser.dto.AdvertiserProfileResponse;
 import com.theadbasket.backend.advertiser.dto.AdvertiserProfileUpdateRequest;
@@ -25,6 +25,7 @@ import com.theadbasket.backend.common.error.ErrorCode;
 import com.theadbasket.backend.common.exception.BadRequestException;
 import com.theadbasket.backend.common.exception.ConflictException;
 import com.theadbasket.backend.common.exception.ResourceNotFoundException;
+import com.theadbasket.backend.lov.LovService;
 import com.theadbasket.backend.user.Role;
 import com.theadbasket.backend.user.User;
 
@@ -34,7 +35,6 @@ class AdvertiserProfileServiceTest {
     @Mock
     private AdvertiserProfileRepository repository;
 
-    @InjectMocks
     private AdvertiserProfileService service;
 
     private static final Long USER_ID = 42L;
@@ -43,6 +43,9 @@ class AdvertiserProfileServiceTest {
 
     @BeforeEach
     void setUp() {
+        ResourceBundleMessageSource messages = new ResourceBundleMessageSource();
+        messages.setBasename("messages");
+        service = new AdvertiserProfileService(repository, new LovService(messages));
         user = new User("Aarav", "Mehta", "founder@nimbusfoods.in", "hashed", "9876543210", Role.ADVERTISER);
         Address address = Address.of("Plot 42", "Vashi", "Near Mall", "Navi Mumbai", "Maharashtra", "400703");
         profile = new AdvertiserProfile();

@@ -16,6 +16,7 @@ import com.theadbasket.backend.common.exception.BadRequestException;
 import com.theadbasket.backend.common.exception.ConflictException;
 import com.theadbasket.backend.common.exception.ResourceNotFoundException;
 import com.theadbasket.backend.common.util.TextUtil;
+import com.theadbasket.backend.lov.LovService;
 import com.theadbasket.backend.user.User;
 
 /**
@@ -28,9 +29,13 @@ public class AdvertiserProfileService {
     private static final Logger log = LoggerFactory.getLogger(AdvertiserProfileService.class);
 
     private final AdvertiserProfileRepository advertiserProfileRepository;
+    private final LovService lovService;
 
-    public AdvertiserProfileService(AdvertiserProfileRepository advertiserProfileRepository) {
+    public AdvertiserProfileService(
+            AdvertiserProfileRepository advertiserProfileRepository,
+            LovService lovService) {
         this.advertiserProfileRepository = advertiserProfileRepository;
+        this.lovService = lovService;
     }
 
     @Transactional(readOnly = true)
@@ -56,7 +61,8 @@ public class AdvertiserProfileService {
         String panNumber = AdvertiserInputNormalizer.normalizeCode(req.panNumber());
         String contactEmail = req.contactEmail().toLowerCase(Locale.ROOT);
         String website = AdvertiserInputNormalizer.normalizeWebsite(req.website());
-        List<String> sanitizedIndustries = AdvertiserInputNormalizer.normalizeIndustries(req.industries());
+        String businessType = lovService.resolveAdvertiserBusinessType(req.businessType());
+        List<String> sanitizedIndustries = lovService.resolveAdvertiserIndustries(req.industries());
 
         if (gstNumber != null && advertiserProfileRepository.existsByGstNumberAndUserIdNot(gstNumber, userId)) {
             log.warn("Duplicate GST conflict on profile update for user id={}", userId);
@@ -69,7 +75,7 @@ public class AdvertiserProfileService {
         user.setPhone(req.phone());
 
         profile.setCompanyName(req.companyName());
-        profile.setBusinessType(req.businessType());
+        profile.setBusinessType(businessType);
         profile.setWebsite(website);
         profile.setGstNumber(gstNumber);
         profile.setPanNumber(panNumber);

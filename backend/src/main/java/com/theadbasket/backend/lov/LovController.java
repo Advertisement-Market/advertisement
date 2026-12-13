@@ -44,4 +44,14 @@ public class LovController {
     public List<LovOption> bookingDurationUnits() {
         return lovService.bookingDurationUnits();
     }
+
+    @GetMapping("/advertiser-business-types")
+    public List<LovOption> advertiserBusinessTypes() {
+        return lovService.advertiserBusinessTypes();
+    }
+
+    @GetMapping("/advertiser-industries")
+    public List<LovOption> advertiserIndustries() {
+        return lovService.advertiserIndustries();
+    }
 }

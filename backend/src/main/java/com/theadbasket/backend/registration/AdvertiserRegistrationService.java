@@ -21,6 +21,7 @@ import com.theadbasket.backend.common.address.Address;
 import com.theadbasket.backend.common.error.ErrorCode;
 import com.theadbasket.backend.common.exception.BadRequestException;
 import com.theadbasket.backend.config.RolePolicyProperties;
+import com.theadbasket.backend.lov.LovService;
 import static com.theadbasket.backend.registration.AccountRegistrar.blankToNull;
 import com.theadbasket.backend.registration.dto.AdvertiserRegistrationRequest;
 import com.theadbasket.backend.registration.dto.CampaignBriefRequest;
@@ -41,17 +42,20 @@ public class AdvertiserRegistrationService {
     private final AdvertiserProfileRepository advertiserProfileRepository;
     private final CampaignBriefRepository campaignBriefRepository;
     private final RolePolicyProperties rolePolicyProperties;
+    private final LovService lovService;
 
     public AdvertiserRegistrationService(AccountRegistrar accountRegistrar,
             AuthService authService,
             AdvertiserProfileRepository advertiserProfileRepository,
             CampaignBriefRepository campaignBriefRepository,
-            RolePolicyProperties rolePolicyProperties) {
+            RolePolicyProperties rolePolicyProperties,
+            LovService lovService) {
         this.accountRegistrar = accountRegistrar;
         this.authService = authService;
         this.advertiserProfileRepository = advertiserProfileRepository;
         this.campaignBriefRepository = campaignBriefRepository;
         this.rolePolicyProperties = rolePolicyProperties;
+        this.lovService = lovService;
     }
 
     @Transactional
@@ -62,7 +66,8 @@ public class AdvertiserRegistrationService {
         }
 
         String website = AdvertiserInputNormalizer.normalizeWebsite(request.website());
-        List<String> industries = AdvertiserInputNormalizer.normalizeIndustries(request.industries());
+        String businessType = lovService.resolveAdvertiserBusinessType(request.businessType());
+        List<String> industries = lovService.resolveAdvertiserIndustries(request.industries());
 
         User user = accountRegistrar.attachOrCreate(currentUserId, request.firstName().trim(),
                 request.lastName(), request.accountEmail(), request.password(), request.contactPhone(),
@@ -79,7 +84,7 @@ public class AdvertiserRegistrationService {
         AdvertiserProfile profile = new AdvertiserProfile();
         profile.setUser(user);
         profile.setCompanyName(request.companyName().trim());
-        profile.setBusinessType(request.businessType());
+        profile.setBusinessType(businessType);
         profile.setWebsite(website);
         profile.setGstNumber(AdvertiserInputNormalizer.normalizeCode(request.gstNumber()));
         profile.setPanNumber(AdvertiserInputNormalizer.normalizeCode(request.panNumber()));

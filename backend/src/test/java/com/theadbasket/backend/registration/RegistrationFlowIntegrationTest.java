@@ -105,7 +105,7 @@ class RegistrationFlowIntegrationTest {
     private static final String ADVERTISER = """
             {
               "accountEmail":"adv@example.com","password":"Passw0rd!",
-              "companyName":"Nimbus Foods","businessType":"FMCG","website":"https://nimbus.in",
+              "companyName":"Nimbus Foods","businessType":"Corporate","website":"https://nimbus.in",
               "gstNumber":"","panNumber":"","industries":["FMCG","Fashion"],
               "firstName":"Rohan","lastName":"Kapoor","contactDesignation":"Marketing Head",
               "contactEmail":"rohan@nimbus.in","contactPhone":"+91 98765 43210",
