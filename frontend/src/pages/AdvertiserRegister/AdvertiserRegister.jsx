@@ -77,6 +77,8 @@ export function validate(step, { data, selections, showToast, user }) {
       if (!email || !email.includes('@') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
         return fail('Please enter a valid email address.');
       if (email.length > 180) return fail('Email address must be at most 180 characters.');
+      if (String(data.f_verifiedLoginEmail ?? '').trim().toLowerCase() !== email.toLowerCase())
+        return fail('Please verify your email address with OTP before continuing.');
       if (!pw) return fail('Please set a password for your account.');
       if (pw.length < 8) return fail('Password must be at least 8 characters long.');
       if (pw.length > 72) return fail('Password must be at most 72 characters long.');
@@ -115,6 +117,14 @@ export function validate(step, { data, selections, showToast, user }) {
     if (!d('f_email') || !d('f_email').includes('@') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d('f_email')))
       return fail('Please enter a valid email address.');
     if (d('f_email').length > 180) return fail('Email address must be at most 180 characters.');
+    if (data.f_loginEmail || user) {
+      const contactLower = d('f_email').toLowerCase();
+      const loginVerified = String(data.f_verifiedLoginEmail ?? '').trim().toLowerCase() === contactLower;
+      const contactVerified = String(data.f_verifiedContactEmail ?? '').trim().toLowerCase() === contactLower;
+      const authVerified = Boolean(user?.email && user.email.trim().toLowerCase() === contactLower);
+      if (!loginVerified && !contactVerified && !authVerified)
+        return fail('Please verify your contact email with OTP before continuing.');
+    }
     if (d('f_phone').replace(/\D/g, '').length !== 10)
       return fail('Please enter a valid 10-digit mobile number.');
     if (!d('f_addressLine1')) return fail('Please enter your address.');

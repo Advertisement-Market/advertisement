@@ -140,10 +140,10 @@ const attachIcon = (paths) => (
   </svg>
 );
 
-function OtpBoxes({ channel, dest, disabled }) {
+function OtpBoxes({ channel, dest, disabled, verified: verifiedOverride, onVerified }) {
   const { field, setField, showToast } = useRegister();
   const verifiedFieldName = channel === 'email' ? 'f_emailVerified' : 'f_phoneVerified';
-  const isVerified = Boolean(field(verifiedFieldName));
+  const isVerified = verifiedOverride !== undefined ? verifiedOverride : Boolean(field(verifiedFieldName));
   const [internalStage, setInternalStage] = useState('idle');
   const stage = isVerified ? 'verified' : internalStage;
   const [countdown, setCountdown] = useState(0);
@@ -186,11 +186,15 @@ function OtpBoxes({ channel, dest, disabled }) {
   const verify = () => {
     if (digits.join('') === '123456') {
       setField(verifiedFieldName, true);
+      onVerified?.();
       setInternalStage('idle');
       clearInterval(timer.current);
       setCountdown(0);
       setDigits(['', '', '', '', '', '']);
-      showToast('Mobile number verified successfully.', 'success');
+      showToast(
+        `${channel === 'email' ? 'Email' : 'Mobile number'} verified successfully.`,
+        'success',
+      );
     } else {
       showToast('Incorrect OTP. Please try again. (Hint: 123456)', 'error');
     }
@@ -221,7 +225,7 @@ function OtpBoxes({ channel, dest, disabled }) {
         >
           <polyline points="20 6 9 17 4 12" />
         </svg>
-        Mobile verified
+        {channel === 'email' ? 'Email verified' : 'Mobile verified'}
       </div>
     );
   }
@@ -231,7 +235,7 @@ function OtpBoxes({ channel, dest, disabled }) {
       {stage === 'idle' && (
         <div className="otp-row" style={{ display: 'block' }}>
           <button type="button" className="otp-send-btn" onClick={send} disabled={disabled}>
-            Send OTP to verify mobile
+            Send OTP to verify {channel === 'email' ? 'email' : 'mobile'}
           </button>
         </div>
       )}
@@ -331,8 +335,12 @@ function DocUploadZone({ sectionTitle, icon, instruction, formatHint, accept, on
 
 /* ── STEP 1 ── */
 export function Step1() {
+  const { field, setField } = useRegister();
   const { isAuthenticated, user } = useAuth();
   const needsPassword = isAuthenticated && !user?.hasPassword; // Google account without a password
+  const loginEmail = String(field('f_loginEmail') || '').trim().toLowerCase();
+  const loginEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail);
+  const loginEmailVerified = Boolean(loginEmail && field('f_verifiedLoginEmail') === loginEmail);
 
   return (
     <div className="step-panel active">
@@ -351,16 +359,25 @@ export function Step1() {
       <FormSection title="Credentials">
         {!isAuthenticated && (
           <>
-            <Field
-              name="f_loginEmail"
-              type="email"
-              label="Login Email"
-              required="Please enter a valid email address."
-              maxLength={180}
-              rules={[v.maxLength(180, 'Email must be at most 180 characters.')]}
-              placeholder="you@yourcompany.com"
-              hint="Use your business email address — this will be your AdBasket login."
-            />
+            <div className="form-group">
+              <Field
+                name="f_loginEmail"
+                type="email"
+                label="Login Email"
+                required="Please enter a valid email address."
+                maxLength={180}
+                rules={[v.maxLength(180, 'Email must be at most 180 characters.')]}
+                placeholder="you@yourcompany.com"
+                hint="Use your business email address — this will be your AdBasket login."
+              />
+              <OtpBoxes
+                channel="email"
+                disabled={!loginEmailValid}
+                verified={loginEmailVerified}
+                onVerified={() => setField('f_verifiedLoginEmail', loginEmail)}
+                dest={() => field('f_loginEmail').trim() || 'your email'}
+              />
+            </div>
             <PasswordField
               name="f_password"
               label="Password"
@@ -507,8 +524,17 @@ export function Step2() {
 /* ── STEP 3 ── */
 export function Step3() {
   const { field, setField, showToast } = useRegister();
+  const { isAuthenticated, user } = useAuth();
   const phone = field('f_phone');
   const phoneOk = phone.replace(/\D/g, '').length === 10;
+  const contactEmail = String(field('f_email') || '').trim().toLowerCase();
+  const contactEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail);
+  const contactEmailVerified = Boolean(
+    contactEmail &&
+      (field('f_verifiedLoginEmail') === contactEmail ||
+        field('f_verifiedContactEmail') === contactEmail ||
+        (isAuthenticated && user?.email?.trim().toLowerCase() === contactEmail)),
+  );
   const pin = usePincode('f_pincode', 'f_city', 'f_state');
   const emailErr = useFieldError('f_email', [
     v.required('Please enter an email address.'),
@@ -608,6 +634,13 @@ export function Step3() {
             {EnvelopeIcon}
             Use same email as Login Setup
           </button>
+          <OtpBoxes
+            channel="email"
+            disabled={!contactEmailValid}
+            verified={contactEmailVerified}
+            onVerified={() => setField('f_verifiedContactEmail', contactEmail)}
+            dest={() => field('f_email').trim() || 'your email'}
+          />
         </div>
 
         <div className="form-group">

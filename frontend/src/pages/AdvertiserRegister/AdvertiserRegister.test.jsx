@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { AuthContext } from '@/context/AuthContext';
 import { RegisterProvider } from '@/features/register';
-import { Step3 } from './steps';
+import { Step1, Step3 } from './steps';
 import { validate as validateAdvertiser } from './AdvertiserRegister';
 import { MSG } from '@/lib/validators';
 
@@ -54,11 +55,13 @@ describe('AdvertiserRegister Pincode Validation', () => {
 
   it('displays inline error on blur when f_pincode starts with 0', () => {
     render(
-      <MemoryRouter>
-        <RegisterProvider initialData={{ f_pincode: '' }}>
-          <Step3 />
-        </RegisterProvider>
-      </MemoryRouter>,
+      <AuthContext.Provider value={{ user: null, isAuthenticated: false }}>
+        <MemoryRouter>
+          <RegisterProvider initialData={{ f_pincode: '' }}>
+            <Step3 />
+          </RegisterProvider>
+        </MemoryRouter>
+      </AuthContext.Provider>,
     );
 
     const pinInput = screen.getByPlaceholderText('400001');
@@ -67,5 +70,33 @@ describe('AdvertiserRegister Pincode Validation', () => {
 
     expect(pinInput.classList.contains('invalid')).toBe(true);
     expect(screen.getByText(MSG.pincode)).toBeDefined();
+  });
+
+  it('verifies login email OTP in Step 1 and reuses verification in Step 3 when same email is used', () => {
+    render(
+      <AuthContext.Provider value={{ user: null, isAuthenticated: false }}>
+        <MemoryRouter>
+          <RegisterProvider initialData={{ f_loginEmail: 'adv@example.com' }}>
+            <Step1 />
+            <Step3 />
+          </RegisterProvider>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    const sendButtons = screen.getAllByRole('button', { name: /Send OTP to verify email/i });
+    expect(sendButtons).toHaveLength(2);
+
+    // Verify Step 1 login email with 123456
+    fireEvent.click(sendButtons[0]);
+    const digitInputs = screen.getAllByLabelText(/OTP digit/i);
+    '123456'.split('').forEach((d, idx) => {
+      fireEvent.change(digitInputs[idx], { target: { value: d } });
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Verify$/i }));
+
+    // Use same email in Step 3 -> automatically shows Email verified without re-verifying
+    fireEvent.click(screen.getByRole('button', { name: /Use same email as Login Setup/i }));
+    expect(screen.getAllByText('Email verified')).toHaveLength(2);
   });
 });
