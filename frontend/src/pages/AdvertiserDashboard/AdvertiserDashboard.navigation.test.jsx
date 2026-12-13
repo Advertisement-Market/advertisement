@@ -14,7 +14,13 @@ vi.mock('react-router-dom', async (importOriginal) => {
 
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({
-    user: { id: 42, firstName: 'Aarav', lastName: 'Mehta', email: 'founder@nimbusfoods.in', role: 'ADVERTISER' },
+    user: {
+      id: 42,
+      firstName: 'Aarav',
+      lastName: 'Mehta',
+      email: 'founder@nimbusfoods.in',
+      role: 'ADVERTISER',
+    },
     logout: logoutSpy,
     updateUser: vi.fn(),
   }),
@@ -37,10 +43,19 @@ vi.mock('@/features/advertiser/advertiserApi', () => ({
         contactDesignation: 'Director',
         contactEmail: 'contact@nimbusfoods.in',
         industries: ['FMCG'],
-        address: { line1: 'Plot 42', line2: '', landmark: '', city: 'Mumbai', state: 'Maharashtra', pincode: '400001' },
+        address: {
+          line1: 'Plot 42',
+          line2: '',
+          landmark: '',
+          city: 'Mumbai',
+          state: 'Maharashtra',
+          pincode: '400001',
+        },
       }),
     ),
     updateProfile: vi.fn(),
+    getBusinessTypes: vi.fn(() => Promise.resolve([])),
+    getIndustries: vi.fn(() => Promise.resolve([])),
   },
 }));
 

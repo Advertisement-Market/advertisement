@@ -2,6 +2,7 @@
 
 - **PR Link / Ticket:** Advertisement-Market/advertisement#130
 - **Branch:** `master`
+- **Author:** @vedant
 - **Date:** 2026-12-13
 - **Module / Package:**
   - `backend/src/main/java/com/theadbasket/backend/advertiser/`

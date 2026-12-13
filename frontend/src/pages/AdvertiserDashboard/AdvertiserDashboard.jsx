@@ -1240,7 +1240,11 @@ export function AdvertiserDashboard() {
     <div className="advertiser-dashboard-page">
       <Sidebar active={page} onNav={handleNav} confirmLeave={confirmLeaveIfDirty} />
       <div className="main">
-        <Topbar title={TITLES[page] || 'Dashboard'} onNav={handleNav} confirmLeave={confirmLeaveIfDirty} />
+        <Topbar
+          title={TITLES[page] || 'Dashboard'}
+          onNav={handleNav}
+          confirmLeave={confirmLeaveIfDirty}
+        />
         {pages[page]}
       </div>
       <Toast />

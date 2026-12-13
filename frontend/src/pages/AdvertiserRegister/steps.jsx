@@ -144,7 +144,8 @@ const attachIcon = (paths) => (
 function OtpBoxes({ channel, dest, disabled, verified: verifiedOverride, onVerified }) {
   const { field, setField, showToast } = useRegister();
   const verifiedFieldName = channel === 'email' ? 'f_emailVerified' : 'f_phoneVerified';
-  const isVerified = verifiedOverride !== undefined ? verifiedOverride : Boolean(field(verifiedFieldName));
+  const isVerified =
+    verifiedOverride !== undefined ? verifiedOverride : Boolean(field(verifiedFieldName));
   const [internalStage, setInternalStage] = useState('idle');
   const stage = isVerified ? 'verified' : internalStage;
   const [countdown, setCountdown] = useState(0);
@@ -310,9 +311,7 @@ function DocUploadZone({ sectionTitle, icon, instruction, formatHint, accept, on
         }}
       >
         <div className="upload-icon">{icon}</div>
-        <div className="upload-title">
-          {file ? file.name : 'Drag & drop or click to browse'}
-        </div>
+        <div className="upload-title">{file ? file.name : 'Drag & drop or click to browse'}</div>
         <div className="upload-instruction">
           {file ? `${(file.size / 1024).toFixed(0)} KB · Ready` : instruction}
         </div>
@@ -339,7 +338,9 @@ export function Step1() {
   const { field, setField } = useRegister();
   const { isAuthenticated, user } = useAuth();
   const needsPassword = isAuthenticated && !user?.hasPassword; // Google account without a password
-  const loginEmail = String(field('f_loginEmail') || '').trim().toLowerCase();
+  const loginEmail = String(field('f_loginEmail') || '')
+    .trim()
+    .toLowerCase();
   const loginEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail);
   const loginEmailVerified = Boolean(loginEmail && field('f_verifiedLoginEmail') === loginEmail);
 
@@ -442,8 +443,8 @@ export function Step2() {
   useEffect(() => {
     const controller = new AbortController();
     Promise.allSettled([
-      advertiserApi.getBusinessTypes({ signal: controller.signal }),
-      advertiserApi.getIndustries({ signal: controller.signal }),
+      advertiserApi.getBusinessTypes?.({ signal: controller.signal }) ?? Promise.resolve([]),
+      advertiserApi.getIndustries?.({ signal: controller.signal }) ?? Promise.resolve([]),
     ]).then(([btRes, indRes]) => {
       if (btRes.status === 'fulfilled' && Array.isArray(btRes.value) && btRes.value.length > 0) {
         setBusinessTypes([
@@ -553,15 +554,17 @@ export function Step3() {
   const phoneOk = phoneDigits.length === 10;
   const phoneVerified = Boolean(
     field('f_phoneVerified') &&
-      (!field('f_verifiedPhone') || field('f_verifiedPhone') === phoneDigits),
+    (!field('f_verifiedPhone') || field('f_verifiedPhone') === phoneDigits),
   );
-  const contactEmail = String(field('f_email') || '').trim().toLowerCase();
+  const contactEmail = String(field('f_email') || '')
+    .trim()
+    .toLowerCase();
   const contactEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail);
   const contactEmailVerified = Boolean(
     contactEmail &&
-      (field('f_verifiedLoginEmail') === contactEmail ||
-        field('f_verifiedContactEmail') === contactEmail ||
-        (isAuthenticated && user?.email?.trim().toLowerCase() === contactEmail)),
+    (field('f_verifiedLoginEmail') === contactEmail ||
+      field('f_verifiedContactEmail') === contactEmail ||
+      (isAuthenticated && user?.email?.trim().toLowerCase() === contactEmail)),
   );
   const pin = usePincode('f_pincode', 'f_city', 'f_state');
   const emailErr = useFieldError('f_email', [

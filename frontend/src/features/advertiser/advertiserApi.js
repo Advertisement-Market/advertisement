@@ -9,6 +9,5 @@ export const advertiserApi = {
   updateProfile: (payload) => api.put('/api/advertiser/profile', payload).then((r) => r.data),
   getBusinessTypes: (config) =>
     api.get('/api/lov/advertiser-business-types', config).then((r) => r.data),
-  getIndustries: (config) =>
-    api.get('/api/lov/advertiser-industries', config).then((r) => r.data),
+  getIndustries: (config) => api.get('/api/lov/advertiser-industries', config).then((r) => r.data),
 };

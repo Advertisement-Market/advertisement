@@ -5,7 +5,13 @@ import { Step1, Step2, Step3, /* Step4, Step5, */ Step6, Step7 } from './steps';
 import { useAuth } from '@/context/AuthContext';
 import { mapAdvertiser } from '@/features/auth/registrationMappers';
 import { apiErrorMessage } from '@/lib/apiClient';
-import { isValidCityOrState, isValidGst, isValidPincode, pan as panValidator, url as urlValidator } from '@/lib/validators';
+import {
+  isValidCityOrState,
+  isValidGst,
+  isValidPincode,
+  pan as panValidator,
+  url as urlValidator,
+} from '@/lib/validators';
 import {
   saveAdvertiserRegisterDraft,
   loadAdvertiserRegisterDraft,
@@ -84,7 +90,11 @@ export function validate(step, { data, selections, showToast, user }) {
       if (!email || !email.includes('@') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
         return fail('Please enter a valid email address.');
       if (email.length > 180) return fail('Email address must be at most 180 characters.');
-      if (String(data.f_verifiedLoginEmail ?? '').trim().toLowerCase() !== email.toLowerCase())
+      if (
+        String(data.f_verifiedLoginEmail ?? '')
+          .trim()
+          .toLowerCase() !== email.toLowerCase()
+      )
         return fail('Please verify your email address with OTP before continuing.');
       if (!pw) return fail('Please set a password for your account.');
       if (pw.length < 8) return fail('Password must be at least 8 characters long.');
@@ -121,16 +131,25 @@ export function validate(step, { data, selections, showToast, user }) {
     if (!d('f_firstName')) return fail("Please enter the contact person's name.");
     if (d('f_firstName').length > 80) return fail('First name must be at most 80 characters.');
     if (!d('f_desig')) return fail('Please enter a designation.');
-    if (!d('f_email') || !d('f_email').includes('@') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d('f_email')))
+    if (
+      !d('f_email') ||
+      !d('f_email').includes('@') ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d('f_email'))
+    )
       return fail('Please enter a valid email address.');
     if (d('f_email').length > 180) return fail('Email address must be at most 180 characters.');
     const phoneDigits = d('f_phone').replace(/\D/g, '');
-    if (phoneDigits.length !== 10)
-      return fail('Please enter a valid 10-digit mobile number.');
+    if (phoneDigits.length !== 10) return fail('Please enter a valid 10-digit mobile number.');
     if (data.f_loginEmail || user) {
       const contactLower = d('f_email').toLowerCase();
-      const loginVerified = String(data.f_verifiedLoginEmail ?? '').trim().toLowerCase() === contactLower;
-      const contactVerified = String(data.f_verifiedContactEmail ?? '').trim().toLowerCase() === contactLower;
+      const loginVerified =
+        String(data.f_verifiedLoginEmail ?? '')
+          .trim()
+          .toLowerCase() === contactLower;
+      const contactVerified =
+        String(data.f_verifiedContactEmail ?? '')
+          .trim()
+          .toLowerCase() === contactLower;
       const authVerified = Boolean(user?.email && user.email.trim().toLowerCase() === contactLower);
       if (!loginVerified && !contactVerified && !authVerified)
         return fail('Please verify your contact email with OTP before continuing.');
@@ -223,7 +242,8 @@ function DraftAndAuthSync({ user }) {
     prevUserIdRef.current = nextId;
 
     if (prevId == null && nextId != null && user) {
-      const userDraft = migrateAnonAdvertiserDraftToUser(nextId) || loadAdvertiserRegisterDraft(nextId);
+      const userDraft =
+        migrateAnonAdvertiserDraftToUser(nextId) || loadAdvertiserRegisterDraft(nextId);
       skipNextSaveRef.current = true;
       replaceData({
         ...(userDraft?.fields || {}),

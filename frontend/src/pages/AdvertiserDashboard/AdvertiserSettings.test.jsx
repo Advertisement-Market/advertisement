@@ -7,7 +7,13 @@ const showToastSpy = vi.fn();
 
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({
-    user: { id: 42, firstName: 'Aarav', lastName: 'Mehta', email: 'founder@nimbusfoods.in', role: 'ADVERTISER' },
+    user: {
+      id: 42,
+      firstName: 'Aarav',
+      lastName: 'Mehta',
+      email: 'founder@nimbusfoods.in',
+      role: 'ADVERTISER',
+    },
     updateUser: updateUserSpy,
   }),
 }));
@@ -79,7 +85,10 @@ describe('AdvertiserSettings', () => {
   });
 
   it('loads profile, populates fields with accountEmail disabled, and ignores aborted fetches', async () => {
-    const abortErr = Object.assign(new Error('canceled'), { code: 'ERR_CANCELED', name: 'CanceledError' });
+    const abortErr = Object.assign(new Error('canceled'), {
+      code: 'ERR_CANCELED',
+      name: 'CanceledError',
+    });
     getProfileMock.mockRejectedValueOnce(abortErr);
 
     const { rerender } = render(<AdvertiserSettings />);
@@ -113,8 +122,18 @@ describe('AdvertiserSettings', () => {
     let resolveFirst;
     let resolveSecond;
     fetchPincodeMock
-      .mockImplementationOnce(() => new Promise((r) => { resolveFirst = r; }))
-      .mockImplementationOnce(() => new Promise((r) => { resolveSecond = r; }));
+      .mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            resolveFirst = r;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            resolveSecond = r;
+          }),
+      );
 
     render(<AdvertiserSettings />);
     const pinInput = await screen.findByLabelText(/PIN Code/i);
@@ -144,7 +163,9 @@ describe('AdvertiserSettings', () => {
 
     // No-op whitespace / casing edit keeps Save disabled
     fireEvent.change(firstNameInput, { target: { value: ' Aarav ' } });
-    fireEvent.change(screen.getByLabelText(/GST Number/i), { target: { value: '27aabcn1234f1z5' } });
+    fireEvent.change(screen.getByLabelText(/GST Number/i), {
+      target: { value: '27aabcn1234f1z5' },
+    });
     expect(saveBtn.disabled).toBe(true);
 
     // Clear all industries -> focus first industry checkbox on submit
@@ -161,7 +182,9 @@ describe('AdvertiserSettings', () => {
 
     // Re-check FMCG and test invalid URL / GST / PAN / phone / pincode
     fireEvent.click(screen.getByLabelText('FMCG'));
-    fireEvent.change(screen.getByLabelText(/Website/i), { target: { value: 'javascript:alert(1)' } });
+    fireEvent.change(screen.getByLabelText(/Website/i), {
+      target: { value: 'javascript:alert(1)' },
+    });
     fireEvent.change(screen.getByLabelText(/GST Number/i), { target: { value: 'BADGST' } });
     fireEvent.change(screen.getByLabelText(/PAN Number/i), { target: { value: 'BADPAN' } });
     fireEvent.change(screen.getByLabelText(/Phone Number/i), { target: { value: '123' } });
@@ -188,7 +211,10 @@ describe('AdvertiserSettings', () => {
     updateProfileMock.mockRejectedValueOnce({
       response: {
         status: 400,
-        data: { errorCode: 'VALIDATION_FAILED', fieldErrors: { 'industries[0]': 'Industry cannot be blank.' } },
+        data: {
+          errorCode: 'VALIDATION_FAILED',
+          fieldErrors: { 'industries[0]': 'Industry cannot be blank.' },
+        },
       },
     });
     fireEvent.change(firstNameInput, { target: { value: 'Vikram' } });
@@ -199,14 +225,19 @@ describe('AdvertiserSettings', () => {
     updateProfileMock.mockRejectedValueOnce({
       response: {
         status: 409,
-        data: { errorCode: 'GST_ALREADY_EXISTS', message: 'This GST number is already registered with another advertiser profile.' },
+        data: {
+          errorCode: 'GST_ALREADY_EXISTS',
+          message: 'This GST number is already registered with another advertiser profile.',
+        },
       },
     });
     fireEvent.click(saveBtn);
     expect(await screen.findByText(/This GST number is already registered/i)).toBeDefined();
 
     // 500 preserves form & dirty state
-    updateProfileMock.mockRejectedValueOnce({ response: { status: 500, data: { message: 'Server error' } } });
+    updateProfileMock.mockRejectedValueOnce({
+      response: { status: 500, data: { message: 'Server error' } },
+    });
     fireEvent.click(saveBtn);
     await waitFor(() => expect(showToastSpy).toHaveBeenCalledWith('Server error', 'error'));
     expect(firstNameInput.value).toBe('Vikram');
@@ -229,7 +260,12 @@ describe('AdvertiserSettings', () => {
 
   it('still calls updateUser and showToast if unmounted mid-save', async () => {
     let resolveSave;
-    updateProfileMock.mockImplementationOnce(() => new Promise((r) => { resolveSave = r; }));
+    updateProfileMock.mockImplementationOnce(
+      () =>
+        new Promise((r) => {
+          resolveSave = r;
+        }),
+    );
 
     const { unmount } = render(<AdvertiserSettings />);
     const firstNameInput = await screen.findByLabelText(/First Name/i);

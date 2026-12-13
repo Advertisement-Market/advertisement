@@ -60,7 +60,9 @@ describe('advertiserDraftStorage', () => {
     expect(loadAdvertiserRegisterDraft(null, () => 1000 + ADVERTISER_DRAFT_TTL_MS + 1)).toBeNull();
 
     saveAdvertiserRegisterDraft({ f_companyName: 'Nimbus' }, {}, null, () => 1000);
-    expect(loadAdvertiserRegisterDraft(null, () => 1000 + ADVERTISER_DRAFT_MAX_AGE_MS + 1)).toBeNull();
+    expect(
+      loadAdvertiserRegisterDraft(null, () => 1000 + ADVERTISER_DRAFT_MAX_AGE_MS + 1),
+    ).toBeNull();
   });
 
   it('clears all advertiser drafts on clearAdvertiserRegisterDraft', () => {

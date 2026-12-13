@@ -153,9 +153,7 @@ function mapServerFieldErrors(fieldErrors = {}) {
 
 function isCanceledError(err) {
   return (
-    err?.code === 'ERR_CANCELED' ||
-    err?.name === 'CanceledError' ||
-    err?.name === 'AbortError'
+    err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError' || err?.name === 'AbortError'
   );
 }
 
@@ -219,8 +217,8 @@ export function AdvertiserSettings({ onDirtyChange }) {
   useEffect(() => {
     const controller = new AbortController();
     Promise.allSettled([
-      advertiserApi.getBusinessTypes({ signal: controller.signal }),
-      advertiserApi.getIndustries({ signal: controller.signal }),
+      advertiserApi.getBusinessTypes?.({ signal: controller.signal }) ?? Promise.resolve([]),
+      advertiserApi.getIndustries?.({ signal: controller.signal }) ?? Promise.resolve([]),
     ]).then(([btRes, indRes]) => {
       if (btRes.status === 'fulfilled' && Array.isArray(btRes.value) && btRes.value.length > 0) {
         setBusinessTypes([
@@ -408,10 +406,24 @@ export function AdvertiserSettings({ onDirtyChange }) {
             <p>Manage your account, business identity and office address.</p>
           </div>
         </div>
-        <div className="section-card" style={{ padding: 28 }} aria-busy="true" aria-label="Loading profile">
-          <div className="adv-skeleton-line" style={{ width: '40%', height: 22, marginBottom: 18 }} />
-          <div className="adv-skeleton-line" style={{ width: '100%', height: 40, marginBottom: 14 }} />
-          <div className="adv-skeleton-line" style={{ width: '100%', height: 40, marginBottom: 14 }} />
+        <div
+          className="section-card"
+          style={{ padding: 28 }}
+          aria-busy="true"
+          aria-label="Loading profile"
+        >
+          <div
+            className="adv-skeleton-line"
+            style={{ width: '40%', height: 22, marginBottom: 18 }}
+          />
+          <div
+            className="adv-skeleton-line"
+            style={{ width: '100%', height: 40, marginBottom: 14 }}
+          />
+          <div
+            className="adv-skeleton-line"
+            style={{ width: '100%', height: 40, marginBottom: 14 }}
+          />
           <div className="adv-skeleton-line" style={{ width: '75%', height: 40 }} />
         </div>
       </div>
@@ -650,7 +662,11 @@ export function AdvertiserSettings({ onDirtyChange }) {
                 const checked = form.industries.includes(ind);
                 const chipId = `adv-industry-${idx}`;
                 return (
-                  <label key={ind} htmlFor={chipId} className={cn('adv-chip', checked && 'selected')}>
+                  <label
+                    key={ind}
+                    htmlFor={chipId}
+                    className={cn('adv-chip', checked && 'selected')}
+                  >
                     <input
                       id={chipId}
                       ref={idx === 0 ? firstIndustryRef : undefined}
@@ -831,7 +847,14 @@ export function AdvertiserSettings({ onDirtyChange }) {
         </div>
 
         <div className="section-card" style={{ padding: 28 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 20,
+            }}
+          >
             <h3 className="adv-card-title" style={{ marginBottom: 0 }}>
               Notification Preferences
             </h3>
@@ -857,12 +880,7 @@ export function AdvertiserSettings({ onDirtyChange }) {
                     {sub}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="toggle-switch on"
-                  disabled
-                  aria-label={label}
-                />
+                <button type="button" className="toggle-switch on" disabled aria-label={label} />
               </div>
             ))}
           </div>

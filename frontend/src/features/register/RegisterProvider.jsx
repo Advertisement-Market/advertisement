@@ -51,6 +51,13 @@ export function RegisterProvider({
   const [toast, setToast] = useState({ message: '', type: '', show: false });
   const toastTimer = useRef(null);
 
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    [],
+  );
+
   const showToast = useCallback((message, type = '') => {
     setToast({ message, type, show: true });
     if (toastTimer.current) clearTimeout(toastTimer.current);
