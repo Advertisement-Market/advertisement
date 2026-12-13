@@ -12,6 +12,7 @@ export const BUSINESS_TYPES = [
   'Other',
 ].map((t, i) => (i === 0 ? { value: '', label: t } : t));
 
+// Keep in sync with AdvertiserInputNormalizer.ALLOWED_INDUSTRIES in backend
 export const INDUSTRIES = [
   'Electronics',
   'Healthcare',
