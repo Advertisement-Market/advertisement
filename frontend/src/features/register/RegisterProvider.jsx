@@ -21,10 +21,11 @@ export function RegisterProvider({
   validateSubmit,
   onSubmit,
   initialData,
+  initialSelections,
   children,
 }) {
   const [data, setData] = useState(initialData ?? {});
-  const [selections, setSelections] = useState({});
+  const [selections, setSelections] = useState(initialSelections ?? {});
   const [currentStep, setCurrentStep] = useState(initialStep ?? 1);
   const [maxStepReached, setMaxStepReached] = useState(initialStep ?? 1);
   const [submitted, setSubmitted] = useState(false);
