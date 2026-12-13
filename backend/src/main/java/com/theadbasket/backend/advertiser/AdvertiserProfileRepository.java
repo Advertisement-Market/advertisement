@@ -9,5 +9,7 @@ public interface AdvertiserProfileRepository extends JpaRepository<AdvertiserPro
     @EntityGraph(attributePaths = {"user", "address", "industries"})
     Optional<AdvertiserProfile> findByUserId(Long userId);
 
+    boolean existsByGstNumber(String gstNumber);
+
     boolean existsByGstNumberAndUserIdNot(String gstNumber, Long userId);
 }

@@ -185,6 +185,41 @@ class RegistrationFlowIntegrationTest {
     }
 
     @Test
+    void advertiserRegistration_withoutProject_createsAccountAndProfile() throws Exception {
+        String payload = ADVERTISER
+                .replace("\"adv@example.com\"", "\"adv.noproj@example.com\"")
+                .replaceAll("(?s)\"project\":\\{.*?\\},", "\"project\":null,");
+        mockMvc.perform(post("/api/auth/register/advertiser")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.role").value("ADVERTISER"));
+
+        assertThat(advertiserProfiles.count()).isEqualTo(1);
+        assertThat(campaignBriefs.count()).isEqualTo(0);
+    }
+
+    @Test
+    void advertiserRegistration_duplicateGst_returns409() throws Exception {
+        String first = ADVERTISER
+                .replace("\"adv@example.com\"", "\"adv.gst1@example.com\"")
+                .replace("\"gstNumber\":\"\"", "\"gstNumber\":\"27aabcn1234f1z5\"");
+        mockMvc.perform(post("/api/auth/register/advertiser")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(first))
+                .andExpect(status().isCreated());
+
+        String second = ADVERTISER
+                .replace("\"adv@example.com\"", "\"adv.gst2@example.com\"")
+                .replace("\"gstNumber\":\"\"", "\"gstNumber\":\"27AABCN1234F1Z5\"");
+        mockMvc.perform(post("/api/auth/register/advertiser")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(second))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("GST_ALREADY_EXISTS"));
+    }
+
+    @Test
     void advertiserRegistration_rejectsInvalidWebsiteAndIndustries() throws Exception {
         for (String badUrl : List.of(
                 "javascript:alert(1)",

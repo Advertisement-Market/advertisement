@@ -20,6 +20,7 @@ import com.theadbasket.backend.auth.dto.AuthResponse;
 import com.theadbasket.backend.common.address.Address;
 import com.theadbasket.backend.common.error.ErrorCode;
 import com.theadbasket.backend.common.exception.BadRequestException;
+import com.theadbasket.backend.common.exception.ConflictException;
 import com.theadbasket.backend.config.RolePolicyProperties;
 import com.theadbasket.backend.lov.LovService;
 import static com.theadbasket.backend.registration.AccountRegistrar.blankToNull;
@@ -68,6 +69,10 @@ public class AdvertiserRegistrationService {
         String website = AdvertiserInputNormalizer.normalizeWebsite(request.website());
         String businessType = lovService.resolveAdvertiserBusinessType(request.businessType());
         List<String> industries = lovService.resolveAdvertiserIndustries(request.industries());
+        String gstNumber = AdvertiserInputNormalizer.normalizeCode(request.gstNumber());
+        if (gstNumber != null && advertiserProfileRepository.existsByGstNumber(gstNumber)) {
+            throw new ConflictException(ErrorCode.GST_ALREADY_EXISTS);
+        }
 
         User user = accountRegistrar.attachOrCreate(currentUserId, request.firstName().trim(),
                 request.lastName(), request.accountEmail(), request.password(), request.contactPhone(),
@@ -86,7 +91,7 @@ public class AdvertiserRegistrationService {
         profile.setCompanyName(request.companyName().trim());
         profile.setBusinessType(businessType);
         profile.setWebsite(website);
-        profile.setGstNumber(AdvertiserInputNormalizer.normalizeCode(request.gstNumber()));
+        profile.setGstNumber(gstNumber);
         profile.setPanNumber(AdvertiserInputNormalizer.normalizeCode(request.panNumber()));
         profile.setContactDesignation(request.contactDesignation());
         profile.setContactEmail(request.contactEmail().trim().toLowerCase(Locale.ROOT));
@@ -94,7 +99,9 @@ public class AdvertiserRegistrationService {
         profile.setIndustries(new ArrayList<>(industries));
         advertiserProfileRepository.save(profile);
 
-        campaignBriefRepository.save(toBrief(request.project(), user));
+        if (request.project() != null) {
+            campaignBriefRepository.save(toBrief(request.project(), user));
+        }
         log.info("Advertiser registration complete for user id={}", user.getId());
         return authService.issueTokensFor(user);
     }

@@ -11,7 +11,6 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -89,8 +88,7 @@ public record AdvertiserRegistrationRequest(
         @NotBlank(message = "PIN code is required.")
         @Pattern(regexp = ValidationPatterns.PINCODE, message = ValidationPatterns.PINCODE_MESSAGE)
         String pincode,
-        // ── First requirement ──
-        @NotNull(message = "Project details are required.")
+        // ── First requirement (optional while Steps 4 & 5 are disabled) ──
         @Valid
         CampaignBriefRequest project,
         @AssertTrue(message = "You must accept the Terms & Conditions.")
