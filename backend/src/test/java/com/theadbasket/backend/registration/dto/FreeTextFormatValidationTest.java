@@ -89,6 +89,16 @@ class FreeTextFormatValidationTest {
                 true);
     }
 
+    private OwnerRegistrationRequest ownerWithReg(String companyRegNumber) {
+        return new OwnerRegistrationRequest(
+                "Rajesh", "Patel", "owner@example.com", "9876543210", "Passw0rd!",
+                "Patel Hoardings", "9876543210", companyRegNumber, "27AAAAA0000A1Z5",
+                "Plot 4", "Phase 1", "Near Toll", "Pune", "Maharashtra", "411001",
+                "LIC1234", "Direct Owner", "Municipal Approval",
+                billboard("Prime Unipole", "Pune", "Maharashtra", "50k/day"),
+                true);
+    }
+
     private BillboardListingCreateRequest createListing(String name, String city, String state, String footfall) {
         return new BillboardListingCreateRequest(
                 name, "12 MG Road", null, null, city, state, "411001",
@@ -128,6 +138,13 @@ class FreeTextFormatValidationTest {
     @DisplayName("Reasonable footfall estimates pass")
     void legitFootfall_pass(String footfall) {
         assertThat(validator.validate(billboard("Prime Unipole", "Pune", "Maharashtra", footfall))).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"REG987654", "U72200MH2020PTC123456", "ABC-1234567"})
+    @DisplayName("Valid company registration / CIN numbers pass")
+    void legitCompanyReg_pass(String reg) {
+        assertThat(validator.validate(ownerWithReg(reg))).isEmpty();
     }
 
     // ── Negative cases ──────────────────────────────────────────────────────
@@ -183,6 +200,25 @@ class FreeTextFormatValidationTest {
         assertThat(validator.validate(owner("Rajesh", "Patel", "@#$%^")))
                 .anyMatch(v -> v.getPropertyPath().toString().equals("companyName")
                         && v.getMessage().equals(ValidationPatterns.DISPLAY_NAME_MESSAGE));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"!@#$", "123", "has space 1", "waytoolongregistrationnumber12345"})
+    @DisplayName("Company registration number with bad characters or length is rejected")
+    void garbageCompanyReg_fails(String reg) {
+        assertThat(validator.validate(ownerWithReg(reg)))
+                .anyMatch(v -> v.getPropertyPath().toString().equals("companyRegNumber")
+                        && v.getMessage().equals(ValidationPatterns.COMPANY_REG_MESSAGE));
+    }
+
+    @Test
+    @DisplayName("Owner profile update: present garbage company registration number fails")
+    void profileUpdate_garbageCompanyReg_fails() {
+        OwnerProfileUpdateRequest badReg = new OwnerProfileUpdateRequest(
+                null, null, null, null, null, "!@#$", null, null, null, null, null, null);
+        assertThat(validator.validate(badReg))
+                .anyMatch(v -> v.getPropertyPath().toString().equals("companyRegNumber")
+                        && v.getMessage().equals(ValidationPatterns.COMPANY_REG_MESSAGE));
     }
 
     @Test

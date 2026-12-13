@@ -44,6 +44,7 @@ public record OwnerOnboardingRequest(
         String companyPhone,
         @SanitizeText
         @Size(max = 60)
+        @Pattern(regexp = ValidationPatterns.COMPANY_REG_OPTIONAL, message = ValidationPatterns.COMPANY_REG_MESSAGE)
         String companyRegNumber,
         @Pattern(regexp = ValidationPatterns.GST_OPTIONAL, message = "GST number must be 15 characters.")
         String gstNumber,

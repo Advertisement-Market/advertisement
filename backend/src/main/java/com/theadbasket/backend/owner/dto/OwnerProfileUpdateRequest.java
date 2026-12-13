@@ -35,6 +35,7 @@ public record OwnerProfileUpdateRequest(
         String companyPhone,
         @SanitizeText
         @Size(max = 60, message = "Company registration number must be at most 60 characters.")
+        @Pattern(regexp = ValidationPatterns.COMPANY_REG_OPTIONAL, message = ValidationPatterns.COMPANY_REG_MESSAGE)
         String companyRegNumber,
         @SanitizeText
         @Size(max = 300, message = "Address line 1 must be at most 300 characters.")
