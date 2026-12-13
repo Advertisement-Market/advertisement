@@ -201,6 +201,27 @@ unit is rejected with `INVALID_BOOKING_DURATION_UNIT`; the value must be a posit
 > **Frontend contract:** to use `OTHER`, the client must send `type=OTHER` (or traffic/audience) plus
 > the free text in the `*Other` field. Predefined selections keep working by sending the label as today.
 
+## Free-text field validation
+
+Owner-flow free-text fields are validated for **character set**, not just length, so garbage such as
+`City123!@#` or an all-symbol name is rejected with `400 VALIDATION_FAILED` instead of being persisted
+(issue #114). The reusable `@Pattern` regexes live in `common/validation/ValidationPatterns.java` and
+mirror the frontend validators in `frontend/src/lib/validators.js`:
+
+- **City / state** (`CITY_STATE`) — letters, spaces and `. ' -` only.
+- **Person name** (`PERSON_NAME`) — first/last name; same set as city/state.
+- **Display name** (`DISPLAY_NAME`) — billboard/company name; letters, digits and basic punctuation,
+  must contain at least one alphanumeric.
+- **Address line** (`ADDRESS_LINE`) — like a display name plus the `#` unit marker.
+- **Footfall** (`FOOTFALL_OPTIONAL`) — digits, letters and a few separators.
+
+Each pattern also matches the empty string, so a blank **required** field still reports the single
+`@NotBlank` "… is required" error rather than colliding with a format error. PATCH DTOs that have no
+`@NotBlank` (e.g. the billboard update) use the strict `*_REQUIRED` variants, which reject a
+present-but-blank value while still treating `null` as "leave unchanged". `@SanitizeText` strips markup
+during deserialization *before* these patterns run. LOV-backed fields (type, facing, traffic, audience)
+are validated against their configured lists (see above), not by these patterns.
+
 ## Logging
 
 Method **entry/exit + elapsed time** are logged automatically for every `@RestController` and
