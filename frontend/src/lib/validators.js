@@ -36,6 +36,7 @@ export const email =
   (v) =>
     isEmpty(v) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v).trim()) ? null : msg;
 
+// Keep in sync with backend ValidationPatterns.PHONE
 export const phone =
   (msg = MSG.phone) =>
   (v) =>
@@ -55,12 +56,14 @@ export const number =
   (v) =>
     isEmpty(v) || !Number.isNaN(Number(v)) ? null : msg;
 
+// Keep in sync with backend ValidationPatterns.WEBSITE_OPTIONAL
 export const url =
   (msg = MSG.url) =>
   (v) =>
-    isEmpty(v) || /^https?:\/\/[^\s.]+\.[^\s]+$/.test(String(v).trim()) ? null : msg;
+    isEmpty(v) || /^https?:\/\/[^\s"'<>]+\.[^\s"'<>]+$/i.test(String(v).trim()) ? null : msg;
 
-// Matches a well-formed 6-digit Indian PIN code: a first digit of 1-9 followed by five digits (0-9)
+// Matches a well-formed 6-digit Indian PIN code: a first digit of 1-9 followed by five digits (0-9).
+// Keep in sync with backend ValidationPatterns.PINCODE.
 const PINCODE_RE = /^[1-9]\d{5}$/;
 
 export function isValidPincode(v) {
@@ -74,6 +77,7 @@ export const pincode =
   (v) =>
     isEmpty(v) || isValidPincode(v) ? null : msg;
 
+// Keep in sync with backend ValidationPatterns.GST_OPTIONAL
 const GST_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 export function isValidGst(v) {
   if (v == null) return false;
@@ -109,6 +113,7 @@ export const state =
   (v) =>
     isEmpty(v) || isValidCityOrState(v) ? null : msg;
 
+// Keep in sync with backend ValidationPatterns.PAN_OPTIONAL
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 export const pan =
   (msg = MSG.pan) =>

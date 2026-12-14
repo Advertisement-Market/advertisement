@@ -4,10 +4,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
 import com.theadbasket.backend.common.address.Address;
 import com.theadbasket.backend.user.User;
 
@@ -16,13 +12,14 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
 /**
@@ -31,7 +28,6 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "advertiser_profiles")
-@EntityListeners(AuditingEntityListener.class)
 public class AdvertiserProfile {
 
     @Id
@@ -72,13 +68,27 @@ public class AdvertiserProfile {
     @Column(name = "industry", nullable = false, length = 80)
     private List<String> industries = new ArrayList<>();
 
-    @CreatedDate
     @Column(name = "created_ts", nullable = false, updatable = false)
     private Instant createdAt;
 
-    @LastModifiedDate
     @Column(name = "updated_ts", nullable = false)
     private Instant updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        Instant now = Instant.now();
+        createdAt = now;
+        updatedAt = now;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = Instant.now();
+    }
+
+    public void touchUpdatedAt() {
+        this.updatedAt = Instant.now();
+    }
 
     public Long getId() {
         return id;

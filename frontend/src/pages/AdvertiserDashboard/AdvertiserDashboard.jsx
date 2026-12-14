@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 import { ROUTES } from '@/lib/routes';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
 import { LogoMark } from '@/components/layout/Logo';
+import { Toast } from '@/components/ui/Toast/Toast';
+import { AdvertiserSettings } from './AdvertiserSettings';
 import {
   NAV,
   TITLES,
@@ -13,12 +15,40 @@ import {
   QUOTES,
   MEDIA_PLAN_INIT,
   SAVED,
-  NOTIF_PREFS,
   CHART_MONTHS,
   CHART_IMPRESSIONS,
   CHART_SPEND,
 } from './data';
 import './AdvertiserDashboard.css';
+
+const VALID_TABS = new Set([
+  'overview',
+  'campaigns',
+  'mediaplan',
+  'browse-dash',
+  'quotes',
+  'tenders',
+  'analytics',
+  'settings',
+]);
+
+function GuardedLink({ to, confirmLeave, onClick, children, ...props }) {
+  return (
+    <Link
+      to={to}
+      onClick={(e) => {
+        if (confirmLeave && !confirmLeave()) {
+          e.preventDefault();
+          return;
+        }
+        onClick?.(e);
+      }}
+      {...props}
+    >
+      {children}
+    </Link>
+  );
+}
 
 const L = (n) => (n / 100000).toFixed(1);
 const html = (s) => ({ __html: s });
@@ -28,17 +58,17 @@ const initialsOf = (user) =>
   ((user?.firstName?.[0] || '') + (user?.lastName?.[0] || '')).toUpperCase() || 'A';
 
 /* ── Sidebar ── */
-function Sidebar({ active, onNav }) {
+function Sidebar({ active, onNav, confirmLeave }) {
   const { user } = useAuth();
   return (
     <aside className="sb">
       <div className="sb-logo">
-        <Link to={ROUTES.home}>
+        <GuardedLink to={ROUTES.home} confirmLeave={confirmLeave}>
           <LogoMark size={24} style={{ marginRight: 8 }} />
           <span className="logo-the">The</span>
           <span className="logo-ad">Ad</span>
           <span className="logo-bsk">Basket</span>
-        </Link>
+        </GuardedLink>
         <div className="sb-logo-role">Advertiser Portal</div>
       </div>
       <div className="sb-user">
@@ -67,7 +97,12 @@ function Sidebar({ active, onNav }) {
         ))}
       </nav>
       <div className="sb-bottom">
-        <Link to={ROUTES.home} className="sb-item" style={{ display: 'flex' }}>
+        <GuardedLink
+          to={ROUTES.home}
+          confirmLeave={confirmLeave}
+          className="sb-item"
+          style={{ display: 'flex' }}
+        >
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -80,14 +115,14 @@ function Sidebar({ active, onNav }) {
             <polyline points="9 22 9 12 15 12 15 22" />
           </svg>
           Back to Home
-        </Link>
+        </GuardedLink>
       </div>
     </aside>
   );
 }
 
 /* ── Topbar with notifications ── */
-function Topbar({ title, onNav }) {
+function Topbar({ title, onNav, confirmLeave }) {
   const { showToast } = useToast();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -97,6 +132,7 @@ function Topbar({ title, onNav }) {
   const ref = useRef(null);
   const profileRef = useRef(null);
   const handleLogout = () => {
+    if (confirmLeave && !confirmLeave()) return;
     setMenuOpen(false);
     logout();
     showToast('You have been signed out.');
@@ -1073,126 +1109,6 @@ function Analytics() {
   );
 }
 
-function Settings() {
-  const { showToast } = useToast();
-  const { user } = useAuth();
-  const [prefs, setPrefs] = useState(NOTIF_PREFS.map(() => true));
-  return (
-    <div className="page active">
-      <PageHeader
-        title="User Profile"
-        sub="Manage your profile, notifications and billing preferences."
-      />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-        {/* key on user id so the defaultValue inputs re-mount when the signed-in user changes */}
-        <div key={user?.id || 'anon'} className="section-card" style={{ padding: 28 }}>
-          <h3
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 20,
-              fontWeight: 600,
-              color: 'var(--ink-rich)',
-              letterSpacing: '-0.3px',
-              marginBottom: 20,
-            }}
-          >
-            Profile Details
-          </h3>
-          <div className="form-row">
-            <div className="form-group">
-              <label>First Name</label>
-              <input type="text" className="form-control" defaultValue={user?.firstName || ''} />
-            </div>
-            <div className="form-group">
-              <label>Last Name</label>
-              <input type="text" className="form-control" defaultValue={user?.lastName || ''} />
-            </div>
-          </div>
-          <div className="form-group">
-            <label>Business Email</label>
-            <input
-              type="email"
-              className="form-control"
-              defaultValue={user?.email || ''}
-              placeholder="you@example.com"
-            />
-          </div>
-          <div className="form-group">
-            <label>Phone</label>
-            <input
-              type="tel"
-              className="form-control"
-              defaultValue={user?.phone || ''}
-              placeholder="Not provided"
-            />
-          </div>
-          <div className="form-group">
-            <label>Company Name</label>
-            <input
-              type="text"
-              className="form-control"
-              defaultValue=""
-              placeholder="Add your company name"
-            />
-          </div>
-          <div className="form-group">
-            <label>Industry</label>
-            <select className="form-control" defaultValue="FMCG / Consumer Goods">
-              <option>FMCG / Consumer Goods</option>
-              <option>Real Estate</option>
-              <option>Technology</option>
-            </select>
-          </div>
-          <button className="btn-primary" onClick={() => showToast('Profile saved successfully!')}>
-            Save Changes
-          </button>
-        </div>
-        <div className="section-card" style={{ padding: 28 }}>
-          <h3
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 20,
-              fontWeight: 600,
-              color: 'var(--ink-rich)',
-              letterSpacing: '-0.3px',
-              marginBottom: 20,
-            }}
-          >
-            Notification Preferences
-          </h3>
-          <div>
-            {NOTIF_PREFS.map(([label, sub], i) => (
-              <div
-                key={label}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '12px 0',
-                  borderBottom: '1px solid var(--border)',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 13.5, fontWeight: 400, color: 'var(--ink-rich)' }}>
-                    {label}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-faint)', fontWeight: 300 }}>
-                    {sub}
-                  </div>
-                </div>
-                <div
-                  className={cn('toggle-switch', prefs[i] && 'on')}
-                  onClick={() => setPrefs((p) => p.map((v, idx) => (idx === i ? !v : v)))}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function BrowseDash({ addToMP }) {
   const { showToast } = useToast();
   return (
@@ -1243,9 +1159,48 @@ function BrowseDash({ addToMP }) {
 /* ════════════════════════════════════════════════════════════════════ */
 export function AdvertiserDashboard() {
   const { showToast } = useToast();
-  const [page, setPage] = useState('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab');
+  const page = VALID_TABS.has(rawTab) ? rawTab : 'overview';
+
+  const [settingsDirty, setSettingsDirty] = useState(false);
   const [mediaPlan, setMediaPlan] = useState(MEDIA_PLAN_INIT);
   const nextId = useRef(10);
+
+  useEffect(() => {
+    if (!settingsDirty) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [settingsDirty]);
+
+  const confirmLeaveIfDirty = useCallback(() => {
+    if (!settingsDirty) return true;
+    return window.confirm('You have unsaved profile changes. Leave without saving?');
+  }, [settingsDirty]);
+
+  const handleNav = useCallback(
+    (nextTab) => {
+      if (!VALID_TABS.has(nextTab) || nextTab === page) return;
+      if (!confirmLeaveIfDirty()) return;
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (nextTab === 'overview') {
+            next.delete('tab');
+          } else {
+            next.set('tab', nextTab);
+          }
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [page, confirmLeaveIfDirty, setSearchParams],
+  );
 
   const addToMP = useCallback(
     (item) => {
@@ -1269,25 +1224,30 @@ export function AdvertiserDashboard() {
 
   const pages = useMemo(
     () => ({
-      overview: <Overview onNav={setPage} mediaPlan={mediaPlan} />,
+      overview: <Overview onNav={handleNav} mediaPlan={mediaPlan} />,
       campaigns: <Campaigns />,
       mediaplan: <MediaPlan mediaPlan={mediaPlan} removeFromMP={removeFromMP} />,
       'browse-dash': <BrowseDash addToMP={addToMP} />,
       quotes: <Quotes />,
       tenders: <Tenders />,
       analytics: <Analytics />,
-      settings: <Settings />,
+      settings: <AdvertiserSettings onDirtyChange={setSettingsDirty} />,
     }),
-    [mediaPlan, setPage, addToMP, removeFromMP],
+    [mediaPlan, handleNav, addToMP, removeFromMP],
   );
 
   return (
     <div className="advertiser-dashboard-page">
-      <Sidebar active={page} onNav={setPage} />
+      <Sidebar active={page} onNav={handleNav} confirmLeave={confirmLeaveIfDirty} />
       <div className="main">
-        <Topbar title={TITLES[page] || 'Dashboard'} onNav={setPage} />
+        <Topbar
+          title={TITLES[page] || 'Dashboard'}
+          onNav={handleNav}
+          confirmLeave={confirmLeaveIfDirty}
+        />
         {pages[page]}
       </div>
+      <Toast />
     </div>
   );
 }

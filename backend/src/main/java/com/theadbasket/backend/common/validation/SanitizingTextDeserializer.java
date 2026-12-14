@@ -1,27 +1,23 @@
 package com.theadbasket.backend.common.validation;
 
-import java.io.IOException;
-
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 import com.theadbasket.backend.common.util.TextUtil;
 
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.ValueDeserializer;
+
 /**
- * Jackson deserializer that sanitizes string input by stripping HTML/XML tags,
+ * Jackson 3 deserializer that sanitizes string input by stripping HTML/XML tags,
  * disarming unclosed markup markers, and removing invisible Unicode code points.
  *
  * <p>Preserves empty string {@code ""} (rather than converting to {@code null})
  * so that PATCH clearing semantics are preserved for optional fields.
  */
-public class SanitizingTextDeserializer extends StdDeserializer<String> {
-
-    public SanitizingTextDeserializer() {
-        super(String.class);
-    }
+public class SanitizingTextDeserializer extends ValueDeserializer<String> {
 
     @Override
-    public String deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
+    public String deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {
         String raw = p.getValueAsString();
         return TextUtil.sanitizeText(raw);
     }

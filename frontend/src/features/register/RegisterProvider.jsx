@@ -21,10 +21,11 @@ export function RegisterProvider({
   validateSubmit,
   onSubmit,
   initialData,
+  initialSelections,
   children,
 }) {
   const [data, setData] = useState(initialData ?? {});
-  const [selections, setSelections] = useState({});
+  const [selections, setSelections] = useState(initialSelections ?? {});
   const [currentStep, setCurrentStep] = useState(initialStep ?? 1);
   const [maxStepReached, setMaxStepReached] = useState(initialStep ?? 1);
   const [submitted, setSubmitted] = useState(false);
@@ -49,6 +50,13 @@ export function RegisterProvider({
 
   const [toast, setToast] = useState({ message: '', type: '', show: false });
   const toastTimer = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    [],
+  );
 
   const showToast = useCallback((message, type = '') => {
     setToast({ message, type, show: true });
@@ -76,6 +84,10 @@ export function RegisterProvider({
   );
 
   const replaceData = useCallback((nextData) => setData(nextData ?? {}), []);
+  const replaceSelections = useCallback(
+    (nextSelections) => setSelections(nextSelections ?? {}),
+    [],
+  );
 
   const selection = useCallback((group) => selections[group] ?? [], [selections]);
   const isSelected = useCallback(
@@ -232,6 +244,7 @@ export function RegisterProvider({
       setField,
       mergeData,
       replaceData,
+      replaceSelections,
       selection,
       isSelected,
       toggleSelection,
@@ -257,6 +270,7 @@ export function RegisterProvider({
       setField,
       mergeData,
       replaceData,
+      replaceSelections,
       selection,
       isSelected,
       toggleSelection,

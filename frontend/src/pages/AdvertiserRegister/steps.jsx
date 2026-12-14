@@ -1,7 +1,10 @@
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { ROUTES } from '@/lib/routes';
 import * as v from '@/lib/validators';
 import { useAuth } from '@/context/AuthContext';
+import { BUSINESS_TYPES, INDUSTRIES } from '@/features/advertiser/advertiserConstants';
+import { advertiserApi } from '@/features/advertiser/advertiserApi';
 import {
   useRegister,
   usePincode,
@@ -19,10 +22,7 @@ import {
   RadioCards,
   YesNoToggle,
   LogoUpload,
-  VerificationCard,
-  UploadButton,
   AttachZone,
-  OtpVerify,
   ReviewBlock,
   ReviewRow,
   TermsRow,
@@ -32,21 +32,8 @@ import {
   SignedInBanner,
 } from '@/features/register';
 
-const TOTAL = 7;
-
-const BUSINESS_TYPES = [
-  'Select business type',
-  'Startup',
-  'SME',
-  'Corporate',
-  'Manufacturer',
-  'Retailer',
-  'Service Provider',
-  'Educational Institution',
-  'NGO',
-  'Government Organization',
-  'Other',
-].map((t, i) => (i === 0 ? { value: '', label: t } : t));
+// const TOTAL = 7;
+const TOTAL = 5;
 
 const DURATIONS = [
   'Select duration',
@@ -58,18 +45,6 @@ const DURATIONS = [
   '6–12 months',
   'Ongoing / Long-term',
 ].map((t, i) => (i === 0 ? { value: '', label: t } : t));
-
-const INDUSTRIES = [
-  'Electronics',
-  'Healthcare',
-  'Real Estate',
-  'FMCG',
-  'Education',
-  'Fashion',
-  'Agriculture',
-  'Technology',
-  'Other',
-];
 
 const UNIT_OPTIONS = [
   { value: 'thousand', label: 'Thousand' },
@@ -120,22 +95,6 @@ const EnvelopeIcon = (
     <polyline points="22,6 12,13 2,6" />
   </svg>
 );
-const PhoneIcon = (
-  <svg
-    width="13"
-    height="13"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
-    <line x1="12" y1="18" x2="12.01" y2="18" />
-  </svg>
-);
-
 const FileIcon = (
   <svg
     width="18"
@@ -182,10 +141,208 @@ const attachIcon = (paths) => (
   </svg>
 );
 
+function OtpBoxes({ channel, dest, disabled, verified: verifiedOverride, onVerified }) {
+  const { field, setField, showToast } = useRegister();
+  const verifiedFieldName = channel === 'email' ? 'f_emailVerified' : 'f_phoneVerified';
+  const isVerified =
+    verifiedOverride !== undefined ? verifiedOverride : Boolean(field(verifiedFieldName));
+  const [internalStage, setInternalStage] = useState('idle');
+  const stage = isVerified ? 'verified' : internalStage;
+  const [countdown, setCountdown] = useState(0);
+  const [digits, setDigits] = useState(['', '', '', '', '', '']);
+  const refs = useRef([]);
+  const timer = useRef(null);
+  useEffect(() => () => clearInterval(timer.current), []);
+
+  const send = () => {
+    if (countdown > 0) return;
+    setInternalStage('sent');
+    showToast(`OTP sent to ${dest?.() || 'you'}. (Demo: use 123456)`, 'success');
+    setCountdown(30);
+    clearInterval(timer.current);
+    timer.current = setInterval(() => {
+      setCountdown((c) => {
+        if (c <= 1) {
+          clearInterval(timer.current);
+          return 0;
+        }
+        return c - 1;
+      });
+    }, 1000);
+  };
+
+  const onDigit = (i, val) => {
+    const d = val.replace(/\D/g, '').slice(-1);
+    setDigits((arr) => {
+      const next = [...arr];
+      next[i] = d;
+      return next;
+    });
+    if (d && i < 5) refs.current[i + 1]?.focus();
+  };
+
+  const onKey = (i, e) => {
+    if (e.key === 'Backspace' && !digits[i] && i > 0) refs.current[i - 1]?.focus();
+  };
+
+  const verify = () => {
+    if (digits.join('') === '123456') {
+      setField(verifiedFieldName, true);
+      onVerified?.();
+      setInternalStage('idle');
+      clearInterval(timer.current);
+      setCountdown(0);
+      setDigits(['', '', '', '', '', '']);
+      showToast(
+        `${channel === 'email' ? 'Email' : 'Mobile number'} verified successfully.`,
+        'success',
+      );
+    } else {
+      showToast('Incorrect OTP. Please try again. (Hint: 123456)', 'error');
+    }
+  };
+
+  if (stage === 'verified') {
+    return (
+      <div
+        style={{
+          marginTop: 8,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 6,
+          color: 'var(--green)',
+          fontSize: 12.5,
+          fontWeight: 600,
+        }}
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        {channel === 'email' ? 'Email verified' : 'Mobile verified'}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {stage === 'idle' && (
+        <div className="otp-row" style={{ display: 'block' }}>
+          <button type="button" className="otp-send-btn" onClick={send} disabled={disabled}>
+            Send OTP to verify {channel === 'email' ? 'email' : 'mobile'}
+          </button>
+        </div>
+      )}
+      {stage === 'sent' && (
+        <div className="otp-input-group" style={{ display: 'flex' }}>
+          {digits.map((d, i) => (
+            <input
+              key={i}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+              type="text"
+              className="otp-box"
+              maxLength={1}
+              inputMode="numeric"
+              aria-label={`OTP digit ${i + 1}`}
+              value={d}
+              onChange={(e) => onDigit(i, e.target.value)}
+              onKeyDown={(e) => onKey(i, e)}
+            />
+          ))}
+          <button type="button" className="otp-verify-btn" onClick={verify}>
+            Verify
+          </button>
+          <button type="button" className="otp-resend" onClick={send} disabled={countdown > 0}>
+            {countdown > 0 ? `Resend in ${countdown}s` : 'Resend'}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function DocUploadZone({ sectionTitle, icon, instruction, formatHint, accept, onUploaded }) {
+  const { showToast } = useRegister();
+  const inputRef = useRef(null);
+  const [file, setFile] = useState(null);
+  const [dragging, setDragging] = useState(false);
+
+  const pickFile = (f) => {
+    if (!f) return;
+    setFile(f);
+    showToast(onUploaded || 'Document uploaded successfully.', 'success');
+  };
+
+  return (
+    <div className="upload-section">
+      <div className="upload-section-title">
+        {sectionTitle}
+        <span className="badge-optional">Optional</span>
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        style={{ display: 'none' }}
+        onChange={(e) => pickFile(e.target.files?.[0])}
+      />
+      <div
+        className={cn('upload-zone', dragging && 'dragover', file && 'has-file')}
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          pickFile(e.dataTransfer.files?.[0]);
+        }}
+      >
+        <div className="upload-icon">{icon}</div>
+        <div className="upload-title">{file ? file.name : 'Drag & drop or click to browse'}</div>
+        <div className="upload-instruction">
+          {file ? `${(file.size / 1024).toFixed(0)} KB · Ready` : instruction}
+        </div>
+        <div className="upload-sub">{formatHint}</div>
+        <div className="upload-actions">
+          <button
+            type="button"
+            className="upload-btn primary"
+            onClick={(e) => {
+              e.stopPropagation();
+              inputRef.current?.click();
+            }}
+          >
+            {file ? 'Replace File' : 'Browse File'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── STEP 1 ── */
 export function Step1() {
+  const { field, setField } = useRegister();
   const { isAuthenticated, user } = useAuth();
   const needsPassword = isAuthenticated && !user?.hasPassword; // Google account without a password
+  const loginEmail = String(field('f_loginEmail') || '')
+    .trim()
+    .toLowerCase();
+  const loginEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail);
+  const loginEmailVerified = Boolean(loginEmail && field('f_verifiedLoginEmail') === loginEmail);
 
   return (
     <div className="step-panel active">
@@ -204,14 +361,25 @@ export function Step1() {
       <FormSection title="Credentials">
         {!isAuthenticated && (
           <>
-            <Field
-              name="f_loginEmail"
-              type="email"
-              label="Login Email"
-              required
-              placeholder="you@yourcompany.com"
-              hint="Use your business email address — this will be your AdBasket login."
-            />
+            <div className="form-group">
+              <Field
+                name="f_loginEmail"
+                type="email"
+                label="Login Email"
+                required="Please enter a valid email address."
+                maxLength={180}
+                rules={[v.maxLength(180, 'Email must be at most 180 characters.')]}
+                placeholder="you@yourcompany.com"
+                hint="Use your business email address — this will be your AdBasket login."
+              />
+              <OtpBoxes
+                channel="email"
+                disabled={!loginEmailValid}
+                verified={loginEmailVerified}
+                onVerified={() => setField('f_verifiedLoginEmail', loginEmail)}
+                dest={() => field('f_loginEmail').trim() || 'your email'}
+              />
+            </div>
             <PasswordField
               name="f_password"
               label="Password"
@@ -269,6 +437,28 @@ export function Step1() {
 
 /* ── STEP 2 ── */
 export function Step2() {
+  const [businessTypes, setBusinessTypes] = useState(BUSINESS_TYPES);
+  const [industries, setIndustries] = useState(INDUSTRIES);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.allSettled([
+      advertiserApi.getBusinessTypes?.({ signal: controller.signal }) ?? Promise.resolve([]),
+      advertiserApi.getIndustries?.({ signal: controller.signal }) ?? Promise.resolve([]),
+    ]).then(([btRes, indRes]) => {
+      if (btRes.status === 'fulfilled' && Array.isArray(btRes.value) && btRes.value.length > 0) {
+        setBusinessTypes([
+          { value: '', label: 'Select business type' },
+          ...btRes.value.map((o) => o.label),
+        ]);
+      }
+      if (indRes.status === 'fulfilled' && Array.isArray(indRes.value) && indRes.value.length > 0) {
+        setIndustries(indRes.value.map((o) => o.label));
+      }
+    });
+    return () => controller.abort();
+  }, []);
+
   return (
     <div className="step-panel active">
       <StepHeader
@@ -282,7 +472,9 @@ export function Step2() {
         <Field
           name="f_companyName"
           label="Company Name"
-          required
+          required="Please enter your company name."
+          maxLength={150}
+          rules={[v.maxLength(150, 'Company name must be at most 150 characters.')]}
           placeholder="e.g., Nimbus Foods Pvt. Ltd."
         />
         <FormRow>
@@ -291,13 +483,14 @@ export function Step2() {
             type="select"
             label="Business Type"
             required
-            options={BUSINESS_TYPES}
+            options={businessTypes}
           />
           <Field
             name="f_website"
             type="url"
             label="Website URL"
             optional
+            rules={[v.url()]}
             placeholder="https://yourcompany.com"
           />
         </FormRow>
@@ -314,8 +507,9 @@ export function Step2() {
         <div className="form-group" style={{ marginBottom: 0 }}>
           <MultiSelectDropdown
             group="industries"
-            options={INDUSTRIES}
+            options={industries}
             placeholder="Select one or more industries"
+            required="Please select at least one industry category."
           />
           <div className="form-hint">
             Pick the categories that best describe what your business sells or offers.
@@ -354,14 +548,40 @@ export function Step2() {
 /* ── STEP 3 ── */
 export function Step3() {
   const { field, setField, showToast } = useRegister();
+  const { isAuthenticated, user } = useAuth();
   const phone = field('f_phone');
-  const phoneOk = phone.replace(/\D/g, '').length === 10;
+  const phoneDigits = phone.replace(/\D/g, '');
+  const phoneOk = phoneDigits.length === 10;
+  const phoneVerified = Boolean(
+    field('f_phoneVerified') &&
+    (!field('f_verifiedPhone') || field('f_verifiedPhone') === phoneDigits),
+  );
+  const contactEmail = String(field('f_email') || '')
+    .trim()
+    .toLowerCase();
+  const contactEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail);
+  const contactEmailVerified = Boolean(
+    contactEmail &&
+    (field('f_verifiedLoginEmail') === contactEmail ||
+      field('f_verifiedContactEmail') === contactEmail ||
+      (isAuthenticated && user?.email?.trim().toLowerCase() === contactEmail)),
+  );
   const pin = usePincode('f_pincode', 'f_city', 'f_state');
-  const emailErr = useFieldError('f_email', [v.required(), v.email()]);
-  const phoneErr = useFieldError('f_phone', [v.required(), v.phone()]);
-  const line1Err = useFieldError('f_addressLine1', [v.required()]);
-  const cityErr = useFieldError('f_city', [v.required()]);
-  const stateErr = useFieldError('f_state', [v.required()]);
+  const emailErr = useFieldError('f_email', [
+    v.required('Please enter an email address.'),
+    v.email(),
+    v.maxLength(180, 'Email must be at most 180 characters.'),
+  ]);
+  const phoneErr = useFieldError('f_phone', [
+    v.required('Please enter your mobile number.'),
+    v.phone(),
+  ]);
+  const line1Err = useFieldError('f_addressLine1', [
+    v.required('Please enter your address.'),
+    v.maxLength(300, 'Address must be at most 300 characters.'),
+  ]);
+  const cityErr = useFieldError('f_city', [v.required('Please enter your city.'), v.city()]);
+  const stateErr = useFieldError('f_state', [v.required('Please enter your state.'), v.state()]);
 
   const useLoginEmail = () => {
     const login = field('f_loginEmail').trim();
@@ -388,13 +608,17 @@ export function Step3() {
           <Field
             name="f_firstName"
             label="Contact Person Name"
-            required
+            required="Please enter the contact person's name."
+            maxLength={80}
+            rules={[v.maxLength(80, 'First name must be at most 80 characters.')]}
             placeholder="Rohan Sharma"
           />
           <Field
             name="f_desig"
             label="Designation"
-            required
+            required="Please enter a designation."
+            maxLength={120}
+            rules={[v.maxLength(120, 'Designation must be at most 120 characters.')]}
             placeholder="e.g., Marketing Manager, Founder, Owner"
           />
         </FormRow>
@@ -441,6 +665,13 @@ export function Step3() {
             {EnvelopeIcon}
             Use same email as Login Setup
           </button>
+          <OtpBoxes
+            channel="email"
+            disabled={!contactEmailValid}
+            verified={contactEmailVerified}
+            onVerified={() => setField('f_verifiedContactEmail', contactEmail)}
+            dest={() => field('f_email').trim() || 'your email'}
+          />
         </div>
 
         <div className="form-group">
@@ -467,12 +698,12 @@ export function Step3() {
                 : 'Enter your 10-digit mobile number'}
             </div>
           )}
-          <OtpVerify
-            sendIcon={PhoneIcon}
-            label="Verify Mobile via OTP"
-            typeLabel="Mobile"
+          <OtpBoxes
+            channel="phone"
             disabled={!phoneOk}
-            getDest={() => `+91 ${phone.trim() || 'your number'}`}
+            verified={phoneVerified}
+            onVerified={() => setField('f_verifiedPhone', phoneDigits)}
+            dest={() => `+91 ${phone.trim() || 'your number'}`}
           />
         </div>
       </FormSection>
@@ -510,6 +741,22 @@ export function Step3() {
           }
           placeholder="e.g., Near Filmcity Road"
         />
+        <div className="form-group">
+          <label>
+            PIN Code <span className="req">*</span>
+          </label>
+          <input
+            type="text"
+            className={cn('form-control', pin.err.invalidClass)}
+            maxLength={6}
+            placeholder="400001"
+            value={pin.val}
+            onChange={(e) => pin.set(e.target.value)}
+            onBlur={pin.onBlur}
+          />
+          <div className={cn('pincode-autofill', pin.status && 'show')}>{pin.status}</div>
+          <FieldError show={pin.err.show} error={pin.err.error} />
+        </div>
         <FormRow>
           <div className="form-group">
             <label>
@@ -540,25 +787,9 @@ export function Step3() {
             <FieldError show={stateErr.show} error={stateErr.error} />
           </div>
         </FormRow>
-        <div className="form-group">
-          <label>
-            PIN Code <span className="req">*</span>
-          </label>
-          <input
-            type="text"
-            className={cn('form-control', pin.err.invalidClass)}
-            maxLength={6}
-            placeholder="400001"
-            value={pin.val}
-            onChange={(e) => pin.set(e.target.value)}
-            onBlur={pin.onBlur}
-          />
-          <div className={cn('pincode-autofill', pin.status && 'show')}>{pin.status}</div>
-          <FieldError show={pin.err.show} error={pin.err.error} />
-        </div>
       </FormSection>
 
-      <RegNav nextLabel="Continue to Project Details" />
+      <RegNav nextLabel="Continue to Verification" />
     </div>
   );
 }
@@ -754,6 +985,7 @@ function BudgetUnit({ name, defaultUnit }) {
 export function Step6() {
   const { field, setField } = useRegister();
   const gst = field('f_gst');
+  const gstErr = useFieldError('f_gst', [v.gst()]);
   const gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
   let gstHint = { text: '15-character GSTIN as per your GST registration certificate.', cls: '' };
   if (gst.length > 0 && gst.length < 15)
@@ -769,7 +1001,7 @@ export function Step6() {
   return (
     <div className="step-panel active">
       <StepHeader
-        step={6}
+        step={4}
         total={TOTAL}
         heading="Verification &"
         headingEm="Attachments"
@@ -788,65 +1020,63 @@ export function Step6() {
           </label>
           <input
             type="text"
-            className="form-control"
+            className={cn('form-control', gstErr.invalidClass)}
             maxLength={15}
             placeholder="22AAAAA0000A1Z5"
             style={{ fontFamily: 'var(--font-mono)', letterSpacing: 1, textTransform: 'uppercase' }}
             value={gst}
             onChange={(e) => setField('f_gst', e.target.value.toUpperCase().slice(0, 15))}
+            onBlur={gstErr.onBlur}
           />
-          <div className={cn('form-hint', gstHint.cls)}>{gstHint.text}</div>
+          {gstErr.show ? (
+            <FieldError show={gstErr.show} error={gstErr.error} />
+          ) : (
+            <div className={cn('form-hint', gstHint.cls)}>{gstHint.text}</div>
+          )}
         </div>
         <Field
           name="f_pan"
           label="PAN Number"
           optional
           maxLength={10}
+          rules={[v.pan()]}
           placeholder="AAAAA0000A"
           style={{ fontFamily: 'var(--font-mono)', letterSpacing: 1, textTransform: 'uppercase' }}
         />
       </FormSection>
 
-      <FormSection
-        title={
-          <>
-            Verification Documents <span className="opt">(optional, but recommended)</span>
-          </>
-        }
-      >
-        <div className="verification-row">
-          <VerificationCard
-            icon={FileIcon}
-            title="Company Registration Certificate"
-            sub="Incorporation certificate, partnership deed, or business registration proof."
-          />
-          <VerificationCard
-            icon={GearIcon}
-            title="MSME Certificate"
-            sub="Udyam registration certificate, if your business is MSME registered."
-          />
-        </div>
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label>
-            Company Profile <span className="opt">(optional)</span>
-          </label>
-          <UploadButton
-            label="Upload company profile / brochure (PDF, PPT, DOC — max 10MB)"
-            accept=".pdf,.ppt,.pptx,.doc,.docx"
-            style={{ padding: '10px 14px' }}
-            onUploaded="Company profile uploaded."
-          />
-        </div>
+      <FormSection title="Verification Documents">
+        <DocUploadZone
+          sectionTitle="Company Registration Certificate"
+          icon={FileIcon}
+          instruction="Incorporation certificate, partnership deed, or business registration proof"
+          formatHint="PDF, JPG, PNG · Max 20MB"
+          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+          onUploaded="Company registration certificate uploaded."
+        />
+        <DocUploadZone
+          sectionTitle="MSME Certificate"
+          icon={GearIcon}
+          instruction="Udyam registration certificate, if your business is MSME registered"
+          formatHint="PDF, JPG, PNG · Max 20MB"
+          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+          onUploaded="MSME certificate uploaded."
+        />
+        <DocUploadZone
+          sectionTitle="Company Profile / Brochure"
+          icon={FileIcon}
+          instruction="Company profile or brand brochure"
+          formatHint="PDF, PPT, DOC · Max 10MB"
+          accept=".pdf,.ppt,.pptx,.doc,.docx"
+          onUploaded="Company profile uploaded."
+        />
       </FormSection>
 
-      <FormSection
-        last
-        title={
-          <>
-            Campaign Attachments <span className="opt">(optional)</span>
-          </>
-        }
-      >
+      <FormSection last title="Campaign Attachments">
+        <div className="upload-section-title">
+          Brand &amp; Creative Assets
+          <span className="badge-optional">Optional</span>
+        </div>
         <div className="attach-grid">
           <AttachZone
             title="Images"
@@ -948,6 +1178,7 @@ export function Step7() {
   const industries = selection('industries');
   const contactName = v('f_firstName');
   const desig = v('f_desig');
+  /*
   const projTitle = v('f_projectTitle');
   const dur = v('f_duration');
 
@@ -975,11 +1206,12 @@ export function Step7() {
   const prefText = selection('agencyPref')
     .map((p) => prefLabels[p])
     .join(', ');
+  */
 
   return (
     <div className="step-panel active">
       <StepHeader
-        step={7}
+        step={5}
         total={TOTAL}
         heading="Review &"
         headingEm="Submit"
@@ -1038,6 +1270,7 @@ export function Step7() {
         </ReviewBlock>
       </FormSection>
 
+      {/*
       <FormSection title="Project & Budget">
         <ReviewBlock>
           <ReviewRow
@@ -1063,10 +1296,11 @@ export function Step7() {
           />
         </ReviewBlock>
       </FormSection>
+      */}
 
       <FormSection title="Verification">
         <ReviewBlock>
-          <ReviewRow label="GST Number" value={v('f_gst')} editStep={6} />
+          <ReviewRow label="GST Number" value={v('f_gst')} editStep={4} />
         </ReviewBlock>
       </FormSection>
 

@@ -102,6 +102,7 @@ function collectPortfolio(d) {
 }
 
 export function mapAdvertiser(d, s) {
+  const hasProject = Boolean(d.f_projectTitle && String(d.f_projectTitle).trim());
   return {
     accountEmail: d.f_loginEmail,
     password: d.f_password,
@@ -122,22 +123,24 @@ export function mapAdvertiser(d, s) {
     city: d.f_city,
     state: d.f_state,
     pincode: d.f_pincode,
-    project: {
-      title: d.f_projectTitle,
-      description: d.f_projectDesc,
-      targetAudience: d.f_targetAudience,
-      targetLocation: d.f_targetLocation,
-      startDate: d.f_startDate,
-      endDate: d.f_endDate,
-      duration: d.f_duration,
-      budgetMinValue: toNumber(d.f_budgetMinValue),
-      budgetMinUnit: trimOrNull(d.f_budgetMinUnit),
-      budgetMaxValue: toNumber(d.f_budgetMaxValue),
-      budgetMaxUnit: trimOrNull(d.f_budgetMaxUnit),
-      flexibleBudget: d.f_flexBudget === 'yes',
-      quotationsRequired: d.f_quoteCount,
-      agencyPreferences: s.agencyPref ?? [],
-    },
+    project: hasProject
+      ? {
+          title: d.f_projectTitle,
+          description: d.f_projectDesc,
+          targetAudience: d.f_targetAudience,
+          targetLocation: d.f_targetLocation,
+          startDate: d.f_startDate,
+          endDate: d.f_endDate,
+          duration: d.f_duration,
+          budgetMinValue: toNumber(d.f_budgetMinValue),
+          budgetMinUnit: trimOrNull(d.f_budgetMinUnit),
+          budgetMaxValue: toNumber(d.f_budgetMaxValue),
+          budgetMaxUnit: trimOrNull(d.f_budgetMaxUnit),
+          flexibleBudget: d.f_flexBudget === 'yes',
+          quotationsRequired: d.f_quoteCount,
+          agencyPreferences: s.agencyPref ?? [],
+        }
+      : null,
     acceptedTerms: !!d.f_termsAccept,
   };
 }

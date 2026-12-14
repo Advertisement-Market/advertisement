@@ -20,6 +20,7 @@ public final class ValidationPatterns {
     public static final String PINCODE_MESSAGE = "Enter a valid 6-digit PIN code (cannot start with 0).";
     public static final String GST_OPTIONAL = "^$|^[0-9A-Za-z]{15}$";
     public static final String PAN_OPTIONAL = "^$|^[0-9A-Za-z]{10}$";
+    public static final String WEBSITE_OPTIONAL = "(?i)^$|^https?://[^\\s\"'<>]+\\.[^\\s\"'<>]+$";
 
     private ValidationPatterns() {
     }

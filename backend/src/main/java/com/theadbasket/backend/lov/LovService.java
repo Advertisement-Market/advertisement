@@ -1,7 +1,10 @@
 package com.theadbasket.backend.lov;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -9,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import com.theadbasket.backend.common.error.ErrorCode;
 import com.theadbasket.backend.common.exception.BadRequestException;
+import com.theadbasket.backend.common.util.TextUtil;
 
 /**
  * Serves the config-driven billboard lists-of-values and validates submitted values against them.
@@ -58,6 +62,54 @@ public class LovService {
     /** Audience types for the owner form dropdown. */
     public List<LovOption> audienceTypes() {
         return options(AudienceType.values());
+    }
+
+    /** Business types for the advertiser form dropdown. */
+    public List<LovOption> advertiserBusinessTypes() {
+        return options(AdvertiserBusinessType.values());
+    }
+
+    /** Industries for the advertiser multi-select. */
+    public List<LovOption> advertiserIndustries() {
+        return options(AdvertiserIndustry.values());
+    }
+
+    /** Resolves a client-supplied advertiser business type (code or label) to its display label. */
+    public String resolveAdvertiserBusinessType(String input) {
+        try {
+            AdvertiserBusinessType resolved = parse(AdvertiserBusinessType.class, input);
+            return label(resolved);
+        } catch (BadRequestException ex) {
+            throw BadRequestException.forFieldErrors(
+                    ErrorCode.VALIDATION_FAILED,
+                    Map.of("businessType", "Select a valid business type."));
+        }
+    }
+
+    /** Sanitizes, deduplicates, and resolves advertiser industries via {@link AdvertiserIndustry}. */
+    public List<String> resolveAdvertiserIndustries(List<String> rawIndustries) {
+        Set<String> deduped = new LinkedHashSet<>();
+        if (rawIndustries != null) {
+            for (String item : rawIndustries) {
+                String sanitized = TextUtil.sanitizeText(item);
+                if (!TextUtil.isBlank(sanitized)) {
+                    try {
+                        AdvertiserIndustry resolved = parse(AdvertiserIndustry.class, sanitized);
+                        deduped.add(label(resolved));
+                    } catch (BadRequestException ex) {
+                        throw BadRequestException.forFieldErrors(
+                                ErrorCode.VALIDATION_FAILED,
+                                Map.of("industries", "Select valid industries from the allowed list."));
+                    }
+                }
+            }
+        }
+        if (deduped.isEmpty()) {
+            throw BadRequestException.forFieldErrors(
+                    ErrorCode.VALIDATION_FAILED,
+                    Map.of("industries", "Select at least one industry."));
+        }
+        return List.copyOf(deduped);
     }
 
     /**

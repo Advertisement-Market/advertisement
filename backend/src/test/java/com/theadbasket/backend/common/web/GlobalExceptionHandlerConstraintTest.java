@@ -63,4 +63,48 @@ class GlobalExceptionHandlerConstraintTest {
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().errorCode()).isEqualTo("ALREADY_REGISTERED");
     }
+
+    @Test
+    void postgresAdvertiserGstViolation_mapsTo409GstAlreadyExists() {
+        SQLException psql = new SQLException(
+                "ERROR: duplicate key value violates unique constraint \"uq_advertiser_profiles_gst\"\n  Detail: Key (gst_number)=(27AABCN1234F1Z5) already exists.",
+                "23505");
+        DataIntegrityViolationException dive = new DataIntegrityViolationException("constraint", psql);
+
+        ResponseEntity<ApiError> response = handler.handleDataIntegrity(dive, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().errorCode()).isEqualTo("GST_ALREADY_EXISTS");
+    }
+
+    @Test
+    void mysqlAdvertiserGstViolation_mapsTo409GstAlreadyExists() {
+        SQLException mysql = new SQLException(
+                "Duplicate entry '27AABCN1234F1Z5' for key 'advertiser_profiles.uq_advertiser_profiles_gst'",
+                "23000", 1062);
+        DataIntegrityViolationException dive = new DataIntegrityViolationException("constraint", mysql);
+
+        ResponseEntity<ApiError> response = handler.handleDataIntegrity(dive, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().errorCode()).isEqualTo("GST_ALREADY_EXISTS");
+    }
+
+    @Test
+    void h2AdvertiserGstViolation_mapsTo409GstAlreadyExists() {
+        SQLException h2 = new SQLException(
+                "Unique index or primary key violation: \"PUBLIC.UQ_ADVERTISER_PROFILES_GST_INDEX_8 ON PUBLIC.ADVERTISER_PROFILES(GST_NUMBER NULLS FIRST) VALUES ( /* 1 */ '27AABCN1234F1Z5' )\"",
+                "23505");
+        ConstraintViolationException cve = new ConstraintViolationException(
+                "could not execute statement", h2, "uq_advertiser_profiles_gst");
+        DataIntegrityViolationException dive = new DataIntegrityViolationException("constraint", cve);
+
+        ResponseEntity<ApiError> response = handler.handleDataIntegrity(dive, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().errorCode()).isEqualTo("GST_ALREADY_EXISTS");
+    }
 }

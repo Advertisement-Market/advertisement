@@ -3,7 +3,8 @@ package com.theadbasket.backend.common.validation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.theadbasket.backend.common.util.TextUtil;
 import com.theadbasket.backend.owner.dto.BillboardListingUpdateRequest;
 
@@ -11,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SanitizeTextDeserializationTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Test
     @DisplayName("Jackson deserializes and sanitizes @SanitizeText fields on BillboardListingUpdateRequest")

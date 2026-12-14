@@ -348,6 +348,10 @@ public class GlobalExceptionHandler {
                 log.warn("Unique owner profile constraint violation on {}", request.getRequestURI());
                 return build(HttpStatus.CONFLICT, ErrorCode.ALREADY_REGISTERED, request, "owner");
             }
+            if (normalized.contains("uq_advertiser_profiles_gst")) {
+                log.warn("Unique GST constraint violation on {}", request.getRequestURI());
+                return build(HttpStatus.CONFLICT, ErrorCode.GST_ALREADY_EXISTS, request);
+            }
         }
         if (ex instanceof DataIntegrityViolationException || isUniqueViolation(ex)) {
             log.warn("Data integrity violation on {}: {}", request.getRequestURI(), constraint);
@@ -367,6 +371,7 @@ public class GlobalExceptionHandler {
                 String msg = sqlEx.getMessage().toLowerCase(Locale.ROOT);
                 if (msg.contains("uq_users_email")) return "uq_users_email";
                 if (msg.contains("uq_owner_profiles_user")) return "uq_owner_profiles_user";
+                if (msg.contains("uq_advertiser_profiles_gst")) return "uq_advertiser_profiles_gst";
             }
             cur = cur.getCause();
         }

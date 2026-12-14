@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { authStorage } from './authStorage';
 import { clearOwnerRegisterDraft } from '@/pages/OwnerRegister/ownerDraftStorage';
+import { clearAdvertiserRegisterDraft } from '@/pages/AdvertiserRegister/advertiserDraftStorage';
 
 /** Backend base URL (override with VITE_API_URL; defaults to '' to use reverse proxies). */
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '';
@@ -93,6 +94,7 @@ export function resetSessionExpiryGuard() {
 function notifySessionExpired(reason = 'SESSION_EXPIRED') {
   authStorage.clear();
   clearOwnerRegisterDraft();
+  clearAdvertiserRegisterDraft();
   if (!sessionExpiryNotified) {
     sessionExpiryNotified = true;
     sessionExpiredHandler?.({ reason });
@@ -234,6 +236,14 @@ const FIELD_LABELS = {
   groundHeightFt: 'Ground Height',
   groundHeightConsistent: '',
   clearGroundHeight: '',
+  gstNumber: 'GST Number',
+  panNumber: 'PAN Number',
+  contactEmail: 'Contact Email',
+  contactDesignation: 'Contact Designation',
+  companyName: 'Company Name',
+  businessType: 'Business Type',
+  addressLine1: 'Address Line 1',
+  industries: 'Industries',
 };
 
 const ERROR_CODE_MESSAGES = {
@@ -246,6 +256,8 @@ const ERROR_CODE_MESSAGES = {
   ALREADY_REGISTERED: 'Your owner account is already active. Please sign in again to continue.',
   ROLE_CONFLICT:
     'This account is already registered with another role and cannot be onboarded as an owner.',
+  ADVERTISER_PROFILE_NOT_FOUND: 'Advertiser profile not found.',
+  GST_ALREADY_EXISTS: 'This GST number is already registered with another advertiser profile.',
 };
 
 /** Turn an axios error into a user-facing message using the backend's ApiError body. */

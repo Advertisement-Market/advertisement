@@ -105,8 +105,8 @@ class RegistrationFlowIntegrationTest {
     private static final String ADVERTISER = """
             {
               "accountEmail":"adv@example.com","password":"Passw0rd!",
-              "companyName":"Nimbus Foods","businessType":"FMCG","website":"https://nimbus.in",
-              "gstNumber":"","panNumber":"","industries":["FMCG","Retail & Fashion"],
+              "companyName":"Nimbus Foods","businessType":"Corporate","website":"https://nimbus.in",
+              "gstNumber":"","panNumber":"","industries":["FMCG","Fashion"],
               "firstName":"Rohan","lastName":"Kapoor","contactDesignation":"Marketing Head",
               "contactEmail":"rohan@nimbus.in","contactPhone":"+91 98765 43210",
               "addressLine1":"12 MG Road","addressLine2":"","landmark":"","city":"Mumbai",
@@ -164,6 +164,89 @@ class RegistrationFlowIntegrationTest {
                 .andExpect(jsonPath("$.user.role").value("ADVERTISER"));
         assertThat(advertiserProfiles.count()).isEqualTo(1);
         assertThat(campaignBriefs.count()).isEqualTo(1);
+    }
+
+    @Test
+    void advertiserRegistration_stripsHtmlMarkupFromNameAndCompany() throws Exception {
+        String payload = ADVERTISER
+                .replace("\"adv@example.com\"", "\"adv.xss@example.com\"")
+                .replace("\"Nimbus Foods\"", "\"<b>Acme</b>\"")
+                .replace("\"Rohan\"", "\"<i>Rohan</i>\"")
+                .replace("\"Kapoor\"", "\"<u>Kapoor</u>\"");
+        mockMvc.perform(post("/api/auth/register/advertiser")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated());
+
+        var profile = advertiserProfiles.findAll().get(0);
+        assertThat(profile.getCompanyName()).isEqualTo("Acme");
+        assertThat(profile.getUser().getFirstName()).isEqualTo("Rohan");
+        assertThat(profile.getUser().getLastName()).isEqualTo("Kapoor");
+    }
+
+    @Test
+    void advertiserRegistration_withoutProject_createsAccountAndProfile() throws Exception {
+        String payload = ADVERTISER
+                .replace("\"adv@example.com\"", "\"adv.noproj@example.com\"")
+                .replaceAll("(?s)\"project\":\\{.*?\\},", "\"project\":null,");
+        mockMvc.perform(post("/api/auth/register/advertiser")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.role").value("ADVERTISER"));
+
+        assertThat(advertiserProfiles.count()).isEqualTo(1);
+        assertThat(campaignBriefs.count()).isEqualTo(0);
+    }
+
+    @Test
+    void advertiserRegistration_duplicateGst_returns409() throws Exception {
+        String first = ADVERTISER
+                .replace("\"adv@example.com\"", "\"adv.gst1@example.com\"")
+                .replace("\"gstNumber\":\"\"", "\"gstNumber\":\"27aabcn1234f1z5\"");
+        mockMvc.perform(post("/api/auth/register/advertiser")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(first))
+                .andExpect(status().isCreated());
+
+        String second = ADVERTISER
+                .replace("\"adv@example.com\"", "\"adv.gst2@example.com\"")
+                .replace("\"gstNumber\":\"\"", "\"gstNumber\":\"27AABCN1234F1Z5\"");
+        mockMvc.perform(post("/api/auth/register/advertiser")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(second))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("GST_ALREADY_EXISTS"));
+    }
+
+    @Test
+    void advertiserRegistration_rejectsInvalidWebsiteAndIndustries() throws Exception {
+        for (String badUrl : List.of(
+                "javascript:alert(1)",
+                "data:text/html,<script>alert(1)</script>",
+                "http://x.y<script>")) {
+            String payload = ADVERTISER
+                    .replace("\"adv@example.com\"", "\"adv.badurl@example.com\"")
+                    .replace("\"https://nimbus.in\"", "\"" + badUrl + "\"");
+            mockMvc.perform(post("/api/auth/register/advertiser")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"))
+                    .andExpect(jsonPath("$.fieldErrors.website").exists());
+        }
+
+        for (String badIndustries : List.of("[\"Crypto\"]", "[\"<b></b>\"]", "[]")) {
+            String payload = ADVERTISER
+                    .replace("\"adv@example.com\"", "\"adv.badind@example.com\"")
+                    .replace("[\"FMCG\",\"Fashion\"]", badIndustries);
+            mockMvc.perform(post("/api/auth/register/advertiser")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"))
+                    .andExpect(jsonPath("$.fieldErrors.industries").exists());
+        }
     }
 
     @Test
