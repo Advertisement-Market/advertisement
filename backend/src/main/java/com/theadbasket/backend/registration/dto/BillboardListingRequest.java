@@ -31,25 +31,31 @@ public record BillboardListingRequest(
         @SanitizeText
         @NotBlank(message = "Billboard name is required.")
         @Size(max = 150)
+        @Pattern(regexp = ValidationPatterns.DISPLAY_NAME, message = ValidationPatterns.DISPLAY_NAME_MESSAGE)
         String name,
         // ── Billboard address ──
         @SanitizeText
         @NotBlank(message = "Address line 1 is required.")
         @Size(max = 300)
+        @Pattern(regexp = ValidationPatterns.ADDRESS_LINE, message = ValidationPatterns.ADDRESS_LINE_MESSAGE)
         String addressLine1,
         @SanitizeText
         @Size(max = 300)
+        @Pattern(regexp = ValidationPatterns.ADDRESS_LINE_OPTIONAL, message = ValidationPatterns.ADDRESS_LINE_MESSAGE)
         String addressLine2,
         @SanitizeText
         @Size(max = 200)
+        @Pattern(regexp = ValidationPatterns.ADDRESS_LINE_OPTIONAL, message = ValidationPatterns.ADDRESS_LINE_MESSAGE)
         String landmark,
         @SanitizeText
         @NotBlank(message = "City is required.")
         @Size(max = 100)
+        @Pattern(regexp = ValidationPatterns.CITY_STATE, message = ValidationPatterns.CITY_MESSAGE)
         String city,
         @SanitizeText
         @NotBlank(message = "State is required.")
         @Size(max = 100)
+        @Pattern(regexp = ValidationPatterns.CITY_STATE, message = ValidationPatterns.STATE_MESSAGE)
         String state,
         @SanitizeText
         @NotBlank(message = "PIN code is required.")
@@ -99,6 +105,7 @@ public record BillboardListingRequest(
         String audienceTypeOther,
         @SanitizeText
         @Size(max = 60)
+        @Pattern(regexp = ValidationPatterns.FOOTFALL_OPTIONAL, message = ValidationPatterns.FOOTFALL_MESSAGE)
         String footfall,
         @NotNull(message = "Starting price is required.")
         @Positive(message = "Starting price must be positive.")
