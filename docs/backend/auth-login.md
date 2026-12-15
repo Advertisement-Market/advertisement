@@ -27,7 +27,7 @@ sequenceDiagram
     participant U as CustomUserDetailsService / UserRepository
     participant J as JwtService
     participant R as RefreshTokenService / Repository
-    database DB as Database
+    participant DB as Database
     Client->>C: POST /api/auth/login
     Note over C: Bean validation before method body
     C->>S: login(request)
