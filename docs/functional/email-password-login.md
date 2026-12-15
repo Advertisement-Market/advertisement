@@ -8,9 +8,9 @@
 | Flow / Module Name | Email and Password Login |
 | Document Owner | Unassigned; team to confirm |
 | Status | `Draft` |
-| Last Verified | 2026-12-14 (static review of supplied repository archive) |
-| Linked Backend Tech Doc | [Login — Backend Technical Documentation](../backend/AdBasket_Login_Backend_Technical.md) |
-| Linked Frontend Tech Doc | [Login — Frontend Technical Documentation](../frontend/AdBasket_Login_Frontend_Technical.md) |
+| Last Verified | 2026-12-14 (static source review) |
+| Linked Backend Tech Doc | [Login — Backend Technical Documentation](../backend/auth-login.md) |
+| Linked Frontend Tech Doc | [Login — Frontend Technical Documentation](../frontend/auth-login.md) |
 | Related PRs / ADRs | [#12](../prs/PR-12-config-driven-hotreload.md), [#15](../prs/PR-15-centralize-error-messages.md), [#26](../prs/PR-26-httponly-cookie-auth.md); documentation standard [#81](../prs/PR-81-living-doc-templates.md). No flow-specific ADR identified. |
 
 ## 2. Overview & Business Purpose
@@ -110,7 +110,7 @@ Deployment/live status not verified.
 | `TC-05` | AC-05 / BR-04 | Duplicate click | UI | Delay response; click submit repeatedly | Disabled while pending; restored after completion | Pending |
 | `TC-06` | AC-06 / FN-02 | Password visibility | UI | Toggle control twice | Value unchanged; masking restored | Pending |
 
-Existing backend tests cover the successful login, incorrect password and local-provider policy paths; see linked backend document. UI scenarios above are proposed verification cases. No tests executed during this review.
+Existing backend tests cover the successful login, incorrect password and local-provider policy paths; see linked backend document. Existing frontend tests cover 401 error rendering and modal state reset on close (see linked frontend document). The matrix above includes additional proposed verification cases. No tests executed during this review.
 
 ## 11. Dependencies & Assumptions
 - **Upstream Flows:** Account creation with a usable password; account activation/enablement.

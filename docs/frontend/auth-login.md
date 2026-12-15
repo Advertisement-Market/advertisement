@@ -8,8 +8,8 @@
 | Module / Feature | `frontend/src/features/auth` with shared `context` and `lib` dependencies |
 | Owner | Unassigned; team to confirm |
 | Status | `Draft` |
-| Last Verified | 2026-12-14 (static archive review; commit SHA unavailable) |
-| Linked Functional Doc | [Login — Functional Documentation](../functional/AdBasket_Login_Functional.md) |
+| Last Verified | 2026-12-14 (static source review) |
+| Linked Functional Doc | [Login — Functional Documentation](../functional/email-password-login.md) |
 | Related ADRs / PRs | [#26](../prs/PR-26-httponly-cookie-auth.md), [#75](../prs/PR-75-fix-owner-register-auth-modal-styling.md), [#81](../prs/PR-81-living-doc-templates.md) |
 
 ## 2. Purpose & Ownership Boundaries
@@ -77,7 +77,7 @@ Paths relative to `frontend/src/`.
 | :--- | :--- | :--- | :--- |
 | `POST /api/auth/login` | `authApi.login(email,password)` | Authenticate existing account | JSON `{email,password}`; 200 `AuthResponse` with tokens, expiry, user and nullable `initialListingId`; refresh cookie in response header |
 
-Full API contract and error codes: [Login — Backend Technical Documentation](../backend/AdBasket_Login_Backend_Technical.md#6-public-contracts--interfaces). No path/query parameters.
+Full API contract and error codes: [Login — Backend Technical Documentation](../backend/auth-login.md#6-public-contracts--interfaces). No path/query parameters.
 
 ## 7. State Management, Data Flow & Form Validation
 - **Server State & Caching:** `AuthProvider.login()` calls `authApi.login().then(applySession)`. `applySession` persists session via `authStorage`, resets the expiry guard and updates `user`. Initial user is rehydrated from storage; storage events synchronize user state across tabs. Cached user is not proof of a valid backend session.
@@ -114,14 +114,14 @@ Full API contract and error codes: [Login — Backend Technical Documentation](.
 - Session storage writes can fail; `setSession` does not catch every localStorage write, so client-side failure after backend success is possible. No dedicated recovery path identified here.
 
 ## 12. Local Testing & Verification
-- **Test Files:** `frontend/src/lib/apiClient.test.js` covers credential endpoints skipping refresh, error mapping and network handling. `frontend/src/context/AuthProvider.test.jsx` covers user state/storage updates, not a complete login happy path. No dedicated AuthModal login suite identified by filename.
+- **Test Files:** `frontend/src/lib/apiClient.test.js` covers credential endpoints skipping refresh, error mapping and network handling. `frontend/src/context/AuthProvider.test.jsx` covers user state/storage updates, not a complete login happy path. `frontend/src/pages/OwnerRegister/OwnerRegister.test.jsx` covers `AuthModal` `LoginView` 401 error rendering and state reset on close; it also tests view switching, focus trapping and focus restoration. No standalone `AuthModal.test.jsx` suite exists.
 - **Run Commands:**
   ```bash
   cd frontend
   npm ci
-  npm test -- src/lib/apiClient.test.js src/context/AuthProvider.test.jsx
+  npm test -- src/lib/apiClient.test.js src/context/AuthProvider.test.jsx src/pages/OwnerRegister/OwnerRegister.test.jsx
   npm run lint
   npm run build
   ```
-- **Mocking Notes:** Vitest/jsdom and mocked API/client behavior support isolated verification. Add modal tests for valid/invalid submit, disabled button, password visibility and focus restoration; functional cases TC-01–TC-06 provide traceability.
+- **Mocking Notes:** Vitest/jsdom and mocked API/client behavior support isolated verification. Extend modal coverage for successful submit, disabled button and password visibility; functional cases TC-01–TC-06 provide traceability.
 - **Verification:** Static review only; tests, build, lint and browser checks not executed.

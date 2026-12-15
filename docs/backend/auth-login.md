@@ -8,8 +8,8 @@
 | Module / Package | `backend/src/main/java/com/theadbasket/backend/auth` |
 | Owner | Unassigned; team to confirm |
 | Status | `Draft` |
-| Last Verified | 2026-12-14 (static archive review; commit SHA unavailable) |
-| Linked Functional Doc | [Login — Functional Documentation](../functional/AdBasket_Login_Functional.md) |
+| Last Verified | 2026-12-14 (static source review) |
+| Linked Functional Doc | [Login — Functional Documentation](../functional/email-password-login.md) |
 | Related ADRs / PRs | [#11](../prs/PR-11-database-schema-normalization.md), [#12](../prs/PR-12-config-driven-hotreload.md), [#15](../prs/PR-15-centralize-error-messages.md), [#25](../prs/PR-25-refresh-token-cleanup.md), [#26](../prs/PR-26-httponly-cookie-auth.md), [#81](../prs/PR-81-living-doc-templates.md) |
 
 ## 2. Purpose & Ownership Boundaries
@@ -171,6 +171,6 @@ States are conceptual, derived from `expiry_ts` and `is_revoked`, not a persiste
   cd backend
   mvn test -Dtest=AuthServiceTest,AuthFlowIntegrationTest,AuthCookieServiceTest
   ```
-  Maven wrapper not present in supplied archive; installed Maven used as documented in backend README.
+  Use installed Maven as documented in the backend README.
 - **Test Setup Notes:** Mockito service tests; MockMvc integration with test profile, H2 PostgreSQL mode and Flyway. Verify missing/malformed input and disabled-account scenarios in addition to existing tests (functional TC-02/TC-03).
 - **Verification:** Source/test inspection only. No application execution, database migration execution or test results claimed.
