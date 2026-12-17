@@ -2224,6 +2224,12 @@
     border-color: #f87171;
   }
 
+  /* When the review alert is open it sits right under the header — drop the
+     header's divider so no grey line cuts across above the alert. */
+  .lcf-header:has(+ .lcf-review-alert) {
+    border-bottom: none;
+  }
+
   .lcf-review-alert {
     display: flex;
     align-items: center;
