@@ -2279,6 +2279,10 @@
     background: rgba(220, 38, 38, 0.14);
   }
 
+  /* Compact inline metrics strip: each item is a single "value label" line,
+     laid out in 4 equal columns so the items are evenly distributed across the
+     full card width with no leftover space. Kept quiet (dividerless, small) so
+     the enlarged status stepper stays the focal point. */
   .lcf-stats {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -2286,30 +2290,28 @@
   }
 
   .lcf-stat {
-    padding: 14px 20px;
-    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 5px;
+    padding: 9px 10px;
     text-align: center;
   }
 
-  .lcf-stat:last-child {
-    border-right: none;
-  }
-
   .lcf-stat-val {
-    font-family: var(--font-display);
-    font-size: 22px;
-    font-weight: 600;
+    font-size: 13.5px;
+    font-weight: 700;
     color: var(--ink-rich);
-    letter-spacing: -0.5px;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
   }
 
   .lcf-stat-label {
-    font-size: 10px;
+    font-size: 10.5px;
     color: var(--ink-faint);
-    font-weight: 300;
-    margin-top: 3px;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
+    font-weight: 400;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
   }
 
   /* Listing lifecycle stepper (Draft -> Pending -> Active) — issue #106 */
