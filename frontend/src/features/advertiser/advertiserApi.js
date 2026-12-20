@@ -26,11 +26,11 @@ export const advertiserApi = {
       .then((r) => r.data),
   getCampaignSummary: (config) =>
     api.get('/api/advertiser/campaigns/summary', config).then((r) => r.data),
-  getCampaign: (id, config) => api.get(`/api/advertiser/campaigns/${id}`, config).then((r) => r.data),
+  getCampaign: (id, config) =>
+    api.get(`/api/advertiser/campaigns/${id}`, config).then((r) => r.data),
   createCampaign: (payload) => api.post('/api/advertiser/campaigns', payload).then((r) => r.data),
   updateCampaign: (id, payload) =>
     api.put(`/api/advertiser/campaigns/${id}`, payload).then((r) => r.data),
-  cancelCampaign: (id) =>
-    api.patch(`/api/advertiser/campaigns/${id}/cancel`).then((r) => r.data),
+  cancelCampaign: (id) => api.patch(`/api/advertiser/campaigns/${id}/cancel`).then((r) => r.data),
   deleteCampaign: (id) => api.delete(`/api/advertiser/campaigns/${id}`),
 };
