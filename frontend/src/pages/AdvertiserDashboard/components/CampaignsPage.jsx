@@ -38,7 +38,13 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
   const [sort, setSort] = useState('createdAt,desc');
   const [reloadTick, setReloadTick] = useState(0);
 
-  const [data, setData] = useState({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
+  const [data, setData] = useState({
+    content: [],
+    page: 0,
+    size: 10,
+    totalElements: 0,
+    totalPages: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -246,10 +252,7 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
 
   return (
     <div className="page active">
-      <PageHeader
-        title="My Campaigns"
-        sub="Create, review, and manage your campaign briefs."
-      >
+      <PageHeader title="My Campaigns" sub="Create, review, and manage your campaign briefs.">
         <button type="button" className="btn-primary" onClick={openCreateModal}>
           + New Campaign
         </button>
@@ -416,6 +419,7 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
       </div>
 
       <CampaignFormModal
+        key={formOpen ? `${formMode}-${editingBrief?.id ?? 'new'}` : 'closed'}
         open={formOpen}
         mode={formMode}
         initialBrief={editingBrief}

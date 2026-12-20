@@ -114,15 +114,12 @@ export default function CampaignFormModal({
   useEffect(() => {
     if (!open) return;
     triggerRef.current = document.activeElement;
-    setForm(toFormState(initialBrief));
-    setFieldErrors({});
-    setFormError('');
     const focusTimer = setTimeout(() => titleInputRef.current?.focus(), 0);
     return () => {
       clearTimeout(focusTimer);
       triggerRef.current?.focus?.();
     };
-  }, [open, initialBrief]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
