@@ -32,40 +32,16 @@ import {
   SignedInBanner,
 } from '@/features/register';
 
+import {
+  AGENCY_PREFS,
+  DURATIONS,
+  FLEX_OPTIONS,
+  QUOTE_CARDS,
+  UNIT_OPTIONS,
+} from '@/features/advertiser/advertiserConstants';
+
 // const TOTAL = 7;
 const TOTAL = 5;
-
-const DURATIONS = [
-  'Select duration',
-  'Less than 1 week',
-  '1–2 weeks',
-  '1 month',
-  '1–3 months',
-  '3–6 months',
-  '6–12 months',
-  'Ongoing / Long-term',
-].map((t, i) => (i === 0 ? { value: '', label: t } : t));
-
-const UNIT_OPTIONS = [
-  { value: 'thousand', label: 'Thousand' },
-  { value: 'lakh', label: 'Lakh' },
-  { value: 'crore', label: 'Crore' },
-];
-
-const QUOTE_CARDS = [
-  { value: '3', label: '3 Agencies' },
-  { value: '5', label: '5 Agencies' },
-  { value: '10', label: '10 Agencies' },
-  { value: '10+', label: 'More than 10' },
-];
-
-const AGENCY_PREFS = [
-  { value: 'verified', label: 'Verified Agencies Only' },
-  { value: 'local', label: 'Local Agencies' },
-  { value: 'national', label: 'National Agencies' },
-  { value: 'international', label: 'International Agencies' },
-  { value: 'open', label: 'Open to All' },
-];
 
 const ADDITIONAL_FILTERS = [
   { value: 'gst', label: 'GST Verified' },
@@ -73,11 +49,6 @@ const ADDITIONAL_FILTERS = [
   { value: 'experience', label: 'Minimum Experience' },
   { value: 'expertise', label: 'Industry Expertise' },
   { value: 'badge', label: 'Verified Badge Holders' },
-];
-
-const FLEX_OPTIONS = [
-  { value: 'yes', label: 'Yes — open to adjusting based on proposals' },
-  { value: 'no', label: 'No — fixed budget' },
 ];
 
 const EnvelopeIcon = (

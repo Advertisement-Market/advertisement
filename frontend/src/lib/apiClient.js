@@ -258,6 +258,13 @@ const ERROR_CODE_MESSAGES = {
     'This account is already registered with another role and cannot be onboarded as an owner.',
   ADVERTISER_PROFILE_NOT_FOUND: 'Advertiser profile not found.',
   GST_ALREADY_EXISTS: 'This GST number is already registered with another advertiser profile.',
+  CAMPAIGN_NOT_FOUND: 'Campaign brief not found.',
+  CAMPAIGN_NOT_EDITABLE: 'This campaign brief cannot be edited in its current status.',
+  CAMPAIGN_DELETE_NOT_ALLOWED: 'Only draft campaign briefs can be deleted.',
+  INVALID_CAMPAIGN_STATUS_TRANSITION:
+    'This campaign brief cannot be cancelled in its current status.',
+  CAMPAIGN_VERSION_CONFLICT:
+    'This campaign brief was modified in another session. Please refresh and try again.',
 };
 
 /** Turn an axios error into a user-facing message using the backend's ApiError body. */
