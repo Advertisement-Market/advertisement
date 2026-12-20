@@ -119,4 +119,38 @@ class CampaignBriefMapperTest {
         assertThatThrownBy(() -> CampaignStatus.CANCELLED.afterEdit(false))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void fromRegistrationAndApplyFieldsProduceIdenticalNormalizedBudgets() {
+        var req = new com.theadbasket.backend.registration.dto.CampaignBriefRequest(
+                "Parity Campaign", "Desc", "Aud", "Mumbai",
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), "1 month",
+                new BigDecimal("50"), "Thousand", new BigDecimal("2.5"), "Lakh",
+                false, "5", List.of("verified"));
+
+        CampaignBrief fromReg = mapper.fromRegistration(req, null);
+
+        CampaignBrief fromDash = new CampaignBrief();
+        mapper.applyFields(
+                fromDash, req.title(), req.description(), req.targetAudience(), req.targetLocation(),
+                req.startDate(), req.endDate(), req.duration(),
+                req.budgetMinValue(), req.budgetMinUnit(), req.budgetMaxValue(), req.budgetMaxUnit(),
+                req.flexibleBudget(), req.quotationsRequired(), req.agencyPreferences(), true);
+
+        assertThat(fromReg.getBudgetMinAmount()).isEqualByComparingTo(fromDash.getBudgetMinAmount());
+        assertThat(fromReg.getBudgetMaxAmount()).isEqualByComparingTo(fromDash.getBudgetMaxAmount());
+        assertThat(fromReg.getBudgetMinUnit()).isEqualTo(fromDash.getBudgetMinUnit());
+        assertThat(fromReg.getBudgetMaxUnit()).isEqualTo(fromDash.getBudgetMaxUnit());
+    }
+
+    @Test
+    void draftWithOnlyMinBudgetSkipsCrossUnitRangeCheck() {
+        CampaignBrief draft = new CampaignBrief();
+        mapper.applyFields(
+                draft, "Partial Draft", null, null, null, null, null, null,
+                new BigDecimal("5"), "lakh", null, null, false, null, null, false);
+
+        assertThat(draft.getBudgetMinAmount()).isEqualByComparingTo("500000.00");
+        assertThat(draft.getBudgetMaxAmount()).isNull();
+    }
 }

@@ -146,6 +146,8 @@ public class CampaignBriefService {
         return CampaignBriefResponse.from(saved);
     }
 
+    // TODO(epic-ops-review): enforce version check here once admin/ops approval transitions
+    // can race with advertiser cancellation.
     @Transactional
     public CampaignBriefResponse cancelCampaign(Long userId, Long campaignId) {
         CampaignBrief brief = loadOwnedBrief(userId, campaignId);

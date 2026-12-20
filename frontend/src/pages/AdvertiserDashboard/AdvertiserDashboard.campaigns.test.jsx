@@ -130,10 +130,12 @@ describe('CampaignsPage', () => {
     });
   });
 
-  it('warns when editing a SCHEDULED brief, sends version, and refreshes on 409 conflict', async () => {
-    advertiserApi.updateCampaign.mockRejectedValueOnce({
-      response: { status: 409, data: { message: 'Version conflict' } },
-    });
+  it('warns when editing a SCHEDULED brief, sends version, refreshes on 409, and retries with new version', async () => {
+    advertiserApi.updateCampaign
+      .mockRejectedValueOnce({
+        response: { status: 409, data: { message: 'Version conflict' } },
+      })
+      .mockResolvedValueOnce({ ...SAMPLE_DETAIL, version: 4, status: 'PENDING_REVIEW' });
     advertiserApi.getCampaign
       .mockResolvedValueOnce(SAMPLE_DETAIL)
       .mockResolvedValueOnce({ ...SAMPLE_DETAIL, version: 3 });
@@ -146,13 +148,84 @@ describe('CampaignsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     await waitFor(() => {
-      expect(advertiserApi.updateCampaign).toHaveBeenCalledWith(
+      expect(advertiserApi.updateCampaign).toHaveBeenNthCalledWith(
+        1,
         12,
         expect.objectContaining({ version: 2 }),
       );
     });
     await waitFor(() => {
       expect(advertiserApi.getCampaign).toHaveBeenCalledTimes(2);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await waitFor(() => {
+      expect(advertiserApi.updateCampaign).toHaveBeenNthCalledWith(
+        2,
+        12,
+        expect.objectContaining({ version: 3 }),
+      );
+    });
+  });
+
+  it('ignores stale list responses when filter changes before earlier request resolves', async () => {
+    let resolveFirst;
+    advertiserApi.getCampaigns
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({
+        content: [{ ...SAMPLE_SUMMARY_ROW, id: 55, title: 'Fresh Draft Result', status: 'DRAFT' }],
+        page: 0,
+        size: 10,
+        totalElements: 1,
+        totalPages: 1,
+      });
+
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/filter by status/i), { target: { value: 'DRAFT' } });
+    expect(await screen.findByText('Fresh Draft Result')).toBeTruthy();
+
+    resolveFirst({
+      content: [{ ...SAMPLE_SUMMARY_ROW, id: 1, title: 'Stale Result' }],
+      page: 0,
+      size: 10,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('Stale Result')).toBeNull();
+    });
+  });
+
+  it('closes modal on Escape and updates summary badge after create', async () => {
+    const onSummaryChange = vi.fn();
+    advertiserApi.createCampaign.mockResolvedValue({
+      id: 101,
+      title: 'Badge Draft',
+      status: 'DRAFT',
+      version: 0,
+    });
+    renderPage(onSummaryChange);
+    await screen.findByText('Diwali Billboard Campaign');
+
+    fireEvent.click(screen.getByRole('button', { name: /\+ new campaign/i }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /\+ new campaign/i }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/project title/i), {
+      target: { value: 'Badge Draft' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /save as draft/i }));
+    await waitFor(() => {
+      expect(onSummaryChange).toHaveBeenCalledWith(expect.objectContaining({ attentionCount: 1 }));
     });
   });
 });

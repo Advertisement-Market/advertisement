@@ -99,7 +99,21 @@ function Sidebar({ active, onNav, confirmLeave, campaignBadgeCount }) {
                 >
                   {it.icon}
                   {it.label}
-                  {badge && <span className="sb-badge">{badge}</span>}
+                  {badge && (
+                    <span
+                      className="sb-badge"
+                      title={
+                        it.page === 'campaigns' ? 'Pending review & live campaigns' : undefined
+                      }
+                      aria-label={
+                        it.page === 'campaigns'
+                          ? `${badge} pending review and live campaigns`
+                          : undefined
+                      }
+                    >
+                      {badge}
+                    </span>
+                  )}
                 </button>
               );
             })}

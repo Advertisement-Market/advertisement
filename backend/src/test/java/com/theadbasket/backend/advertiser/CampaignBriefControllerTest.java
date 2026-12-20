@@ -258,6 +258,37 @@ class CampaignBriefControllerTest {
         mockMvc.perform(delete("/api/advertiser/campaigns/" + draft.getId())
                         .header("Authorization", "Bearer " + advertiserToken))
                 .andExpect(status().isNoContent());
+
+        // PUT on CANCELLED brief returns 409 CAMPAIGN_NOT_EDITABLE (not 500)
+        Map<String, Object> editCancelled = validSubmitPayload(true);
+        editCancelled.put("version", pending.getVersion());
+        mockMvc.perform(put("/api/advertiser/campaigns/" + pending.getId())
+                        .header("Authorization", "Bearer " + advertiserToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(editCancelled)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CAMPAIGN_NOT_EDITABLE"));
+    }
+
+    @Test
+    void titleOnlyDraftRoundTripsThroughDetailEndpoint() throws Exception {
+        MvcResult createResult = mockMvc.perform(post("/api/advertiser/campaigns")
+                        .header("Authorization", "Bearer " + advertiserToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "title", "Minimal Draft",
+                                "submit", false))))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        long id = objectMapper.readTree(createResult.getResponse().getContentAsString()).get("id").asLong();
+        mockMvc.perform(get("/api/advertiser/campaigns/" + id)
+                        .header("Authorization", "Bearer " + advertiserToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Minimal Draft"))
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.flexibleBudget").value(false))
+                .andExpect(jsonPath("$.agencyPreferences").isEmpty());
     }
 
     @Test
