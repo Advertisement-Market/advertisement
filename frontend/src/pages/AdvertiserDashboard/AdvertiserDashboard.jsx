@@ -6,7 +6,9 @@ import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
 import { LogoMark } from '@/components/layout/Logo';
 import { Toast } from '@/components/ui/Toast/Toast';
+import { advertiserApi } from '@/features/advertiser/advertiserApi';
 import { AdvertiserSettings } from './AdvertiserSettings';
+import CampaignsPage from './components/CampaignsPage';
 import {
   NAV,
   TITLES,
@@ -58,7 +60,7 @@ const initialsOf = (user) =>
   ((user?.firstName?.[0] || '') + (user?.lastName?.[0] || '')).toUpperCase() || 'A';
 
 /* ── Sidebar ── */
-function Sidebar({ active, onNav, confirmLeave }) {
+function Sidebar({ active, onNav, confirmLeave, campaignBadgeCount }) {
   const { user } = useAuth();
   return (
     <aside className="sb">
@@ -82,17 +84,25 @@ function Sidebar({ active, onNav, confirmLeave }) {
         {NAV.map((group) => (
           <div key={group.section}>
             <div className="sb-section">{group.section}</div>
-            {group.items.map((it) => (
-              <button
-                key={it.page}
-                className={cn('sb-item', active === it.page && 'active')}
-                onClick={() => onNav(it.page)}
-              >
-                {it.icon}
-                {it.label}
-                {it.badge && <span className="sb-badge">{it.badge}</span>}
-              </button>
-            ))}
+            {group.items.map((it) => {
+              const badge =
+                it.page === 'campaigns'
+                  ? campaignBadgeCount > 0
+                    ? String(campaignBadgeCount)
+                    : null
+                  : it.badge;
+              return (
+                <button
+                  key={it.page}
+                  className={cn('sb-item', active === it.page && 'active')}
+                  onClick={() => onNav(it.page)}
+                >
+                  {it.icon}
+                  {it.label}
+                  {badge && <span className="sb-badge">{badge}</span>}
+                </button>
+              );
+            })}
           </div>
         ))}
       </nav>
@@ -618,83 +628,6 @@ function PageHeader({ title, sub, children }) {
   );
 }
 
-function Campaigns() {
-  const { showToast } = useToast();
-  const rows = [
-    {
-      dot: 'var(--green)',
-      name: 'Summer 2026 — MG Road LED, Bengaluru',
-      meta: '3 May – 3 Aug 2026 · 3 months · LED Digital · MG Road, Bengaluru',
-      v1: ['1.2Cr', 'impressions'],
-      v2: ['₹8.4L', 'total spend'],
-      chip: ['chip-success', 'Live'],
-    },
-    {
-      dot: 'var(--gold)',
-      name: 'Pune Launch — NH-48 Unipole',
-      meta: '15 Jun – 15 Sep 2026 · 3 months · Unipole · Wakad, Pune',
-      v1: ['—', 'not started'],
-      v2: ['₹4.2L', 'total budget'],
-      chip: ['chip-pending', 'Scheduled'],
-    },
-    {
-      dot: 'var(--indigo)',
-      name: 'BKC LED — Q3 Brand Awareness',
-      meta: 'Jul–Dec 2026 · 6 months · LED Digital · BKC, Mumbai',
-      v1: ['—', 'pending'],
-      v2: ['₹34.8L', 'total budget'],
-      chip: ['chip-new', 'In Review'],
-    },
-  ];
-  return (
-    <div className="page active">
-      <PageHeader
-        title="My Campaigns"
-        sub="Track all your active, scheduled, and completed campaigns."
-      >
-        <Link to={ROUTES.browse} className="btn-primary">
-          + New Campaign
-        </Link>
-      </PageHeader>
-      <div className="section-card">
-        <div className="sc-header">
-          <h3>All Campaigns (3)</h3>
-          <select className="sort-select" style={{ fontSize: 12, padding: '6px 10px' }}>
-            <option>All Status</option>
-            <option>Live</option>
-            <option>Scheduled</option>
-            <option>Completed</option>
-          </select>
-        </div>
-        {rows.map((c) => (
-          <div
-            className="campaign-row"
-            key={c.name}
-            onClick={() => showToast('Campaign detail view coming soon!')}
-          >
-            <div className="campaign-dot" style={{ background: c.dot }} />
-            <div className="campaign-info">
-              <div className="campaign-name">{c.name}</div>
-              <div className="campaign-meta">{c.meta}</div>
-            </div>
-            <div className="campaign-stats">
-              <div>
-                <div className="campaign-stat-val">{c.v1[0]}</div>
-                <div style={{ fontSize: 11, color: 'var(--ink-faint)' }}>{c.v1[1]}</div>
-              </div>
-              <div>
-                <div className="campaign-stat-val">{c.v2[0]}</div>
-                <div style={{ fontSize: 11, color: 'var(--ink-faint)' }}>{c.v2[1]}</div>
-              </div>
-              <span className={cn('chip', c.chip[0])}>{c.chip[1]}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function MediaPlan({ mediaPlan, removeFromMP }) {
   const { showToast } = useToast();
   const total = mediaPlan.reduce((s, i) => s + i.priceNum, 0);
@@ -1177,6 +1110,27 @@ export function AdvertiserDashboard() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [settingsDirty]);
 
+  const [campaignBadgeCount, setCampaignBadgeCount] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    advertiserApi
+      .getCampaignSummary?.({ signal: controller.signal })
+      ?.then((summary) => {
+        if (summary && typeof summary.attentionCount === 'number') {
+          setCampaignBadgeCount(summary.attentionCount);
+        }
+      })
+      ?.catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  const handleSummaryChange = useCallback((summary) => {
+    if (summary && typeof summary.attentionCount === 'number') {
+      setCampaignBadgeCount(summary.attentionCount);
+    }
+  }, []);
+
   const confirmLeaveIfDirty = useCallback(() => {
     if (!settingsDirty) return true;
     return window.confirm('You have unsaved profile changes. Leave without saving?');
@@ -1225,7 +1179,7 @@ export function AdvertiserDashboard() {
   const pages = useMemo(
     () => ({
       overview: <Overview onNav={handleNav} mediaPlan={mediaPlan} />,
-      campaigns: <Campaigns />,
+      campaigns: <CampaignsPage PageHeader={PageHeader} onSummaryChange={handleSummaryChange} />,
       mediaplan: <MediaPlan mediaPlan={mediaPlan} removeFromMP={removeFromMP} />,
       'browse-dash': <BrowseDash addToMP={addToMP} />,
       quotes: <Quotes />,
@@ -1233,12 +1187,17 @@ export function AdvertiserDashboard() {
       analytics: <Analytics />,
       settings: <AdvertiserSettings onDirtyChange={setSettingsDirty} />,
     }),
-    [mediaPlan, handleNav, addToMP, removeFromMP],
+    [mediaPlan, handleNav, addToMP, removeFromMP, handleSummaryChange],
   );
 
   return (
     <div className="advertiser-dashboard-page">
-      <Sidebar active={page} onNav={handleNav} confirmLeave={confirmLeaveIfDirty} />
+      <Sidebar
+        active={page}
+        onNav={handleNav}
+        confirmLeave={confirmLeaveIfDirty}
+        campaignBadgeCount={campaignBadgeCount}
+      />
       <div className="main">
         <Topbar
           title={TITLES[page] || 'Dashboard'}
