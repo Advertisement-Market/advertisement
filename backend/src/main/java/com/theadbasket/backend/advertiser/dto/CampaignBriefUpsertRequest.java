@@ -69,7 +69,7 @@ public record CampaignBriefUpsertRequest(
         @Size(max = 20)
         String budgetMaxUnit,
 
-        boolean flexibleBudget,
+        Boolean flexibleBudget,
 
         @NotBlank(message = "Number of quotations required.", groups = Submit.class)
         @Size(max = 20)
@@ -94,6 +94,7 @@ public record CampaignBriefUpsertRequest(
         budgetMinUnit = budgetMinUnit != null ? budgetMinUnit.trim() : null;
         budgetMaxUnit = budgetMaxUnit != null ? budgetMaxUnit.trim() : null;
         quotationsRequired = quotationsRequired != null ? quotationsRequired.trim() : null;
+        flexibleBudget = Boolean.TRUE.equals(flexibleBudget);
     }
 
     public boolean shouldSubmit() {

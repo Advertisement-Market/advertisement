@@ -1,0 +1,122 @@
+package com.theadbasket.backend.advertiser;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import com.theadbasket.backend.common.exception.BadRequestException;
+
+class CampaignBriefMapperTest {
+
+    private final CampaignBriefMapper mapper = new CampaignBriefMapper();
+
+    @Test
+    void normalizesBudgetUnitsAndCalculatesInrAmounts() {
+        assertThat(mapper.normalizeBudgetUnit(" Lakh ", "budgetMinUnit")).isEqualTo("lakh");
+        assertThat(mapper.normalizeBudgetUnit("   ", "budgetMinUnit")).isNull();
+        assertThat(mapper.normalizeBudgetToInr(new BigDecimal("2.5"), "lakh", "budgetMinValue"))
+                .isEqualByComparingTo("250000.00");
+        assertThat(mapper.normalizeBudgetToInr(new BigDecimal("50"), "thousand", "budgetMinValue"))
+                .isEqualByComparingTo("50000.00");
+        assertThat(mapper.normalizeBudgetToInr(new BigDecimal("1.2"), "crore", "budgetMaxValue"))
+                .isEqualByComparingTo("12000000.00");
+    }
+
+    @Test
+    void rejectsUnknownBudgetUnit() {
+        assertThatThrownBy(() -> mapper.normalizeBudgetUnit("million", "budgetMinUnit"))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(ex -> assertThat(((BadRequestException) ex).getFieldErrors())
+                        .containsKey("budgetMinUnit"));
+    }
+
+    @Test
+    void rejectsBudgetOverflowBeyondNumeric14Scale2() {
+        assertThatThrownBy(() -> mapper.normalizeBudgetToInr(
+                new BigDecimal("100000"), "crore", "budgetMaxValue"))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(ex -> assertThat(((BadRequestException) ex).getFieldErrors())
+                        .containsKey("budgetMaxValue"));
+    }
+
+    @Test
+    void rejectsCrossUnitInvertedBudgetRange() {
+        CampaignBrief brief = new CampaignBrief();
+        assertThatThrownBy(() -> mapper.applyFields(
+                brief,
+                "Launch Campaign",
+                "Description",
+                "Commuters",
+                "Mumbai",
+                LocalDate.of(2027, 1, 1),
+                LocalDate.of(2027, 1, 31),
+                "1 month",
+                new BigDecimal("1"),
+                "lakh",
+                new BigDecimal("50"),
+                "thousand",
+                false,
+                "5",
+                List.of("verified"),
+                true))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(ex -> assertThat(((BadRequestException) ex).getFieldErrors())
+                        .containsKey("budgetMaxValue"));
+    }
+
+    @Test
+    void rejectsDisallowedDurationQuoteAndAgencyPrefs() {
+        CampaignBrief brief = new CampaignBrief();
+        assertThatThrownBy(() -> mapper.applyFields(
+                brief,
+                "Launch Campaign",
+                "Description",
+                "Commuters",
+                "Mumbai",
+                LocalDate.of(2027, 1, 1),
+                LocalDate.of(2027, 1, 31),
+                "99 years",
+                new BigDecimal("1"),
+                "lakh",
+                new BigDecimal("2"),
+                "lakh",
+                false,
+                "99",
+                List.of("not-allowed"),
+                true))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(ex -> assertThat(((BadRequestException) ex).getFieldErrors())
+                        .containsKeys("duration", "quotationsRequired", "agencyPreferences"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "DRAFT, false, DRAFT",
+            "DRAFT, true, PENDING_REVIEW",
+            "PENDING_REVIEW, false, PENDING_REVIEW",
+            "PENDING_REVIEW, true, PENDING_REVIEW",
+            "SCHEDULED, false, PENDING_REVIEW",
+            "SCHEDULED, true, PENDING_REVIEW"
+    })
+    void statusAfterEditFollowsTransitionTable(
+            CampaignStatus current, boolean submit, CampaignStatus expected) {
+        assertThat(current.afterEdit(submit)).isEqualTo(expected);
+    }
+
+    @Test
+    void nonEditableStatusThrowsOnAfterEdit() {
+        assertThatThrownBy(() -> CampaignStatus.ACTIVE.afterEdit(true))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> CampaignStatus.COMPLETED.afterEdit(true))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> CampaignStatus.CANCELLED.afterEdit(false))
+                .isInstanceOf(IllegalStateException.class);
+    }
+}
