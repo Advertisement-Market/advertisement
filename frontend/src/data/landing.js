@@ -96,7 +96,7 @@ export const PORTALS = [
     title: 'I own billboards',
     desc: 'List your inventory, receive inbound quote requests, bid on anonymous business campaigns, and track performance analytics.',
     list: [
-      'List unlimited billboards with photos',
+      'List up to 20 billboards with photos & video',
       'Inbound quote requests to your dashboard',
       'Bid on live business campaigns',
       'Availability calendar and booking tools',
