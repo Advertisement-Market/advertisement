@@ -8,7 +8,9 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 @Repository
 public interface BillboardAvailabilityBlockRepository extends JpaRepository<BillboardAvailabilityBlock, Long> {
@@ -79,6 +81,26 @@ public interface BillboardAvailabilityBlockRepository extends JpaRepository<Bill
             @Param("billboardId") Long billboardId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
+            @Param("now") Instant now);
+
+    /**
+     * Batch "booked today?" check for public listing cards: returns the ids (among
+     * {@code listingIds}) that have a block covering {@code day} — an owner block, a confirmed
+     * booking, or a booking hold that has not yet expired. Same visibility rules as
+     * {@link #findPublicActiveBlocks}, evaluated for many listings in one query.
+     */
+    @Query("""
+        SELECT DISTINCT b.billboardId FROM BillboardAvailabilityBlock b
+        WHERE b.billboardId IN :listingIds
+          AND b.startDate <= :day AND b.endDate >= :day
+          AND (
+            b.blockType != com.theadbasket.backend.availability.AvailabilityBlockType.BOOKING_HOLD
+            OR (b.expiryTs IS NOT NULL AND b.expiryTs > :now)
+          )
+        """)
+    Set<Long> findUnavailableListingIdsOnDate(
+            @Param("listingIds") Collection<Long> listingIds,
+            @Param("day") LocalDate day,
             @Param("now") Instant now);
 
     @Modifying
