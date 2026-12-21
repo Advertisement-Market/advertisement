@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/cn';
-import { ROUTES, withQuery } from '@/lib/routes';
+import { DASHBOARD_BY_ROLE, ROUTES, withQuery } from '@/lib/routes';
+import { useAuth } from '@/context/AuthContext';
 import { useAuthModal } from '@/context/AuthModalContext';
 import { Counter } from '@/components/ui/Counter';
 import { SearchSelect } from '@/components/ui/SearchSelect';
@@ -107,6 +108,8 @@ const SearchIcon = (
 export function Hero() {
   const navigate = useNavigate();
   const { openLogin } = useAuthModal();
+  const { isAuthenticated, user } = useAuth();
+  const dashboardTo = user ? DASHBOARD_BY_ROLE[user.role] : undefined;
 
   const [mode, setMode] = useState('billboards');
   const [bill, setBill] = useState({ city: '', type: '', budget: '' });
@@ -411,18 +414,29 @@ export function Hero() {
           ))}
         </div>
 
-        <p className="hero-signin">
-          Already on The AdBasket?{' '}
-          <a
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              openLogin();
-            }}
-          >
-            Sign in to your dashboard
-          </a>
-        </p>
+        {isAuthenticated ? (
+          <p className="hero-signin">
+            Signed in as {user.firstName} ·{' '}
+            {dashboardTo ? (
+              <Link to={dashboardTo}>Go to your dashboard →</Link>
+            ) : (
+              <Link to={ROUTES.browse}>Browse billboards →</Link>
+            )}
+          </p>
+        ) : (
+          <p className="hero-signin">
+            Already on The AdBasket?{' '}
+            <a
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                openLogin();
+              }}
+            >
+              Sign in to your dashboard
+            </a>
+          </p>
+        )}
       </div>
     </section>
   );
