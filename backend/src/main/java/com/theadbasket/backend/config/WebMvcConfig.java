@@ -27,6 +27,17 @@ public class WebMvcConfig implements WebMvcConfigurer {
         public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
             response.setHeader("X-Content-Type-Options", "nosniff");
             response.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+
+            String uri = request.getRequestURI();
+            String ext = "bin";
+            int dotIdx = uri.lastIndexOf('.');
+            if (dotIdx > 0 && dotIdx < uri.length() - 1) {
+                String candidate = uri.substring(dotIdx + 1).toLowerCase();
+                if (candidate.matches("^[a-z0-9]{2,5}$")) {
+                    ext = candidate;
+                }
+            }
+            response.setHeader("Content-Disposition", "inline; filename=\"asset." + ext + "\"");
             return true;
         }
     }
