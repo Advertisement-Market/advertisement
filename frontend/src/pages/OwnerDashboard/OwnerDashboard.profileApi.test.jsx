@@ -208,7 +208,7 @@ describe('OwnerDashboard — Profile tab API wiring', () => {
 
   it('persists a notification toggle via PUT with the full preference set', async () => {
     renderProfileTab();
-    await waitFor(() => expect(prefCheckbox('Weekly digest').checked).toBe(false));
+    await waitForPersistedPrefs();
 
     fireEvent.click(prefCheckbox('Weekly digest'));
 
@@ -227,7 +227,7 @@ describe('OwnerDashboard — Profile tab API wiring', () => {
       response: { data: { message: 'Failed to save.' } },
     });
     renderProfileTab();
-    await waitFor(() => expect(prefCheckbox('Weekly digest').checked).toBe(false));
+    await waitForPersistedPrefs();
 
     fireEvent.click(prefCheckbox('Weekly digest'));
     expect(prefCheckbox('Weekly digest').checked).toBe(true); // optimistic on
@@ -243,7 +243,7 @@ describe('OwnerDashboard — Profile tab API wiring', () => {
       (payload) => new Promise((resolve) => deferreds.push({ resolve, payload })),
     );
     renderProfileTab();
-    await waitFor(() => expect(prefCheckbox('Weekly digest').checked).toBe(false));
+    await waitForPersistedPrefs();
 
     // Two toggles on different keys → two concurrent PUTs (seq 1, then seq 2). Await the re-render
     // after each click so the second toggle reads the updated state (matching discrete user events),
