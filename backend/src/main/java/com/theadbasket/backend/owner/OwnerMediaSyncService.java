@@ -1,7 +1,6 @@
 package com.theadbasket.backend.owner;
 
-import java.io.IOException;
-import java.nio.file.Path;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -19,6 +18,7 @@ import com.theadbasket.backend.common.error.ErrorCode;
 import com.theadbasket.backend.common.exception.BadRequestException;
 import com.theadbasket.backend.common.exception.ResourceNotFoundException;
 import com.theadbasket.backend.common.storage.FileStorageService;
+import com.theadbasket.backend.common.storage.ObjectStore;
 import com.theadbasket.backend.owner.dto.BillboardMediaDto;
 import com.theadbasket.backend.owner.dto.SyncFileMapping;
 import com.theadbasket.backend.owner.dto.SyncManifest;
@@ -50,12 +50,12 @@ public class OwnerMediaSyncService {
         this.mediaBaseUrl = mediaBaseUrl;
     }
 
-    /** Resolved on-disk media file plus the metadata needed to serve it. */
-    public record MediaFileResource(Path path, String contentType, String originalName) {
+    /** Resolved media stream plus the metadata needed to serve it. */
+    public record MediaFileResource(InputStream stream, String contentType, long contentLength, String originalName) {
     }
 
     /**
-     * Resolves the on-disk file for a media asset after verifying the listing is owned by the
+     * Opens the stream for a media asset after verifying the listing is owned by the
      * requesting user. Used to serve private legal documents through an authenticated endpoint,
      * since they are deliberately excluded from the public {@code /api/media/**} path.
      */
@@ -66,8 +66,10 @@ public class OwnerMediaSyncService {
         BillboardMedia media = billboardMediaRepository.findByIdAndBillboardId(mediaId, listing.getId())
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.MEDIA_NOT_FOUND, "Media asset not found"));
 
-        Path path = fileStorageService.resolvePath(media.getStorageKey());
-        return new MediaFileResource(path, media.getContentType(), media.getOriginalName());
+        ObjectStore.StoredObject stored = fileStorageService.open(media.getStorageKey())
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.MEDIA_NOT_FOUND, "Media file not found"));
+        String contentType = media.getContentType() != null ? media.getContentType() : stored.contentType();
+        return new MediaFileResource(stored.stream(), contentType, stored.contentLength(), media.getOriginalName());
     }
 
     public List<BillboardMediaDto> getListingMedia(Long listingId, Long userId) {
@@ -153,8 +155,8 @@ public class OwnerMediaSyncService {
             }
         }
 
-        // ── Step 1: Ingestion & Disk writes ──
-        List<Path> newlyWrittenFiles = new ArrayList<>();
+        // ── Step 1: Ingestion & ObjectStore writes ──
+        List<String> newlyWrittenKeys = new ArrayList<>();
         List<OwnerMediaTransactionalService.IngestedMedia> ingestedFiles = new ArrayList<>();
 
         try {
@@ -180,8 +182,7 @@ public class OwnerMediaSyncService {
                     stored = fileStorageService.storeImage(StoragePaths.billboardsDir(listingId), file, preferredFilename);
                 }
 
-                Path writtenPath = fileStorageService.resolvePath(stored.storageKey());
-                newlyWrittenFiles.add(writtenPath);
+                newlyWrittenKeys.add(stored.storageKey());
                 ingestedFiles.add(new OwnerMediaTransactionalService.IngestedMedia(m, stored));
             }
 
@@ -189,15 +190,11 @@ public class OwnerMediaSyncService {
             return transactionalService.executeSync(listingId, userId, manifest, ingestedFiles);
 
         } catch (Exception ex) {
-            // Rollback catch: delete newly written files immediately on any error
+            // Rollback catch: delete newly written objects immediately on any error
             log.warn("Media sync failed for listing {}. Cleaning up {} written files: {}",
-                    listingId, newlyWrittenFiles.size(), ex.getMessage());
-            for (Path p : newlyWrittenFiles) {
-                try {
-                    java.nio.file.Files.deleteIfExists(p);
-                } catch (IOException e) {
-                    log.warn("Failed to delete orphaned file {}: {}", p, e.getMessage());
-                }
+                    listingId, newlyWrittenKeys.size(), ex.getMessage());
+            for (String key : newlyWrittenKeys) {
+                fileStorageService.deleteQuietly(key);
             }
             throw ex;
         }
