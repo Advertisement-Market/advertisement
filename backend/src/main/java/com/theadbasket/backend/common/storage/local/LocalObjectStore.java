@@ -2,11 +2,14 @@ package com.theadbasket.backend.common.storage.local;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.channels.Channels;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -80,6 +83,44 @@ public class LocalObjectStore implements ObjectStore {
         } catch (IOException e) {
             log.warn("Failed to open stored object {}: {}", key, e.getMessage());
             return Optional.empty();
+        }
+    }
+
+    @Override
+    public Optional<StoredObjectRange> getRange(String key, long start, Long endInclusive) {
+        Path target = resolveSafe(key);
+        if (Files.isSymbolicLink(target) || !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+            return Optional.empty();
+        }
+        try {
+            long total = Files.size(target);
+            long clampedStart = Math.max(0, start);
+            long clampedEnd = endInclusive == null ? total - 1 : Math.min(endInclusive, total - 1);
+            if (clampedStart >= total || clampedEnd < clampedStart) {
+                throw new RangeNotSatisfiableException(total);
+            }
+            String probedType = Files.probeContentType(target);
+            SeekableByteChannel channel = Files.newByteChannel(target, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
+            channel.position(clampedStart);
+            InputStream stream = new BoundedInputStream(Channels.newInputStream(channel), clampedEnd - clampedStart + 1);
+            return Optional.of(new StoredObjectRange(stream, probedType, clampedStart, clampedEnd, total));
+        } catch (IOException e) {
+            log.warn("Failed to open byte range for {}: {}", key, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /** Thrown when a requested byte range falls outside the object's size. */
+    public static final class RangeNotSatisfiableException extends RuntimeException {
+        private final long totalLength;
+
+        public RangeNotSatisfiableException(long totalLength) {
+            super("Range not satisfiable");
+            this.totalLength = totalLength;
+        }
+
+        public long totalLength() {
+            return totalLength;
         }
     }
 
