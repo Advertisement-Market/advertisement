@@ -1,4 +1,4 @@
-# Frontend Technical Document: HomePage Role-Aware CTAs (Quick Win from #97)
+# Frontend Technical Document: HomePage Role-Aware CTAs
 
 - **PR Link / Ticket:** Advertisement-Market/advertisement#138
 - **Part of:** Advertisement-Market/advertisement#97 (parent epic Advertisement-Market/advertisement#95)
@@ -61,5 +61,5 @@ Copy change in `data/landing.js`: "List unlimited billboards with photos" become
 
 ## 5. Scope boundaries
 
-- The Hero quick pills and the billboard type dropdown (also broken) belong to #98 and are handled in a separate quick-win PR.
+- The Hero quick pills and the billboard type dropdown (also broken) belong to #98 and are handled in a separate PR (#139).
 - Hardcoded counters (`12,000+`, `180+`), `TICKER_ITEMS`, `FEATURED_LISTINGS` and the agencies list are untouched here. They are covered by #96, #97 and #99.
