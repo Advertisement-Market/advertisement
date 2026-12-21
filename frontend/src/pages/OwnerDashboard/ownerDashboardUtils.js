@@ -1,14 +1,10 @@
-import { formatBillboardType } from './data';
-
-/**
- * Escapes characters with special meaning in RegExp.
- *
- * @param {string} str
- * @returns {string}
- */
-export function escapeRegExp(str) {
-  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+// Moved to the shared billboard feature module (also used by the HomePage); re-exported here so
+// existing Owner Dashboard imports keep working.
+export {
+  escapeRegExp,
+  formatListingMeta,
+  formatListingMonthlyPrice,
+} from '@/features/billboard/billboardFormatters';
 
 /**
  * Extracts and returns up to `limit` most recent listings sorted deterministically by creation date.
@@ -48,46 +44,6 @@ export function getRecentListings(listings = [], limit = 3) {
 }
 
 /**
- * Formats location, dimensions, and billboard type metadata with word-boundary deduplication.
- * Prevents repeating city names when already present in the landmark/address across common
- * separators (whitespace, commas, hyphens, slashes).
- *
- * @param {Object} l Listing object
- * @returns {string}
- */
-export function formatListingMeta(l) {
-  if (!l) return '';
-
-  const parts = [];
-  const loc = (l.landmark || l.addressLine1 || '').trim();
-  const city = (l.city || '').trim();
-
-  if (loc) {
-    parts.push(loc);
-  }
-
-  if (city) {
-    const escapedCity = escapeRegExp(city);
-    // Checks if city is bounded by start/end or common punctuation/whitespace: [ , / - ]
-    const cityWordRegex = new RegExp(`(^|[\\s,/-])${escapedCity}($|[\\s,/-])`, 'i');
-    if (!loc || !cityWordRegex.test(loc)) {
-      parts.push(city);
-    }
-  }
-
-  if (l.widthFt && l.heightFt) {
-    parts.push(`${l.widthFt}×${l.heightFt} ft`);
-  }
-
-  const typeFormatted = formatBillboardType(l.type, l.typeOther);
-  if (typeFormatted) {
-    parts.push(typeFormatted);
-  }
-
-  return parts.join(' · ');
-}
-
-/**
  * Resolves gradient card background based on billboard type or existing color.
  *
  * @param {Object} listing
@@ -103,59 +59,6 @@ export function getListingCardColor(listing) {
     return 'linear-gradient(135deg,#1a3320,#2e5e32)';
   }
   return 'linear-gradient(135deg,#0c2340,#0a70c0)';
-}
-
-/**
- * Formats monthly pricing according to the strict priority hierarchy:
- * 1. Pre-formatted price string (listing.price) if present
- * 2. Base package rate (guarded: rate > 0 and durationDays > 0, normalized to 30 days)
- * 3. Monthly startPrice (stored directly as the monthly amount in database & DTOs)
- * 4. Fallback to "Price on request"
- *
- * Formats Lakhs and Crores with rounded values and stripped trailing .0.
- * Promotes 99.96L (which rounds to 100L) to 1Cr.
- *
- * @param {Object} listing
- * @returns {string}
- */
-export function formatListingMonthlyPrice(listing) {
-  if (!listing) return 'Price on request';
-
-  if (listing.price) return listing.price;
-
-  let rawMonthly = null;
-  const basePkg = listing.pricingPackages?.find((p) => p?.isBase);
-
-  if (
-    basePkg &&
-    basePkg.rate != null &&
-    Number(basePkg.rate) > 0 &&
-    basePkg.durationDays != null &&
-    Number(basePkg.durationDays) > 0
-  ) {
-    rawMonthly = (Number(basePkg.rate) / Number(basePkg.durationDays)) * 30;
-  } else if (listing.startPrice != null && Number(listing.startPrice) > 0) {
-    rawMonthly = Number(listing.startPrice);
-  }
-
-  if (rawMonthly == null || rawMonthly <= 0 || Number.isNaN(rawMonthly)) {
-    return 'Price on request';
-  }
-
-  const rounded = Math.round(rawMonthly);
-
-  // 1 Crore = 10,000,000. Values >= 99,95,000 round to 1.00 Cr
-  if (rounded >= 9995000) {
-    const cr = parseFloat((rounded / 10000000).toFixed(2));
-    return `₹${cr}Cr`;
-  }
-  // 1 Lakh = 100,000. Values >= 99,500 round to 1.0 Lakh
-  if (rounded >= 99500) {
-    const l = parseFloat((rounded / 100000).toFixed(1));
-    return `₹${l}L`;
-  }
-
-  return `₹${rounded.toLocaleString('en-IN')}`;
 }
 
 /**
