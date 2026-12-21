@@ -100,6 +100,29 @@ function renderProfileTab() {
 
 const prefCheckbox = (label) => screen.getByText(label).querySelector('input[type="checkbox"]');
 
+const PREF_LABELS = {
+  newQuoteRequests: 'New quote requests',
+  tenderBoardMatches: 'Tender board matches',
+  paymentConfirmations: 'Payment confirmations',
+  weeklyDigest: 'Weekly digest',
+};
+
+/**
+ * Waits until the persisted PREFS (from the mocked GET) have replaced the component's DEFAULT
+ * preferences. The defaults differ from PREFS only in paymentConfirmations (true by default), so a
+ * wait on any single other checkbox is already satisfied before the GET resolves — on a slow CI
+ * runner the test would then assert against (or toggle from) the defaults. Checking every box in one
+ * waitFor only passes once the persisted set is actually applied.
+ */
+async function waitForPersistedPrefs() {
+  await waitFor(() => {
+    expect(getNotificationPreferences).toHaveBeenCalledTimes(1);
+    for (const [key, label] of Object.entries(PREF_LABELS)) {
+      expect(prefCheckbox(label).checked).toBe(PREFS[key]);
+    }
+  });
+}
+
 describe('OwnerDashboard — Profile tab API wiring', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -176,7 +199,9 @@ describe('OwnerDashboard — Profile tab API wiring', () => {
 
   it('reflects persisted notification preferences', async () => {
     renderProfileTab();
-    await waitFor(() => expect(prefCheckbox('New quote requests').checked).toBe(true));
+    // The default (pre-load) state has paymentConfirmations: true; it must flip to the persisted false.
+    await waitForPersistedPrefs();
+    expect(prefCheckbox('New quote requests').checked).toBe(true);
     expect(prefCheckbox('Payment confirmations').checked).toBe(false);
     expect(prefCheckbox('Weekly digest').checked).toBe(false);
   });
