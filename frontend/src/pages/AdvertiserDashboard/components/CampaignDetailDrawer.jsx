@@ -1,0 +1,221 @@
+import { useEffect, useRef } from 'react';
+import { AGENCY_PREFS, formatBudgetRange } from '@/features/advertiser/advertiserConstants';
+
+const STATUS_LABELS = {
+  DRAFT: 'Draft',
+  PENDING_REVIEW: 'Pending Review',
+  SCHEDULED: 'Scheduled',
+  ACTIVE: 'Live',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+};
+
+const EDITABLE_STATUSES = new Set(['DRAFT', 'PENDING_REVIEW', 'SCHEDULED']);
+const CANCELLABLE_STATUSES = new Set(['PENDING_REVIEW', 'SCHEDULED', 'ACTIVE']);
+
+const PREF_LABEL_MAP = Object.fromEntries(AGENCY_PREFS.map((p) => [p.value, p.label]));
+
+export default function CampaignDetailDrawer({
+  open,
+  brief,
+  loading,
+  error,
+  onClose,
+  onEdit,
+  onSubmitDraft,
+  onCancel,
+  onDeleteDraft,
+  acting,
+}) {
+  const drawerRef = useRef(null);
+  const triggerRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    triggerRef.current = document.activeElement;
+    const focusTimer = setTimeout(() => drawerRef.current?.focus(), 0);
+    return () => {
+      clearTimeout(focusTimer);
+      triggerRef.current?.focus?.();
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !acting) {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, acting, onClose]);
+
+  if (!open) return null;
+
+  const canEdit = brief && EDITABLE_STATUSES.has(brief.status);
+  const canCancel = brief && CANCELLABLE_STATUSES.has(brief.status);
+  const isDraft = brief?.status === 'DRAFT';
+
+  return (
+    <div
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !acting) onClose();
+      }}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(15, 23, 42, 0.45)',
+        display: 'flex',
+        justifyContent: 'flex-end',
+        zIndex: 990,
+      }}
+    >
+      <div
+        ref={drawerRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="campaign-detail-title"
+        style={{
+          width: '100%',
+          maxWidth: 480,
+          height: '100%',
+          overflowY: 'auto',
+          background: 'var(--surface, #fff)',
+          padding: 24,
+          boxShadow: '-4px 0 24px rgba(15, 23, 42, 0.12)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 16,
+          }}
+        >
+          <h3 id="campaign-detail-title" style={{ margin: 0 }}>
+            Campaign Brief Details
+          </h3>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={onClose}
+            disabled={acting}
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        {loading && <p>Loading campaign brief…</p>}
+        {error && (
+          <div role="alert" style={{ color: '#991b1b', marginBottom: 12 }}>
+            {error}
+          </div>
+        )}
+
+        {brief && !loading && (
+          <div style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 18, fontWeight: 600 }}>{brief.title}</div>
+              <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginTop: 4 }}>
+                Status: {STATUS_LABELS[brief.status] || brief.status}
+              </div>
+            </div>
+
+            <div>
+              <strong>Budget</strong>
+              <div>
+                {formatBudgetRange(brief)} {brief.flexibleBudget ? '(Flexible)' : ''}
+              </div>
+            </div>
+
+            <div>
+              <strong>Schedule</strong>
+              <div>
+                {brief.startDate || '—'} to {brief.endDate || '—'}
+                {brief.duration ? ` · ${brief.duration}` : ''}
+              </div>
+            </div>
+
+            <div>
+              <strong>Location</strong>
+              <div>{brief.targetLocation || '—'}</div>
+            </div>
+
+            <div>
+              <strong>Target Audience</strong>
+              <div>{brief.targetAudience || '—'}</div>
+            </div>
+
+            <div>
+              <strong>Description</strong>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{brief.description || '—'}</div>
+            </div>
+
+            <div>
+              <strong>Quotations Required</strong>
+              <div>{brief.quotationsRequired || '—'}</div>
+            </div>
+
+            <div>
+              <strong>Agency Preferences</strong>
+              <div>
+                {brief.agencyPreferences?.length
+                  ? brief.agencyPreferences.map((p) => PREF_LABEL_MAP[p] || p).join(', ')
+                  : '—'}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+              {canEdit && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={acting}
+                  onClick={() => onEdit(brief)}
+                >
+                  Edit Brief
+                </button>
+              )}
+              {isDraft && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={acting}
+                  onClick={() => onSubmitDraft(brief)}
+                >
+                  Submit Brief
+                </button>
+              )}
+              {canCancel && (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  disabled={acting}
+                  onClick={() => onCancel(brief)}
+                >
+                  Cancel Campaign
+                </button>
+              )}
+              {isDraft && (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ color: '#b91c1c' }}
+                  disabled={acting}
+                  onClick={() => onDeleteDraft(brief)}
+                >
+                  Delete Draft
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

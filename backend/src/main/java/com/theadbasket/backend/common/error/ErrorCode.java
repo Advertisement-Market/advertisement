@@ -32,6 +32,11 @@ public enum ErrorCode {
     OWNER_PROFILE_NOT_FOUND("error.owner.profile.notFound"),
     ADVERTISER_PROFILE_NOT_FOUND("error.advertiser.profileNotFound"),
     GST_ALREADY_EXISTS("error.advertiser.gstAlreadyExists"),
+    CAMPAIGN_NOT_FOUND("error.campaign.notFound"),
+    CAMPAIGN_NOT_EDITABLE("error.campaign.notEditable"),
+    CAMPAIGN_DELETE_NOT_ALLOWED("error.campaign.deleteNotAllowed"),
+    INVALID_CAMPAIGN_STATUS_TRANSITION("error.campaign.invalidStatusTransition"),
+    CAMPAIGN_VERSION_CONFLICT("error.campaign.versionConflict"),
 
     // Google sign-in
     GOOGLE_NOT_CONFIGURED("error.google.notConfigured"),

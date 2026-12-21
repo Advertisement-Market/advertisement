@@ -1,0 +1,63 @@
+package com.theadbasket.backend.advertiser.dto;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+
+import com.theadbasket.backend.advertiser.CampaignBrief;
+
+/**
+ * Detailed campaign brief response returned by single-item and mutating endpoints.
+ * Includes {@code agencyPreferences} and optimistic-locking {@code version}.
+ */
+public record CampaignBriefResponse(
+        Long id,
+        String title,
+        String description,
+        String targetAudience,
+        String targetLocation,
+        LocalDate startDate,
+        LocalDate endDate,
+        String duration,
+        BigDecimal budgetMinValue,
+        String budgetMinUnit,
+        BigDecimal budgetMaxValue,
+        String budgetMaxUnit,
+        BigDecimal budgetMinAmount,
+        BigDecimal budgetMaxAmount,
+        boolean flexibleBudget,
+        String quotationsRequired,
+        List<String> agencyPreferences,
+        String status,
+        Long version,
+        Instant createdAt,
+        Instant updatedAt
+) {
+
+    public static CampaignBriefResponse from(CampaignBrief brief) {
+        return new CampaignBriefResponse(
+                brief.getId(),
+                brief.getTitle(),
+                brief.getDescription(),
+                brief.getTargetAudience(),
+                brief.getTargetLocation(),
+                brief.getStartDate(),
+                brief.getEndDate(),
+                brief.getDuration(),
+                brief.getBudgetMinValue(),
+                brief.getBudgetMinUnit(),
+                brief.getBudgetMaxValue(),
+                brief.getBudgetMaxUnit(),
+                brief.getBudgetMinAmount(),
+                brief.getBudgetMaxAmount(),
+                brief.isFlexibleBudget(),
+                brief.getQuotationsRequired(),
+                List.copyOf(brief.getAgencyPreferences()),
+                brief.getStatus().name(),
+                brief.getVersion(),
+                brief.getCreatedAt(),
+                brief.getUpdatedAt()
+        );
+    }
+}

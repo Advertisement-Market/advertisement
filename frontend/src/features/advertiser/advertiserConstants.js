@@ -24,3 +24,92 @@ export const INDUSTRIES = [
   'Technology',
   'Other',
 ];
+
+// Keep in sync with CampaignBriefConstants in backend
+export const MAX_BUDGET_INR = 999999999999.99;
+
+export const DURATIONS = [
+  'Select duration',
+  'Less than 1 week',
+  '1–2 weeks',
+  '1 month',
+  '1–3 months',
+  '3–6 months',
+  '6–12 months',
+  'Ongoing / Long-term',
+].map((t, i) => (i === 0 ? { value: '', label: t } : t));
+
+export const UNIT_OPTIONS = [
+  { value: 'thousand', label: 'Thousand' },
+  { value: 'lakh', label: 'Lakh' },
+  { value: 'crore', label: 'Crore' },
+];
+
+export const QUOTE_CARDS = [
+  { value: '3', label: '3 Agencies' },
+  { value: '5', label: '5 Agencies' },
+  { value: '10', label: '10 Agencies' },
+  { value: '10+', label: 'More than 10' },
+];
+
+export const AGENCY_PREFS = [
+  { value: 'verified', label: 'Verified Agencies Only' },
+  { value: 'local', label: 'Local Agencies' },
+  { value: 'national', label: 'National Agencies' },
+  { value: 'international', label: 'International Agencies' },
+  { value: 'open', label: 'Open to All' },
+];
+
+export const FLEX_OPTIONS = [
+  { value: 'yes', label: 'Yes — open to adjusting based on proposals' },
+  { value: 'no', label: 'No — fixed budget' },
+];
+
+const UNIT_MULTIPLIERS = {
+  thousand: 1000,
+  lakh: 100000,
+  crore: 10000000,
+};
+
+const UNIT_SHORT_LABELS = {
+  thousand: 'K',
+  lakh: 'L',
+  crore: 'Cr',
+};
+
+export function normalizeBudgetInr(value, unit) {
+  if (value === '' || value === null || value === undefined) return null;
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) return null;
+  const key = typeof unit === 'string' ? unit.trim().toLowerCase() : '';
+  const multiplier = key ? UNIT_MULTIPLIERS[key] : 1;
+  if (!multiplier) return null;
+  return Number((num * multiplier).toFixed(2));
+}
+
+function formatBudgetPart(value, unit) {
+  if (value === null || value === undefined || value === '') return null;
+  const num = Number(value);
+  if (!Number.isFinite(num)) return null;
+  const key = typeof unit === 'string' ? unit.trim().toLowerCase() : '';
+  const short = UNIT_SHORT_LABELS[key] || '';
+  const display = Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, '');
+  return `₹${display}${short}`;
+}
+
+export function formatBudgetRange(brief) {
+  if (!brief) return '—';
+  // Legacy rows with invalid units have null normalized amount; display '—' for clarity.
+  const hasNormalized =
+    brief.budgetMinAmount !== null &&
+    brief.budgetMinAmount !== undefined &&
+    brief.budgetMaxAmount !== null &&
+    brief.budgetMaxAmount !== undefined;
+  const minPart = formatBudgetPart(brief.budgetMinValue, brief.budgetMinUnit);
+  const maxPart = formatBudgetPart(brief.budgetMaxValue, brief.budgetMaxUnit);
+  if (!hasNormalized && !minPart && !maxPart) return '—';
+  if (minPart && maxPart) return `${minPart} – ${maxPart}`;
+  if (minPart) return `From ${minPart}`;
+  if (maxPart) return `Up to ${maxPart}`;
+  return '—';
+}

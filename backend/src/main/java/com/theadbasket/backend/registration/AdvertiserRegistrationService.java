@@ -13,7 +13,7 @@ import com.theadbasket.backend.advertiser.AdvertiserInputNormalizer;
 
 import com.theadbasket.backend.advertiser.AdvertiserProfile;
 import com.theadbasket.backend.advertiser.AdvertiserProfileRepository;
-import com.theadbasket.backend.advertiser.CampaignBrief;
+import com.theadbasket.backend.advertiser.CampaignBriefMapper;
 import com.theadbasket.backend.advertiser.CampaignBriefRepository;
 import com.theadbasket.backend.auth.AuthService;
 import com.theadbasket.backend.auth.dto.AuthResponse;
@@ -23,9 +23,7 @@ import com.theadbasket.backend.common.exception.BadRequestException;
 import com.theadbasket.backend.common.exception.ConflictException;
 import com.theadbasket.backend.config.RolePolicyProperties;
 import com.theadbasket.backend.lov.LovService;
-import static com.theadbasket.backend.registration.AccountRegistrar.blankToNull;
 import com.theadbasket.backend.registration.dto.AdvertiserRegistrationRequest;
-import com.theadbasket.backend.registration.dto.CampaignBriefRequest;
 import com.theadbasket.backend.user.Role;
 import com.theadbasket.backend.user.User;
 
@@ -42,6 +40,7 @@ public class AdvertiserRegistrationService {
     private final AuthService authService;
     private final AdvertiserProfileRepository advertiserProfileRepository;
     private final CampaignBriefRepository campaignBriefRepository;
+    private final CampaignBriefMapper campaignBriefMapper;
     private final RolePolicyProperties rolePolicyProperties;
     private final LovService lovService;
 
@@ -49,12 +48,14 @@ public class AdvertiserRegistrationService {
             AuthService authService,
             AdvertiserProfileRepository advertiserProfileRepository,
             CampaignBriefRepository campaignBriefRepository,
+            CampaignBriefMapper campaignBriefMapper,
             RolePolicyProperties rolePolicyProperties,
             LovService lovService) {
         this.accountRegistrar = accountRegistrar;
         this.authService = authService;
         this.advertiserProfileRepository = advertiserProfileRepository;
         this.campaignBriefRepository = campaignBriefRepository;
+        this.campaignBriefMapper = campaignBriefMapper;
         this.rolePolicyProperties = rolePolicyProperties;
         this.lovService = lovService;
     }
@@ -100,29 +101,9 @@ public class AdvertiserRegistrationService {
         advertiserProfileRepository.save(profile);
 
         if (request.project() != null) {
-            campaignBriefRepository.save(toBrief(request.project(), user));
+            campaignBriefRepository.save(campaignBriefMapper.fromRegistration(request.project(), user));
         }
         log.info("Advertiser registration complete for user id={}", user.getId());
         return authService.issueTokensFor(user);
-    }
-
-    private CampaignBrief toBrief(CampaignBriefRequest req, User user) {
-        CampaignBrief brief = new CampaignBrief();
-        brief.setUser(user);
-        brief.setTitle(req.title().trim());
-        brief.setDescription(req.description());
-        brief.setTargetAudience(req.targetAudience());
-        brief.setTargetLocation(req.targetLocation());
-        brief.setStartDate(req.startDate());
-        brief.setEndDate(req.endDate());
-        brief.setDuration(req.duration());
-        brief.setBudgetMinValue(req.budgetMinValue());
-        brief.setBudgetMinUnit(blankToNull(req.budgetMinUnit()));
-        brief.setBudgetMaxValue(req.budgetMaxValue());
-        brief.setBudgetMaxUnit(blankToNull(req.budgetMaxUnit()));
-        brief.setFlexibleBudget(req.flexibleBudget());
-        brief.setQuotationsRequired(req.quotationsRequired());
-        brief.setAgencyPreferences(new ArrayList<>(req.agencyPreferences()));
-        return brief;
     }
 }

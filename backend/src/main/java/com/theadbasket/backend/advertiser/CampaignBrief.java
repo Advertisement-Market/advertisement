@@ -6,23 +6,24 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
 import com.theadbasket.backend.user.User;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 /**
  * A campaign/requirement brief posted by an advertiser (the first one is
@@ -30,7 +31,6 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "campaign_briefs")
-@EntityListeners(AuditingEntityListener.class)
 public class CampaignBrief {
 
     @Id
@@ -44,22 +44,22 @@ public class CampaignBrief {
     @Column(nullable = false, length = 200)
     private String title;
 
-    @Column(nullable = false, length = 2000)
+    @Column(length = 2000)
     private String description;
 
-    @Column(name = "target_audience", nullable = false, length = 500)
+    @Column(name = "target_audience", length = 500)
     private String targetAudience;
 
-    @Column(name = "target_location", nullable = false, length = 300)
+    @Column(name = "target_location", length = 300)
     private String targetLocation;
 
-    @Column(name = "start_date", nullable = false)
+    @Column(name = "start_date")
     private LocalDate startDate;
 
-    @Column(name = "end_date", nullable = false)
+    @Column(name = "end_date")
     private LocalDate endDate;
 
-    @Column(nullable = false, length = 50)
+    @Column(length = 50)
     private String duration;
 
     @Column(name = "budget_min_value", precision = 14, scale = 2)
@@ -74,6 +74,12 @@ public class CampaignBrief {
     @Column(name = "budget_max_unit", length = 20)
     private String budgetMaxUnit;
 
+    @Column(name = "budget_min_amount", precision = 14, scale = 2)
+    private BigDecimal budgetMinAmount;
+
+    @Column(name = "budget_max_amount", precision = 14, scale = 2)
+    private BigDecimal budgetMaxAmount;
+
     @Column(name = "flexible_budget", nullable = false)
     private boolean flexibleBudget = false;
 
@@ -85,9 +91,30 @@ public class CampaignBrief {
     @Column(name = "preference", nullable = false, length = 80)
     private List<String> agencyPreferences = new ArrayList<>();
 
-    @CreatedDate
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private CampaignStatus status = CampaignStatus.PENDING_REVIEW;
+
+    @Version
+    private Long version;
+
     @Column(name = "created_ts", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(name = "updated_ts", nullable = false)
+    private Instant updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        Instant now = Instant.now();
+        createdAt = now;
+        updatedAt = now;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = Instant.now();
+    }
 
     public Long getId() {
         return id;
@@ -213,7 +240,43 @@ public class CampaignBrief {
         this.agencyPreferences = agencyPreferences;
     }
 
+    public BigDecimal getBudgetMinAmount() {
+        return budgetMinAmount;
+    }
+
+    public void setBudgetMinAmount(BigDecimal budgetMinAmount) {
+        this.budgetMinAmount = budgetMinAmount;
+    }
+
+    public BigDecimal getBudgetMaxAmount() {
+        return budgetMaxAmount;
+    }
+
+    public void setBudgetMaxAmount(BigDecimal budgetMaxAmount) {
+        this.budgetMaxAmount = budgetMaxAmount;
+    }
+
+    public CampaignStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(CampaignStatus status) {
+        this.status = status;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void touchUpdatedAt() {
+        this.updatedAt = Instant.now();
     }
 }

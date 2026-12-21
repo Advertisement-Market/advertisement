@@ -1,7 +1,7 @@
 import { api } from '@/lib/apiClient';
 
 /**
- * REST API client for the advertiser's own profile (Advertiser Portal Settings tab).
+ * REST API client for the advertiser portal (Profile Settings & Campaign Briefs).
  * All routes require ROLE_ADVERTISER.
  */
 export const advertiserApi = {
@@ -10,4 +10,27 @@ export const advertiserApi = {
   getBusinessTypes: (config) =>
     api.get('/api/lov/advertiser-business-types', config).then((r) => r.data),
   getIndustries: (config) => api.get('/api/lov/advertiser-industries', config).then((r) => r.data),
+
+  getCampaigns: ({ status, q, page = 0, size = 10, sort = 'createdAt,desc' } = {}, config) =>
+    api
+      .get('/api/advertiser/campaigns', {
+        ...config,
+        params: {
+          ...(status ? { status } : {}),
+          ...(q ? { q } : {}),
+          page,
+          size,
+          sort,
+        },
+      })
+      .then((r) => r.data),
+  getCampaignSummary: (config) =>
+    api.get('/api/advertiser/campaigns/summary', config).then((r) => r.data),
+  getCampaign: (id, config) =>
+    api.get(`/api/advertiser/campaigns/${id}`, config).then((r) => r.data),
+  createCampaign: (payload) => api.post('/api/advertiser/campaigns', payload).then((r) => r.data),
+  updateCampaign: (id, payload) =>
+    api.put(`/api/advertiser/campaigns/${id}`, payload).then((r) => r.data),
+  cancelCampaign: (id) => api.patch(`/api/advertiser/campaigns/${id}/cancel`).then((r) => r.data),
+  deleteCampaign: (id) => api.delete(`/api/advertiser/campaigns/${id}`),
 };

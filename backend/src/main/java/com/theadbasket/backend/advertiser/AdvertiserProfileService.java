@@ -12,7 +12,6 @@ import com.theadbasket.backend.advertiser.dto.AdvertiserProfileResponse;
 import com.theadbasket.backend.advertiser.dto.AdvertiserProfileUpdateRequest;
 import com.theadbasket.backend.common.address.Address;
 import com.theadbasket.backend.common.error.ErrorCode;
-import com.theadbasket.backend.common.exception.BadRequestException;
 import com.theadbasket.backend.common.exception.ConflictException;
 import com.theadbasket.backend.common.exception.ResourceNotFoundException;
 import com.theadbasket.backend.common.util.TextUtil;
