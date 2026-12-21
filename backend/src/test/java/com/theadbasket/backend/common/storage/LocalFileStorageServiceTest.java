@@ -79,7 +79,7 @@ class LocalFileStorageServiceTest {
         assertThat(stored).isNotNull();
         assertThat(stored.storageKey()).isEqualTo("videos/sample-mp4.mp4");
         assertThat(stored.contentType()).isEqualTo("video/mp4");
-        assertThat(Files.exists(storageService.resolvePath(stored.storageKey()))).isTrue();
+        assertThat(Files.exists(tempUploadDir.resolve(stored.storageKey()))).isTrue();
     }
 
     @Test
@@ -94,7 +94,7 @@ class LocalFileStorageServiceTest {
         assertThat(stored).isNotNull();
         assertThat(stored.storageKey()).isEqualTo("videos/sample-mov.mov");
         assertThat(stored.contentType()).isEqualTo("video/quicktime");
-        assertThat(Files.exists(storageService.resolvePath(stored.storageKey()))).isTrue();
+        assertThat(Files.exists(tempUploadDir.resolve(stored.storageKey()))).isTrue();
     }
 
     @Test
@@ -233,7 +233,7 @@ class LocalFileStorageServiceTest {
         assertThat(stored).isNotNull();
         assertThat(stored.storageKey()).isEqualTo("documents/1/ownership_doc_abc.pdf");
         assertThat(stored.contentType()).isEqualTo("application/pdf");
-        Path path = storageService.resolvePath(stored.storageKey());
+        Path path = tempUploadDir.resolve(stored.storageKey());
         assertThat(Files.exists(path)).isTrue();
         // Documents are stored verbatim (no re-encoding), so bytes must match exactly.
         assertThat(Files.readAllBytes(path)).isEqualTo(pdf);
@@ -248,7 +248,7 @@ class LocalFileStorageServiceTest {
 
         assertThat(stored.storageKey()).isEqualTo("documents/2/approval_doc_xyz.jpg");
         assertThat(stored.contentType()).isEqualTo("image/jpeg");
-        assertThat(Files.exists(storageService.resolvePath(stored.storageKey()))).isTrue();
+        assertThat(Files.exists(tempUploadDir.resolve(stored.storageKey()))).isTrue();
     }
 
     @Test
@@ -323,7 +323,7 @@ class LocalFileStorageServiceTest {
                 "file", "video.mp4", "video/mp4", createMp4Header()
         );
         FileStorageService.StoredFile stored = storageService.storeVideo("videos", file, "del-test");
-        Path path = storageService.resolvePath(stored.storageKey());
+        Path path = tempUploadDir.resolve(stored.storageKey());
         assertThat(Files.exists(path)).isTrue();
 
         storageService.deleteQuietly(stored.storageKey());
@@ -342,8 +342,8 @@ class LocalFileStorageServiceTest {
                 "file", "video.mp4", "video/mp4", createMp4Header()
         );
         FileStorageService.StoredFile stored = storageService.storeVideo("sub/folder", file, "nested-file");
-        Path filePath = storageService.resolvePath(stored.storageKey());
-        Path dirPath = storageService.resolvePath("sub/folder");
+        Path filePath = tempUploadDir.resolve(stored.storageKey());
+        Path dirPath = tempUploadDir.resolve("sub/folder");
         assertThat(Files.exists(filePath)).isTrue();
 
         storageService.deleteDirectory("sub/folder");

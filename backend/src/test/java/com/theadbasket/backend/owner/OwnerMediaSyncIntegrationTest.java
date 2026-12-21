@@ -57,6 +57,7 @@ import com.theadbasket.backend.lov.FacingDirection;
 import com.theadbasket.backend.lov.TrafficType;
 import com.theadbasket.backend.owner.dto.AdminReviewRequest;
 import com.theadbasket.backend.common.storage.FileStorageService;
+import com.theadbasket.backend.common.storage.ObjectStore;
 import com.theadbasket.backend.owner.dto.ReorderMediaRequest;
 import com.theadbasket.backend.owner.dto.SyncFileMapping;
 import com.theadbasket.backend.owner.dto.SyncManifest;
@@ -92,6 +93,9 @@ class OwnerMediaSyncIntegrationTest {
 
     @Autowired
     private FileStorageService fileStorageService;
+
+    @Autowired
+    private ObjectStore objectStore;
 
     @Value("${app.storage.upload-dir:./uploads}")
     private String uploadDir;
@@ -1193,6 +1197,7 @@ class OwnerMediaSyncIntegrationTest {
         OrphanedMediaCleanupJob sweepJob = new OrphanedMediaCleanupJob(
                 billboardListingRepository,
                 fileStorageService,
+                objectStore,
                 java.time.Clock.systemUTC(),
                 java.time.Duration.ofMinutes(5),
                 false,
