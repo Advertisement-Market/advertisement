@@ -1,4 +1,4 @@
-# Frontend Technical Document: HomePage Hero Search — LOV Types, Price Params & Quick Pills (Quick Win from #98)
+# Frontend Technical Document: HomePage Hero Search — LOV Billboard Types, Price Parameters & Quick-Filter Pills
 
 - **PR Link / Ticket:** Advertisement-Market/advertisement#139
 - **Part of:** Advertisement-Market/advertisement#98 (parent epic Advertisement-Market/advertisement#95)
