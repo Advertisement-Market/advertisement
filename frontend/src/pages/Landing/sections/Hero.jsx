@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 import { ROUTES, withQuery } from '@/lib/routes';
@@ -6,11 +6,14 @@ import { useAuthModal } from '@/context/AuthModalContext';
 import { Counter } from '@/components/ui/Counter';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { HERO_STATS } from '@/data/landing';
+import { lovApi } from '@/features/lov/lovApi';
 import {
   AGENCY_BUDGET_OPTIONS,
   AGENCY_TYPE_OPTIONS,
   BILLBOARD_BUDGET_OPTIONS,
   BILLBOARD_TYPE_OPTIONS,
+  budgetToPriceRange,
+  buildBillboardTypeOptions,
 } from './searchOptions';
 
 const PinIcon = (
@@ -111,6 +114,23 @@ export function Hero() {
   const [mode, setMode] = useState('billboards');
   const [bill, setBill] = useState({ city: '', type: '', budget: '' });
   const [agency, setAgency] = useState({ city: '', type: '', budget: '' });
+  const [billboardTypeOptions, setBillboardTypeOptions] = useState(BILLBOARD_TYPE_OPTIONS);
+
+  // Billboard types come from the backend LOV so the dropdown always offers the
+  // canonical codes /browse understands. The built-in defaults stay in place
+  // while loading and if the lookup fails — search never blocks on it.
+  useEffect(() => {
+    const controller = new AbortController();
+    lovApi
+      .getBillboardTypes({ signal: controller.signal })
+      .then((types) => {
+        if (Array.isArray(types) && types.length > 0) {
+          setBillboardTypeOptions(buildBillboardTypeOptions(types));
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   const switcherRef = useRef(null);
   const boardBtnRef = useRef(null);
@@ -123,7 +143,13 @@ export function Hero() {
   }, [mode]);
 
   const runBillboardSearch = () =>
-    navigate(withQuery(ROUTES.browse, { city: bill.city, type: bill.type, budget: bill.budget }));
+    navigate(
+      withQuery(ROUTES.browse, {
+        city: bill.city,
+        type: bill.type,
+        ...budgetToPriceRange(bill.budget),
+      }),
+    );
   const runAgencySearch = () =>
     navigate(
       withQuery(ROUTES.browseAgencies, {
@@ -273,7 +299,7 @@ export function Hero() {
                     <span className="sf-label">Billboard Type</span>
                     <SearchSelect
                       name="searchType"
-                      options={BILLBOARD_TYPE_OPTIONS}
+                      options={billboardTypeOptions}
                       value={bill.type}
                       onChange={(v) => setBill((s) => ({ ...s, type: v }))}
                     />
