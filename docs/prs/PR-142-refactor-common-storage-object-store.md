@@ -1,6 +1,6 @@
 # Backend Technical Document: `common.storage` / `ObjectStore` Refactor & ArchUnit Boundary
 
-- **PR Link / Ticket:** [PR #141](https://github.com/Advertisement-Market/advertisement/pull/141)
+- **PR Link / Ticket:** [PR #142](https://github.com/Advertisement-Market/advertisement/pull/142)
 - **Author:** @vedant
 - **Date:** 2026-12-21
 - **Module / Route:** `backend/src/main/java/com/theadbasket/backend/common/storage`, `backend/src/main/java/com/theadbasket/backend/owner`, `backend/src/main/java/com/theadbasket/backend/config`, `backend/src/test/java/com/theadbasket/backend/arch`, `backend/pom.xml`, `backend/src/main/resources/application.yml`

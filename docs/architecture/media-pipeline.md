@@ -2,7 +2,7 @@
 
 > **Living Document** — Canonical architecture reference for media upload, validation, processing, storage, serving, batching, and cleanup in **The AdBasket**.
 >
-> **Last Updated:** 2026-12-21 (reflects [PR #141](../prs/PR-141-refactor-common-storage-object-store.md))
+> **Last Updated:** 2026-12-21 (reflects [PR #142](../prs/PR-142-refactor-common-storage-object-store.md))
 
 ---
 
@@ -16,7 +16,7 @@ The media pipeline evolved across five major PRs. Historical snapshots are prese
 | **v2 — Cover Selection, Previews & Lightbox** | 2026-11-09 | [PR #48](../prs/PR-48-in-form-cover-photo-selection-media-previews-lightbox.md) | Added in-form cover photo selection (`⭐ COVER` + deterministic auto-promotion on delete), `ImageLightboxModal` (root portal, keyboard nav, focus trap), `fileUrl` / `storageKey` normalization in edit mode, and post-registration `syncMedia(initialListingId, ...)` in `OwnerRegister`. |
 | **v3 — Private Legal Documents** | 2026-11-22 | [PR #65](../prs/PR-65-owner-legal-document-upload-pipeline.md) | Extended `MediaCategory` with `isPublic` flag and added private `OWNERSHIP_DOC` / `APPROVAL_DOC` (`maxCount = 1`, PDF/JPG/PNG up to 20 MB verbatim via `storeDocument`). Stored under `documents/{listingId}/`, denied on `/api/media/documents/**` in `SecurityConfig`, and served exclusively via authenticated `GET /api/owner/listings/{id}/media/{mediaId}/raw`. |
 | **v4 — Cleanup, Reorder Fix & Chunked Batching** | 2026-12-02 | [PR #78](../prs/PR-78-fix-legal-docs-cleanup-reorder-and-media-sync-batching.md) | Added `StoragePaths.java`, `OrphanedMediaCleanupJob` (grace period, dry-run default, circuit breaker, 500-ID DB batching), `MediaCategory.isPublicCategory`, `reorderMedia()` filtering for public gallery assets, `documents/{id}` deletion on listing delete, `mediaSyncBatcher.js` (10 files / 50 MB client chunks with `DAY_PHOTO` min-2/max-10 simulation & idempotent retries), Step 7 legal doc filename summary, and `nginx.conf` `proxy_read_timeout 120s`. |
-| **v5 — `ObjectStore` Port & ArchUnit Boundary** | 2026-12-21 | [PR #141](../prs/PR-141-refactor-common-storage-object-store.md) | Introduced storage-agnostic `ObjectStore` port (`put`, `get`, `delete`, `deletePrefix`, `list`) and `LocalObjectStore` (`common.storage.local`). Removed `FileStorageService.resolvePath(String)`. Replaced `WebMvcConfig` disk handler with streaming `MediaController`. Migrated `OrphanedMediaCleanupJob`, `OwnerMediaTransactionalService`, `OwnerMediaSyncService`, and `OwnerListingController` off `java.nio.file.*`. Streamed videos/documents directly without 50 MB heap buffering. Preserved `UPLOAD_DIR` compatibility. Added `archunit-junit5:1.4.2` + `StorageArchitectureTest`. |
+| **v5 — `ObjectStore` Port & ArchUnit Boundary** | 2026-12-21 | [PR #142](../prs/PR-142-refactor-common-storage-object-store.md) | Introduced storage-agnostic `ObjectStore` port (`put`, `get`, `delete`, `deletePrefix`, `list`) and `LocalObjectStore` (`common.storage.local`). Removed `FileStorageService.resolvePath(String)`. Replaced `WebMvcConfig` disk handler with streaming `MediaController`. Migrated `OrphanedMediaCleanupJob`, `OwnerMediaTransactionalService`, `OwnerMediaSyncService`, and `OwnerListingController` off `java.nio.file.*`. Streamed videos/documents directly without 50 MB heap buffering. Preserved `UPLOAD_DIR` compatibility. Added `archunit-junit5:1.4.2` + `StorageArchitectureTest`. |
 
 ---
 
@@ -101,7 +101,7 @@ List<StoredObjectSummary> list(String prefix);
 
 ### `FileStorageService` ([FileStorageService.java](../../backend/src/main/java/com/theadbasket/backend/common/storage/FileStorageService.java))
 - High-level API: `storeImage`, `storeVideo`, `storeDocument`, `delete`, `deleteQuietly`, `deleteDirectory`, `open`.
-- Contains **no `java.nio.file.Path` methods** (`resolvePath` was removed in PR #141).
+- Contains **no `java.nio.file.Path` methods** (`resolvePath` was removed in PR #142).
 
 ---
 
@@ -197,4 +197,4 @@ List<StoredObjectSummary> list(String prefix);
 - [PR #48 — In-Form Cover Photo Selection, Media Previews & Lightbox Modal](../prs/PR-48-in-form-cover-photo-selection-media-previews-lightbox.md)
 - [PR #65 — Legal & Approval Document Upload Pipeline](../prs/PR-65-owner-legal-document-upload-pipeline.md)
 - [PR #78 — Legal Doc Deletion Cleanup, Reorder Fix & Chunked Media Sync](../prs/PR-78-fix-legal-docs-cleanup-reorder-and-media-sync-batching.md)
-- [PR #141 — `common.storage` / `ObjectStore` Refactor & ArchUnit Boundary](../prs/PR-141-refactor-common-storage-object-store.md)
+- [PR #142 — `common.storage` / `ObjectStore` Refactor & ArchUnit Boundary](../prs/PR-142-refactor-common-storage-object-store.md)
