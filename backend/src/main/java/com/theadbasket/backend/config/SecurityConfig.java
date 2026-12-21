@@ -45,7 +45,10 @@ public class SecurityConfig {
         // Public media delivery
         "/api/media/**",
         // Public billboard availability calendar
-        "/api/listings/*/availability"
+        "/api/listings/*/availability",
+        // Public billboard marketplace reads (HomePage showcase). Read-only DTOs that expose only
+        // ACTIVE listings and never owner PII, street address, moderation notes or legal documents.
+        "/api/billboards/**"
     };
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
