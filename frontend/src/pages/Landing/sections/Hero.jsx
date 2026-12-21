@@ -334,14 +334,18 @@ export function Hero() {
               <Link to={withQuery(ROUTES.browse, { city: 'Bengaluru' })} className="quick-pill">
                 Bengaluru
               </Link>
-              <Link to={withQuery(ROUTES.browse, { type: 'LED Digital' })} className="quick-pill">
+              <Link to={withQuery(ROUTES.browse, { type: 'LED_DIGITAL' })} className="quick-pill">
                 LED Digital
               </Link>
-              <Link to={withQuery(ROUTES.browse, { type: 'Highway' })} className="quick-pill">
+              {/* Highway is a traffic type, not a billboard format. */}
+              <Link
+                to={withQuery(ROUTES.browse, { trafficType: 'HIGHWAY' })}
+                className="quick-pill"
+              >
                 Highway
               </Link>
-              <Link to={withQuery(ROUTES.browse, { tier: 'Premium' })} className="quick-pill">
-                Premium
+              <Link to={withQuery(ROUTES.browse, { type: 'UNIPOLE' })} className="quick-pill">
+                Unipole
               </Link>
             </div>
           </div>
