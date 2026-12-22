@@ -7,6 +7,19 @@ import { api } from '@/lib/apiClient';
 export const advertiserApi = {
   getProfile: (config) => api.get('/api/advertiser/profile', config).then((r) => r.data),
   updateProfile: (payload) => api.put('/api/advertiser/profile', payload).then((r) => r.data),
+  getMedia: (config) => api.get('/api/advertiser/profile/media', config).then((r) => r.data),
+  uploadMedia: (category, file, uploadId) => {
+    const formData = new FormData();
+    formData.append('category', category);
+    formData.append('file', file);
+    if (uploadId) formData.append('uploadId', uploadId);
+    return api
+      .post('/api/advertiser/profile/media', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data);
+  },
+  deleteMedia: (mediaId) => api.delete(`/api/advertiser/profile/media/${mediaId}`),
   getBusinessTypes: (config) =>
     api.get('/api/lov/advertiser-business-types', config).then((r) => r.data),
   getIndustries: (config) => api.get('/api/lov/advertiser-industries', config).then((r) => r.data),
