@@ -1,5 +1,11 @@
 import { apiErrorMessage } from '@/lib/apiClient';
-import { MAX_BUDGET_INR, normalizeBudgetInr } from './advertiserConstants';
+import { isOther } from '@/lib/validators';
+import {
+  AUDIENCE_LABEL_MAP,
+  MAX_BUDGET_INR,
+  TRAFFIC_LABEL_MAP,
+  normalizeBudgetInr,
+} from './advertiserConstants';
 
 export const DEFAULT_BUDGET_MIN_UNIT = 'lakh';
 export const DEFAULT_BUDGET_MAX_UNIT = 'lakh';
@@ -8,6 +14,10 @@ export const SERVER_FIELD_TO_FORM_FIELD = {
   title: 'f_projectTitle',
   description: 'f_projectDesc',
   targetAudience: 'f_targetAudience',
+  trafficType: 'f_trafficType',
+  trafficTypeOther: 'f_trafficOther',
+  audienceType: 'f_targetAudience',
+  audienceTypeOther: 'f_targetAudienceOther',
   targetLocation: 'f_targetLocation',
   startDate: 'f_startDate',
   endDate: 'f_endDate',
@@ -24,7 +34,10 @@ export const SERVER_FIELD_TO_FORM_FIELD = {
 export const FORM_FIELD_TO_STEP = {
   f_projectTitle: 1,
   f_projectDesc: 1,
+  f_trafficType: 1,
+  f_trafficOther: 1,
   f_targetAudience: 1,
+  f_targetAudienceOther: 1,
   f_targetLocation: 1,
   f_startDate: 1,
   f_endDate: 1,
@@ -70,7 +83,10 @@ export function createEmptyCampaignForm() {
     initialData: {
       f_projectTitle: '',
       f_projectDesc: '',
+      f_trafficType: '',
+      f_trafficOther: '',
       f_targetAudience: '',
+      f_targetAudienceOther: '',
       f_targetLocation: '',
       f_startDate: '',
       f_endDate: '',
@@ -88,16 +104,77 @@ export function createEmptyCampaignForm() {
   };
 }
 
+function normalizeLovCode(raw, validMap) {
+  const cleaned = blankToNull(raw);
+  if (!cleaned) return '';
+  const upper = cleaned.toUpperCase();
+  if (validMap[upper]) return upper;
+  const labelEntry = Object.entries(validMap).find(
+    ([, label]) => label.toLowerCase() === cleaned.toLowerCase(),
+  );
+  return labelEntry ? labelEntry[0] : '';
+}
+
+function mapBriefTrafficAudience(brief) {
+  if (brief.trafficType || brief.audienceType) {
+    return {
+      f_trafficType: normalizeLovCode(brief.trafficType, TRAFFIC_LABEL_MAP),
+      f_trafficOther: brief.trafficTypeOther || '',
+      f_targetAudience: normalizeLovCode(brief.audienceType, AUDIENCE_LABEL_MAP),
+      f_targetAudienceOther: brief.audienceTypeOther || '',
+    };
+  }
+
+  // Legacy fallback for rows that only have targetAudience
+  const legacy = blankToNull(brief.targetAudience);
+  if (!legacy) {
+    return {
+      f_trafficType: '',
+      f_trafficOther: '',
+      f_targetAudience: '',
+      f_targetAudienceOther: '',
+    };
+  }
+  const matchedAudience = normalizeLovCode(legacy, AUDIENCE_LABEL_MAP);
+  if (matchedAudience) {
+    return {
+      f_trafficType: '',
+      f_trafficOther: '',
+      f_targetAudience: matchedAudience,
+      f_targetAudienceOther: '',
+    };
+  }
+  return {
+    f_trafficType: '',
+    f_trafficOther: '',
+    f_targetAudience: 'OTHER',
+    f_targetAudienceOther: legacy,
+  };
+}
+
+function resolveLovPair(selectedVal, otherVal) {
+  const selected = blankToNull(selectedVal);
+  if (!selected) {
+    return { code: null, other: null };
+  }
+  const upper = selected.toUpperCase();
+  if (isOther(upper)) {
+    return { code: 'OTHER', other: blankToNull(otherVal) };
+  }
+  return { code: upper, other: null };
+}
+
 /**
  * Maps a CampaignBriefResponse into initialData + initialSelections for RegisterProvider.
  */
 export function mapCampaignToFormData(brief) {
   if (!brief) return createEmptyCampaignForm();
+  const audienceFields = mapBriefTrafficAudience(brief);
   return {
     initialData: {
       f_projectTitle: brief.title || '',
       f_projectDesc: brief.description || '',
-      f_targetAudience: brief.targetAudience || '',
+      ...audienceFields,
       f_targetLocation: brief.targetLocation || '',
       f_startDate: brief.startDate || '',
       f_endDate: brief.endDate || '',
@@ -130,11 +207,17 @@ export function mapFormDataToCampaignPayload(data = {}, selections = {}, options
 
   const budgetMinValue = numberOrNull(data.f_budgetMinValue);
   const budgetMaxValue = numberOrNull(data.f_budgetMaxValue);
+  const traffic = resolveLovPair(data.f_trafficType, data.f_trafficOther);
+  const audience = resolveLovPair(data.f_targetAudience, data.f_targetAudienceOther);
 
   const payload = {
     title: String(data.f_projectTitle ?? '').trim(),
     description: blankToNull(data.f_projectDesc),
-    targetAudience: blankToNull(data.f_targetAudience),
+    trafficType: traffic.code,
+    trafficTypeOther: traffic.other,
+    audienceType: audience.code,
+    audienceTypeOther: audience.other,
+    targetAudience: null,
     targetLocation: blankToNull(data.f_targetLocation),
     startDate: blankToNull(data.f_startDate),
     endDate: blankToNull(data.f_endDate),
@@ -185,11 +268,28 @@ export function getCampaignFieldErrors(data = {}, selections = {}, { strict = tr
     errors.f_projectDesc = 'Project description must be 4000 characters or fewer.';
   }
 
-  const audience = str('f_targetAudience');
-  if (strict && !audience) {
-    errors.f_targetAudience = 'Target audience is required.';
-  } else if (audience.length > 500) {
-    errors.f_targetAudience = 'Target audience must be 500 characters or fewer.';
+  const trafficSelected = str('f_trafficType');
+  const trafficOther = str('f_trafficOther');
+  if (strict && !trafficSelected) {
+    errors.f_trafficType = 'Please select a traffic type.';
+  } else if (isOther(trafficSelected)) {
+    if (strict && !trafficOther) {
+      errors.f_trafficOther = 'Please describe the traffic type.';
+    } else if (trafficOther.length > 120) {
+      errors.f_trafficOther = 'Traffic type description must be 120 characters or fewer.';
+    }
+  }
+
+  const audienceSelected = str('f_targetAudience');
+  const audienceOther = str('f_targetAudienceOther');
+  if (strict && !audienceSelected) {
+    errors.f_targetAudience = 'Please select an audience type.';
+  } else if (isOther(audienceSelected)) {
+    if (strict && !audienceOther) {
+      errors.f_targetAudienceOther = 'Please describe the audience type.';
+    } else if (audienceOther.length > 120) {
+      errors.f_targetAudienceOther = 'Audience type description must be 120 characters or fewer.';
+    }
   }
 
   const location = str('f_targetLocation');
@@ -321,10 +421,15 @@ export function extractServerFieldErrors(err, fallback = 'Please review the high
  * Produces a stable canonical snapshot of form values for dirty checking.
  */
 export function serializeCampaignFormState(data = {}, selections = {}) {
+  const traffic = resolveLovPair(data.f_trafficType, data.f_trafficOther);
+  const audience = resolveLovPair(data.f_targetAudience, data.f_targetAudienceOther);
   return JSON.stringify({
     title: String(data.f_projectTitle ?? '').trim(),
     desc: String(data.f_projectDesc ?? '').trim(),
-    audience: String(data.f_targetAudience ?? '').trim(),
+    trafficType: traffic.code || '',
+    trafficTypeOther: traffic.other || '',
+    audienceType: audience.code || '',
+    audienceTypeOther: audience.other || '',
     location: String(data.f_targetLocation ?? '').trim(),
     startDate: String(data.f_startDate ?? '').trim(),
     endDate: String(data.f_endDate ?? '').trim(),

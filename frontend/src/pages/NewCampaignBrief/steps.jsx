@@ -1,11 +1,14 @@
 import { cn } from '@/lib/cn';
 import {
+  AUDIENCE_TYPES,
   DURATIONS,
+  TRAFFIC_TYPES,
   UNIT_OPTIONS,
   QUOTE_CARDS,
   AGENCY_PREFS,
   FLEX_OPTIONS,
 } from '@/features/advertiser/advertiserConstants';
+import { SelectWithOther } from '@/pages/OwnerRegister/widgets';
 import {
   useRegister,
   Field,
@@ -124,20 +127,62 @@ export function CampaignStep1({
       </FormSection>
 
       <FormSection title="Audience & Reach">
-        <Field
-          name="f_targetAudience"
-          label="Target Audience"
-          required={req}
-          optional={!req}
-          placeholder="e.g., Urban millennials, age 22–35, mid-to-high income"
-          hint="Describe the demographic, age group, or customer segment you want to reach."
-          onChange={() => onClearError?.('f_targetAudience')}
-          aria-invalid={Boolean(serverErrors.f_targetAudience)}
-        />
-        <FieldError
-          show={Boolean(serverErrors.f_targetAudience)}
-          error={serverErrors.f_targetAudience}
-        />
+        <FormRow>
+          <div className="form-group">
+            <label htmlFor="f_trafficType">
+              Traffic Type {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
+            </label>
+            <SelectWithOther
+              id="f_trafficType"
+              name="f_trafficType"
+              otherName="f_trafficOther"
+              options={TRAFFIC_TYPES}
+              placeholder="Select"
+              required={req}
+              requiredMessage="Please select a traffic type."
+              otherRequiredMessage="Please describe the traffic type."
+              onChange={() => {
+                onClearError?.('f_trafficType');
+                onClearError?.('f_trafficOther');
+              }}
+            />
+            <FieldError
+              show={Boolean(serverErrors.f_trafficType)}
+              error={serverErrors.f_trafficType}
+            />
+            <FieldError
+              show={Boolean(serverErrors.f_trafficOther)}
+              error={serverErrors.f_trafficOther}
+            />
+          </div>
+          <div className="form-group">
+            <label htmlFor="f_targetAudience">
+              Audience Type {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
+            </label>
+            <SelectWithOther
+              id="f_targetAudience"
+              name="f_targetAudience"
+              otherName="f_targetAudienceOther"
+              options={AUDIENCE_TYPES}
+              placeholder="Select"
+              required={req}
+              requiredMessage="Please select an audience type."
+              otherRequiredMessage="Please describe the audience type."
+              onChange={() => {
+                onClearError?.('f_targetAudience');
+                onClearError?.('f_targetAudienceOther');
+              }}
+            />
+            <FieldError
+              show={Boolean(serverErrors.f_targetAudience)}
+              error={serverErrors.f_targetAudience}
+            />
+            <FieldError
+              show={Boolean(serverErrors.f_targetAudienceOther)}
+              error={serverErrors.f_targetAudienceOther}
+            />
+          </div>
+        </FormRow>
 
         <Field
           name="f_targetLocation"

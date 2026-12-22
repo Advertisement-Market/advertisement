@@ -65,6 +65,35 @@ export const FLEX_OPTIONS = [
   { value: 'no', label: 'No — fixed budget' },
 ];
 
+// Keep in sync with backend com.theadbasket.backend.lov.TrafficType & AudienceType
+export const TRAFFIC_TYPES = [
+  { value: 'CITY_URBAN', label: 'City / Urban' },
+  { value: 'HIGHWAY', label: 'Highway' },
+  { value: 'COMMERCIAL_ZONE', label: 'Commercial Zone' },
+  { value: 'RESIDENTIAL_AREA', label: 'Residential Area' },
+  { value: 'INDUSTRIAL', label: 'Industrial' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+export const TRAFFIC_LABEL_MAP = Object.fromEntries(
+  TRAFFIC_TYPES.map((opt) => [opt.value, opt.label]),
+);
+
+export const AUDIENCE_TYPES = [
+  { value: 'IT_TECH_PROFESSIONALS', label: 'IT Crowd / Tech Professionals' },
+  { value: 'COMMUTERS', label: 'Commuters' },
+  { value: 'HIGHWAY_TRAVELERS', label: 'Highway Travelers' },
+  { value: 'LOCAL_RESIDENTS', label: 'Local Residents' },
+  { value: 'SHOPPERS', label: 'Shoppers' },
+  { value: 'STUDENTS', label: 'Students' },
+  { value: 'MIXED', label: 'Mixed' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+export const AUDIENCE_LABEL_MAP = Object.fromEntries(
+  AUDIENCE_TYPES.map((opt) => [opt.value, opt.label]),
+);
+
 export const CAMPAIGN_STATUS_META = {
   DRAFT: { label: 'Draft', chip: 'chip-pending', dot: 'var(--ink-faint)' },
   PENDING_REVIEW: { label: 'Pending Review', chip: 'chip-new', dot: 'var(--indigo)' },

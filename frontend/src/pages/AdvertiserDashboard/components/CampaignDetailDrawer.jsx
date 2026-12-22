@@ -1,5 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { AGENCY_PREFS, formatBudgetRange } from '@/features/advertiser/advertiserConstants';
+import {
+  AGENCY_PREFS,
+  AUDIENCE_LABEL_MAP,
+  TRAFFIC_LABEL_MAP,
+  formatBudgetRange,
+} from '@/features/advertiser/advertiserConstants';
 
 const STATUS_LABELS = {
   DRAFT: 'Draft',
@@ -147,8 +152,24 @@ export default function CampaignDetailDrawer({
             </div>
 
             <div>
-              <strong>Target Audience</strong>
-              <div>{brief.targetAudience || '—'}</div>
+              <strong>Traffic Type</strong>
+              <div>
+                {brief.trafficType === 'OTHER'
+                  ? brief.trafficTypeOther || 'Other'
+                  : TRAFFIC_LABEL_MAP[brief.trafficType] || brief.trafficType || '—'}
+              </div>
+            </div>
+
+            <div>
+              <strong>Audience Type</strong>
+              <div>
+                {brief.audienceType === 'OTHER'
+                  ? brief.audienceTypeOther || 'Other'
+                  : AUDIENCE_LABEL_MAP[brief.audienceType] ||
+                    brief.audienceType ||
+                    brief.targetAudience ||
+                    '—'}
+              </div>
             </div>
 
             <div>

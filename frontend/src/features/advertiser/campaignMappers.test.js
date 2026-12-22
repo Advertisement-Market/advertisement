@@ -21,6 +21,10 @@ describe('campaignMappers', () => {
     expect(payload).toEqual({
       title: 'Summer Launch',
       description: null,
+      trafficType: null,
+      trafficTypeOther: null,
+      audienceType: null,
+      audienceTypeOther: null,
       targetAudience: null,
       targetLocation: null,
       startDate: null,
@@ -42,7 +46,8 @@ describe('campaignMappers', () => {
       {
         f_projectTitle: 'Diwali Campaign',
         f_projectDesc: 'City-wide billboards',
-        f_targetAudience: 'Families',
+        f_trafficType: 'CITY_URBAN',
+        f_targetAudience: 'COMMUTERS',
         f_targetLocation: 'Mumbai, Pune',
         f_startDate: '2026-11-01',
         f_endDate: '2026-11-30',
@@ -61,7 +66,11 @@ describe('campaignMappers', () => {
     expect(payload).toEqual({
       title: 'Diwali Campaign',
       description: 'City-wide billboards',
-      targetAudience: 'Families',
+      trafficType: 'CITY_URBAN',
+      trafficTypeOther: null,
+      audienceType: 'COMMUTERS',
+      audienceTypeOther: null,
+      targetAudience: null,
       targetLocation: 'Mumbai, Pune',
       startDate: '2026-11-01',
       endDate: '2026-11-30',
@@ -105,12 +114,71 @@ describe('campaignMappers', () => {
     });
 
     expect(payload.title).toBe('Transit Push');
+    expect(payload.audienceType).toBe('OTHER');
+    expect(payload.audienceTypeOther).toBe('Office commuters');
     expect(payload.budgetMinValue).toBe(1);
     expect(payload.budgetMaxValue).toBe(4);
     expect(payload.flexibleBudget).toBe(true);
     expect(payload.quotationsRequired).toBe('10');
     expect(payload.agencyPreferences).toEqual(['national']);
     expect(payload.version).toBe(5);
+  });
+
+  it('maps structured LOV trafficType and audienceType separately', () => {
+    const both = mapCampaignToFormData({
+      trafficType: 'CITY_URBAN',
+      trafficTypeOther: null,
+      audienceType: 'COMMUTERS',
+      audienceTypeOther: null,
+    });
+    expect(both.initialData.f_trafficType).toBe('CITY_URBAN');
+    expect(both.initialData.f_trafficOther).toBe('');
+    expect(both.initialData.f_targetAudience).toBe('COMMUTERS');
+    expect(both.initialData.f_targetAudienceOther).toBe('');
+
+    const combinedPayload = mapFormDataToCampaignPayload(both.initialData, both.initialSelections, {
+      submit: true,
+    });
+    expect(combinedPayload.trafficType).toBe('CITY_URBAN');
+    expect(combinedPayload.trafficTypeOther).toBeNull();
+    expect(combinedPayload.audienceType).toBe('COMMUTERS');
+    expect(combinedPayload.audienceTypeOther).toBeNull();
+
+    const legacy = mapCampaignToFormData({ targetAudience: 'Luxury shoppers aged 30-50' });
+    expect(legacy.initialData.f_trafficType).toBe('');
+    expect(legacy.initialData.f_targetAudience).toBe('OTHER');
+    expect(legacy.initialData.f_targetAudienceOther).toBe('Luxury shoppers aged 30-50');
+
+    const custom = mapFormDataToCampaignPayload(
+      {
+        f_projectTitle: 'Custom Test',
+        f_trafficType: 'OTHER',
+        f_trafficOther: 'Airport Corridor',
+        f_targetAudience: 'OTHER',
+        f_targetAudienceOther: 'Business flyers',
+      },
+      { agencyPref: [] },
+      { submit: true },
+    );
+    expect(custom.trafficType).toBe('OTHER');
+    expect(custom.trafficTypeOther).toBe('Airport Corridor');
+    expect(custom.audienceType).toBe('OTHER');
+    expect(custom.audienceTypeOther).toBe('Business flyers');
+  });
+
+  it('requires trafficType and f_targetAudienceOther when other in strict mode', () => {
+    const errors = getCampaignFieldErrors(
+      {
+        f_projectTitle: 'Valid Title',
+        f_trafficType: '',
+        f_targetAudience: 'other',
+        f_targetAudienceOther: '   ',
+      },
+      { agencyPref: [] },
+      { strict: true },
+    );
+    expect(errors.f_trafficType).toMatch(/traffic type/i);
+    expect(errors.f_targetAudienceOther).toMatch(/describe/i);
   });
 
   it('validates non-blank optional fields even in draft mode', () => {
@@ -140,6 +208,7 @@ describe('campaignMappers', () => {
 
     expect(errors.f_projectTitle).toBeTruthy();
     expect(errors.f_projectDesc).toBeTruthy();
+    expect(errors.f_trafficType).toBeTruthy();
     expect(errors.f_targetAudience).toBeTruthy();
     expect(errors.f_targetLocation).toBeTruthy();
     expect(errors.f_startDate).toBeTruthy();

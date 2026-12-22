@@ -316,6 +316,7 @@ function OtherTextField({ name, requiredMessage }) {
 
 /* ── Select with an "Other" text reveal ── */
 export function SelectWithOther({
+  id,
   name,
   otherName,
   options,
@@ -323,6 +324,7 @@ export function SelectWithOther({
   required = false,
   requiredMessage,
   otherRequiredMessage,
+  onChange: customOnChange,
 }) {
   const { field, setField } = useRegister();
   const value = field(name);
@@ -330,9 +332,13 @@ export function SelectWithOther({
   return (
     <>
       <select
+        id={id}
         className={cn('form-control', err.invalidClass)}
         value={value}
-        onChange={(e) => setField(name, e.target.value)}
+        onChange={(e) => {
+          setField(name, e.target.value);
+          customOnChange?.(e);
+        }}
         onBlur={err.onBlur}
       >
         <option value="">{placeholder}</option>

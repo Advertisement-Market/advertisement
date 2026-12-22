@@ -36,7 +36,11 @@ const SAMPLE_SCHEDULED = {
   id: 12,
   title: 'Diwali Billboard Campaign',
   description: 'High-impact LED presence across Mumbai',
-  targetAudience: 'Urban commuters',
+  trafficType: 'CITY_URBAN',
+  trafficTypeOther: null,
+  audienceType: 'COMMUTERS',
+  audienceTypeOther: null,
+  targetAudience: 'Traffic: CITY_URBAN · Audience: COMMUTERS',
   targetLocation: 'Mumbai, Pune',
   startDate: '2026-11-01',
   endDate: '2026-11-30',
@@ -94,6 +98,10 @@ describe('NewCampaignBrief', () => {
       expect(advertiserApi.createCampaign).toHaveBeenCalledWith({
         title: 'Quick Draft',
         description: null,
+        trafficType: null,
+        trafficTypeOther: null,
+        audienceType: null,
+        audienceTypeOther: null,
         targetAudience: null,
         targetLocation: null,
         startDate: null,
@@ -129,7 +137,13 @@ describe('NewCampaignBrief', () => {
     fireEvent.change(screen.getByLabelText(/project description/i), {
       target: { value: 'Train wraps across key lines' },
     });
-    fireEvent.change(screen.getByLabelText(/target audience/i), {
+    fireEvent.change(screen.getByLabelText(/traffic type/i), {
+      target: { value: 'CITY_URBAN' },
+    });
+    fireEvent.change(screen.getByLabelText(/audience type/i), {
+      target: { value: 'OTHER' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Describe'), {
       target: { value: 'Office commuters' },
     });
     fireEvent.change(screen.getByLabelText(/target location/i), {
