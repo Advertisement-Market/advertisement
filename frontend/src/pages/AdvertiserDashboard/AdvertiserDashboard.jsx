@@ -7,6 +7,8 @@ import { useAuth } from '@/context/AuthContext';
 import { LogoMark } from '@/components/layout/Logo';
 import { Toast } from '@/components/ui/Toast/Toast';
 import { advertiserApi } from '@/features/advertiser/advertiserApi';
+import { CAMPAIGN_STATUS_META, formatBudgetRange } from '@/features/advertiser/advertiserConstants';
+import { apiErrorMessage } from '@/lib/apiClient';
 import { AdvertiserSettings } from './AdvertiserSettings';
 import CampaignsPage from './components/CampaignsPage';
 import {
@@ -338,39 +340,54 @@ const ChartLegend = () => (
   </div>
 );
 
-const CAMPAIGNS = [
-  {
-    dot: 'var(--green)',
-    name: 'Summer 2026 — MG Road LED, Bengaluru',
-    meta: 'Running · 3 May – 3 Aug 2026 · LED Digital',
-    s1: ['1.2Cr', 'impressions'],
-    s2: ['₹2.8L', '/month'],
-    chip: ['chip-success', 'Live'],
-  },
-  {
-    dot: 'var(--gold)',
-    name: 'Pune Launch — NH-48 Unipole',
-    meta: 'Pending start · 15 Jun 2026 · Unipole',
-    s1: ['—', 'starts soon'],
-    s2: ['₹1.4L', '/month'],
-    chip: ['chip-pending', 'Scheduled'],
-  },
-  {
-    dot: 'var(--indigo)',
-    name: 'BKC LED — Q3 Brand Awareness',
-    meta: 'Negotiating · BKC, Mumbai · LED Digital',
-    s1: ['—', 'pending'],
-    s2: ['₹5.8L', '/month'],
-    chip: ['chip-new', 'In Review'],
-  },
-];
+const isAbortError = (err) =>
+  err?.name === 'CanceledError' || err?.name === 'AbortError' || err?.code === 'ERR_CANCELED';
 
 /* ── Pages ── */
-function Overview({ onNav, mediaPlan }) {
+function Overview({ onNav, mediaPlan, campaignSummary, summaryLoading }) {
   const { showToast } = useToast();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [onboard, setOnboard] = useState(true);
   const [steps, setSteps] = useState(ONBOARD_STEPS);
+  const [recentCampaigns, setRecentCampaigns] = useState([]);
+  const [campaignsLoading, setCampaignsLoading] = useState(true);
+  const [campaignsError, setCampaignsError] = useState('');
+  const [campaignsReloadTick, setCampaignsReloadTick] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const loadCampaigns = async () => {
+      setCampaignsLoading(true);
+      setCampaignsError('');
+      try {
+        const res = await advertiserApi.getCampaigns(
+          { page: 0, size: 5, sort: 'updatedAt,desc' },
+          { signal: controller.signal },
+        );
+        if (controller.signal.aborted) return;
+        setRecentCampaigns(Array.isArray(res?.content) ? res.content : []);
+      } catch (err) {
+        if (isAbortError(err) || controller.signal.aborted) return;
+        setCampaignsError(apiErrorMessage(err, 'Could not load campaigns.'));
+      } finally {
+        if (!controller.signal.aborted) setCampaignsLoading(false);
+      }
+    };
+    loadCampaigns();
+    return () => controller.abort();
+  }, [campaignsReloadTick]);
+
+  const byStatus = campaignSummary?.byStatus || {};
+  const activeCount = Number(byStatus.ACTIVE ?? 0);
+  const pendingCount = Number(byStatus.PENDING_REVIEW ?? 0);
+  const scheduledCount = Number(byStatus.SCHEDULED ?? 0);
+  const totalCount = Number(campaignSummary?.total ?? 0);
+  const activeSub = summaryLoading
+    ? 'Loading summary…'
+    : pendingCount > 0 || scheduledCount > 0
+      ? `${pendingCount} in review · ${scheduledCount} scheduled`
+      : `${totalCount} total brief${totalCount === 1 ? '' : 's'}`;
   const done = steps.filter((s) => s.done).length;
   const stepClick = (i) => {
     setSteps((prev) => {
@@ -431,10 +448,8 @@ function Overview({ onNav, mediaPlan }) {
               <circle cx="12" cy="12" r="2" />
             </>,
             'Active Campaigns',
-            '3',
-            <>
-              <span className="sc-trend up">+1</span> this month
-            </>,
+            summaryLoading ? '—' : String(activeCount),
+            activeSub,
           ],
           [
             'teal',
@@ -507,30 +522,87 @@ function Overview({ onNav, mediaPlan }) {
                 View all →
               </button>
             </div>
-            {CAMPAIGNS.map((c) => (
-              <div
-                className="campaign-row"
-                key={c.name}
-                onClick={() => showToast('Opening campaign details…')}
-              >
-                <div className="campaign-dot" style={{ background: c.dot }} />
-                <div className="campaign-info">
-                  <div className="campaign-name">{c.name}</div>
-                  <div className="campaign-meta">{c.meta}</div>
-                </div>
-                <div className="campaign-stats">
-                  <div>
-                    <div className="campaign-stat-val">{c.s1[0]}</div>
-                    <div style={{ fontSize: 11, color: 'var(--ink-faint)' }}>{c.s1[1]}</div>
-                  </div>
-                  <div>
-                    <div className="campaign-stat-val">{c.s2[0]}</div>
-                    <div style={{ fontSize: 11, color: 'var(--ink-faint)' }}>{c.s2[1]}</div>
-                  </div>
-                  <span className={cn('chip', c.chip[0])}>{c.chip[1]}</span>
-                </div>
+            {campaignsLoading && (
+              <div style={{ padding: 20, color: 'var(--ink-faint)' }} role="status">
+                Loading campaigns…
               </div>
-            ))}
+            )}
+            {!campaignsLoading && campaignsError && (
+              <div style={{ padding: 20 }} role="alert">
+                <div style={{ color: '#991b1b', marginBottom: 8 }}>{campaignsError}</div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setCampaignsReloadTick((t) => t + 1)}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+            {!campaignsLoading && !campaignsError && recentCampaigns.length === 0 && (
+              <div style={{ padding: 24, textAlign: 'center', color: 'var(--ink-faint)' }}>
+                <p style={{ marginBottom: 10 }}>No campaign briefs yet.</p>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => navigate(ROUTES.newCampaignBrief)}
+                >
+                  + New Campaign
+                </button>
+              </div>
+            )}
+            {!campaignsLoading &&
+              !campaignsError &&
+              recentCampaigns.map((c) => {
+                const meta = CAMPAIGN_STATUS_META[c.status] || {
+                  label: c.status,
+                  chip: 'chip-pending',
+                  dot: 'var(--ink-faint)',
+                };
+                const scheduleText = [
+                  c.startDate && c.endDate ? `${c.startDate} – ${c.endDate}` : null,
+                  c.duration,
+                  c.targetLocation,
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <div
+                    className="campaign-row"
+                    key={c.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onNav('campaigns')}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onNav('campaigns');
+                      }
+                    }}
+                  >
+                    <div className="campaign-dot" style={{ background: meta.dot }} />
+                    <div className="campaign-info">
+                      <div className="campaign-name">{c.title}</div>
+                      <div className="campaign-meta">
+                        {scheduleText || 'Draft — details pending'}
+                      </div>
+                    </div>
+                    <div className="campaign-stats">
+                      <div>
+                        <div className="campaign-stat-val">{c.quotationsRequired || '—'}</div>
+                        <div style={{ fontSize: 11, color: 'var(--ink-faint)' }}>quotes</div>
+                      </div>
+                      <div>
+                        <div className="campaign-stat-val">{formatBudgetRange(c)}</div>
+                        <div style={{ fontSize: 11, color: 'var(--ink-faint)' }}>
+                          {c.flexibleBudget ? 'flexible budget' : 'budget'}
+                        </div>
+                      </div>
+                      <span className={cn('chip', meta.chip)}>{meta.label}</span>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
           <div className="section-card">
             <div className="sc-header">
@@ -1125,23 +1197,38 @@ export function AdvertiserDashboard() {
   }, [settingsDirty]);
 
   const [campaignBadgeCount, setCampaignBadgeCount] = useState(0);
+  const [campaignSummary, setCampaignSummary] = useState(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
 
   useEffect(() => {
     const controller = new AbortController();
-    advertiserApi
-      .getCampaignSummary?.({ signal: controller.signal })
-      ?.then((summary) => {
-        if (summary && typeof summary.attentionCount === 'number') {
-          setCampaignBadgeCount(summary.attentionCount);
+    const loadSummary = async () => {
+      setSummaryLoading(true);
+      try {
+        const summary = await advertiserApi.getCampaignSummary?.({ signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (summary) {
+          setCampaignSummary(summary);
+          if (typeof summary.attentionCount === 'number') {
+            setCampaignBadgeCount(summary.attentionCount);
+          }
         }
-      })
-      ?.catch(() => {});
+      } catch {
+        // Non-blocking overview summary load
+      } finally {
+        if (!controller.signal.aborted) setSummaryLoading(false);
+      }
+    };
+    loadSummary();
     return () => controller.abort();
   }, []);
 
   const handleSummaryChange = useCallback((summary) => {
-    if (summary && typeof summary.attentionCount === 'number') {
-      setCampaignBadgeCount(summary.attentionCount);
+    if (summary) {
+      setCampaignSummary(summary);
+      if (typeof summary.attentionCount === 'number') {
+        setCampaignBadgeCount(summary.attentionCount);
+      }
     }
   }, []);
 
@@ -1192,7 +1279,14 @@ export function AdvertiserDashboard() {
 
   const pages = useMemo(
     () => ({
-      overview: <Overview onNav={handleNav} mediaPlan={mediaPlan} />,
+      overview: (
+        <Overview
+          onNav={handleNav}
+          mediaPlan={mediaPlan}
+          campaignSummary={campaignSummary}
+          summaryLoading={summaryLoading}
+        />
+      ),
       campaigns: <CampaignsPage PageHeader={PageHeader} onSummaryChange={handleSummaryChange} />,
       mediaplan: <MediaPlan mediaPlan={mediaPlan} removeFromMP={removeFromMP} />,
       'browse-dash': <BrowseDash addToMP={addToMP} />,
@@ -1201,7 +1295,15 @@ export function AdvertiserDashboard() {
       analytics: <Analytics />,
       settings: <AdvertiserSettings onDirtyChange={setSettingsDirty} />,
     }),
-    [mediaPlan, handleNav, addToMP, removeFromMP, handleSummaryChange],
+    [
+      mediaPlan,
+      campaignSummary,
+      summaryLoading,
+      handleNav,
+      addToMP,
+      removeFromMP,
+      handleSummaryChange,
+    ],
   );
 
   return (
