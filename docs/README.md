@@ -11,6 +11,7 @@ Welcome to the centralized documentation repository for **The AdBasket**. This f
 | **Developer Guidelines** | Mandatory guidelines on writing docs, PR templates, and reviewer rules | [GUIDELINES.md](GUIDELINES.md) |
 | **PR Technical Specs** | Standalone PR-level technical documents (PR-<number>-<title>.md) | [prs/](prs/) ([PR-18](prs/PR-18-documentation-verification-system.md), [PR-19](prs/PR-19-pr-naming-convention.md)) |
 | **Backend Architecture** | File-by-file exhaustive architecture report for Spring Boot API | [architecture/backend_architecture_report.md](architecture/backend_architecture_report.md) |
+| **Media Pipeline Architecture** | Living reference for `ObjectStore`, validation, streaming, batching, cleanup & PR history | [architecture/media-pipeline.md](architecture/media-pipeline.md) |
 | **Frontend Architecture** | Architecture, component structure, and state management report for React SPA | [architecture/frontend_architecture_report.md](architecture/frontend_architecture_report.md) |
 | **Architecture Decisions** | Architecture Decision Records (ADRs) tracking architectural history | [decisions/](decisions/) |
 | **Document Templates** | Reusable templates for PR technical specs and ADRs | [templates/](templates/) |
@@ -23,7 +24,8 @@ Welcome to the centralized documentation repository for **The AdBasket**. This f
 docs/
 ├── architecture/               # Living system design & architectural reports
 │   ├── backend_architecture_report.md
-│   └── frontend_architecture_report.md
+│   ├── frontend_architecture_report.md
+│   └── media-pipeline.md
 ├── decisions/                  # Architecture Decision Records (ADRs)
 │   └── 0001-record-architecture-decisions.md
 ├── prs/                        # Standalone PR technical documents (PR-<number>-<name>.md)

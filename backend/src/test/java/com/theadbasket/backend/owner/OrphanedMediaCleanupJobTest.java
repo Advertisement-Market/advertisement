@@ -26,6 +26,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.theadbasket.backend.common.storage.FileStorageService;
+import com.theadbasket.backend.common.storage.ObjectStore;
+import com.theadbasket.backend.common.storage.local.LocalObjectStore;
 
 class OrphanedMediaCleanupJobTest {
 
@@ -34,22 +36,22 @@ class OrphanedMediaCleanupJobTest {
 
     private BillboardListingRepository listingRepository;
     private FileStorageService fileStorageService;
+    private ObjectStore objectStore;
     private Instant now;
 
     @BeforeEach
     void setUp() {
         listingRepository = mock(BillboardListingRepository.class);
         fileStorageService = mock(FileStorageService.class);
+        objectStore = new LocalObjectStore(tempRoot.toString());
         now = Instant.parse("2026-12-02T12:00:00Z");
-
-        when(fileStorageService.resolvePath(StoragePaths.DOCUMENTS_ROOT)).thenReturn(tempRoot.resolve("documents"));
-        when(fileStorageService.resolvePath(StoragePaths.BILLBOARDS_ROOT)).thenReturn(tempRoot.resolve("billboards"));
     }
 
     private OrphanedMediaCleanupJob newJob(boolean dryRun, int maxCount, int maxPercent) {
         return new OrphanedMediaCleanupJob(
                 listingRepository,
                 fileStorageService,
+                objectStore,
                 Clock.fixed(now, ZoneOffset.UTC),
                 Duration.ofMinutes(5),
                 dryRun,

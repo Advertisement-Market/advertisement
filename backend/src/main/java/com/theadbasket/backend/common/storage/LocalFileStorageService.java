@@ -5,16 +5,12 @@ import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import java.util.Comparator;
 import java.util.Iterator;
-import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
@@ -42,6 +38,7 @@ import com.drew.metadata.exif.ExifIFD0Directory;
 import com.theadbasket.backend.common.error.ErrorCode;
 import com.theadbasket.backend.common.exception.BadRequestException;
 import com.theadbasket.backend.common.exception.ServiceUnavailableException;
+import com.theadbasket.backend.common.storage.local.LocalObjectStore;
 
 @Service
 public class LocalFileStorageService implements FileStorageService {
@@ -55,28 +52,27 @@ public class LocalFileStorageService implements FileStorageService {
     private static final long MAX_IMAGE_BYTES = 10 * 1024 * 1024L; // 10 MB
     private static final long MAX_DOCUMENT_BYTES = 20 * 1024 * 1024L; // 20 MB
 
-    private final Path uploadRoot;
+    private final ObjectStore objectStore;
     private final long maxVideoBytes;
     private final Tika tika;
     private final Semaphore imageProcessingSemaphore;
 
     @Autowired
     public LocalFileStorageService(
-            @Value("${app.storage.upload-dir:./uploads}") String uploadDir,
+            ObjectStore objectStore,
             @Value("${app.storage.max-video-bytes:52428800}") long maxVideoBytes) {
-        this.uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
+        this.objectStore = objectStore;
         this.maxVideoBytes = maxVideoBytes;
         this.tika = new Tika();
         this.imageProcessingSemaphore = new Semaphore(2);
-        try {
-            Files.createDirectories(this.uploadRoot);
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to create root upload directory: " + this.uploadRoot, e);
-        }
+    }
+
+    public LocalFileStorageService(String uploadDir, long maxVideoBytes) {
+        this(new LocalObjectStore(uploadDir), maxVideoBytes);
     }
 
     public LocalFileStorageService(String uploadDir) {
-        this(uploadDir, 50L * 1024 * 1024);
+        this(new LocalObjectStore(uploadDir), 50L * 1024 * 1024);
     }
 
     @Override
@@ -250,28 +246,28 @@ public class LocalFileStorageService implements FileStorageService {
                 ? preferredFilename
                 : UUID.randomUUID().toString();
         String storageKey = subDirectory + "/" + uuid + "." + extension;
-        Path targetPath = resolvePath(storageKey);
 
         try {
-            Files.createDirectories(targetPath.getParent());
-            writeImageToFile(finalImage, extension, targetPath);
-            long writtenSize = Files.size(targetPath);
+            // Buffer only re-encoded images (<= 10 MB, downscaled to 2560 px) into byte[].
+            byte[] encodedBytes = encodeImageToBytes(finalImage, extension);
+            long writtenSize = objectStore.put(
+                    storageKey, new ByteArrayInputStream(encodedBytes), encodedBytes.length, mimeType);
             String originalName = sanitizeOriginalName(file.getOriginalFilename());
             return new StoredFile(storageKey, originalName, mimeType, writtenSize, finalImage.getWidth(), finalImage.getHeight());
         } catch (IOException e) {
             deleteQuietly(storageKey);
-            throw new IllegalStateException("Failed to write sanitized image to disk", e);
+            throw new IllegalStateException("Failed to write sanitized image to object store", e);
         }
     }
 
-    private void writeImageToFile(BufferedImage image, String extension, Path targetPath) throws IOException {
+    private byte[] encodeImageToBytes(BufferedImage image, String extension) throws IOException {
         Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName(extension);
         if (!writers.hasNext()) {
             throw new IllegalStateException("No ImageWriter found for " + extension);
         }
         ImageWriter writer = writers.next();
-        try (OutputStream os = Files.newOutputStream(targetPath);
-             ImageOutputStream ios = ImageIO.createImageOutputStream(os)) {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (ImageOutputStream ios = ImageIO.createImageOutputStream(baos)) {
             writer.setOutput(ios);
             if ("jpg".equalsIgnoreCase(extension)) {
                 ImageWriteParam param = writer.getDefaultWriteParam();
@@ -284,6 +280,7 @@ public class LocalFileStorageService implements FileStorageService {
         } finally {
             writer.dispose();
         }
+        return baos.toByteArray();
     }
 
     @Override
@@ -342,19 +339,14 @@ public class LocalFileStorageService implements FileStorageService {
                 ? preferredFilename
                 : UUID.randomUUID().toString();
         String storageKey = subDirectory + "/" + uuid + extension;
-        Path targetPath = resolvePath(storageKey);
 
-        try {
-            Files.createDirectories(targetPath.getParent());
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, targetPath, StandardCopyOption.REPLACE_EXISTING);
-            }
-            long writtenSize = Files.size(targetPath);
+        try (InputStream in = file.getInputStream()) {
+            long writtenSize = objectStore.put(storageKey, in, file.getSize(), finalMimeType);
             String originalName = sanitizeOriginalName(file.getOriginalFilename());
             return new StoredFile(storageKey, originalName, finalMimeType, writtenSize, null, null);
         } catch (IOException e) {
             deleteQuietly(storageKey);
-            throw new IllegalStateException("Failed to write video to disk", e);
+            throw new IllegalStateException("Failed to stream video to object store", e);
         }
     }
 
@@ -403,38 +395,27 @@ public class LocalFileStorageService implements FileStorageService {
                 ? preferredFilename
                 : UUID.randomUUID().toString();
         String storageKey = subDirectory + "/" + uuid + "." + extension;
-        Path targetPath = resolvePath(storageKey);
 
-        try {
-            Files.createDirectories(targetPath.getParent());
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, targetPath, StandardCopyOption.REPLACE_EXISTING);
-            }
-            long writtenSize = Files.size(targetPath);
+        try (InputStream in = file.getInputStream()) {
+            long writtenSize = objectStore.put(storageKey, in, file.getSize(), mimeType);
             String originalName = sanitizeOriginalName(file.getOriginalFilename());
             return new StoredFile(storageKey, originalName, mimeType, writtenSize, null, null);
         } catch (IOException e) {
             deleteQuietly(storageKey);
-            throw new IllegalStateException("Failed to write document to disk", e);
+            throw new IllegalStateException("Failed to stream document to object store", e);
         }
     }
 
     @Override
     public void delete(String storageKey) {
-        Path path = resolvePath(storageKey);
-        try {
-            Files.deleteIfExists(path);
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to delete file at " + storageKey, e);
-        }
+        objectStore.delete(storageKey);
     }
 
     @Override
     public void deleteQuietly(String storageKey) {
         try {
             if (storageKey != null && !storageKey.isBlank()) {
-                Path path = resolvePath(storageKey);
-                Files.deleteIfExists(path);
+                objectStore.delete(storageKey);
             }
         } catch (Exception e) {
             log.warn("Failed to quietly delete file {}: {}", storageKey, e.getMessage());
@@ -443,35 +424,12 @@ public class LocalFileStorageService implements FileStorageService {
 
     @Override
     public void deleteDirectory(String relativeDirectory) {
-        Path dir = resolvePath(relativeDirectory);
-        if (Files.exists(dir)) {
-            try {
-                List<Path> paths;
-                try (var stream = Files.walk(dir)) {
-                    paths = stream.sorted(Comparator.reverseOrder()).toList();
-                }
-                for (Path p : paths) {
-                    try {
-                        Files.deleteIfExists(p);
-                    } catch (IOException ignored) {
-                    }
-                }
-            } catch (IOException e) {
-                log.warn("Failed to delete directory {}: {}", relativeDirectory, e.getMessage());
-            }
-        }
+        objectStore.deletePrefix(relativeDirectory);
     }
 
     @Override
-    public Path resolvePath(String storageKey) {
-        if (storageKey == null || storageKey.isBlank()) {
-            throw new BadRequestException(ErrorCode.INVALID_FILE, "Storage key cannot be blank");
-        }
-        Path normalized = uploadRoot.resolve(storageKey).normalize();
-        if (!normalized.startsWith(uploadRoot)) {
-            throw new BadRequestException(ErrorCode.INVALID_FILE, "Directory traversal detected");
-        }
-        return normalized;
+    public Optional<ObjectStore.StoredObject> open(String storageKey) {
+        return objectStore.get(storageKey);
     }
 
     private BufferedImage applyOrientation(BufferedImage image, int orientation) {

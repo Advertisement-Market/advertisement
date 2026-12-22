@@ -1,7 +1,5 @@
 package com.theadbasket.backend.owner;
 
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -84,7 +82,7 @@ public class OwnerMediaTransactionalService {
 
         // 1. Process staged deletes (load with findByIdAndBillboardId, ignore if already gone)
         List<BillboardMedia> toDelete = new ArrayList<>();
-        List<Path> pathsToDeleteOnCommit = new ArrayList<>();
+        List<String> keysToDeleteOnCommit = new ArrayList<>();
         boolean coverDeleted = false;
 
         for (Long deleteId : manifest.stagedDeleteIds()) {
@@ -96,7 +94,7 @@ public class OwnerMediaTransactionalService {
                 if (m.isCover()) {
                     coverDeleted = true;
                 }
-                pathsToDeleteOnCommit.add(fileStorageService.resolvePath(m.getStorageKey()));
+                keysToDeleteOnCommit.add(m.getStorageKey());
             }
         }
 
@@ -203,17 +201,13 @@ public class OwnerMediaTransactionalService {
             billboardListingRepository.save(listing);
         }
 
-        // 10. Register afterCommit disk deletion for staged deleted files
-        if (!pathsToDeleteOnCommit.isEmpty() && TransactionSynchronizationManager.isActualTransactionActive()) {
+        // 10. Register afterCommit object deletion for staged deleted files
+        if (!keysToDeleteOnCommit.isEmpty() && TransactionSynchronizationManager.isActualTransactionActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    for (Path p : pathsToDeleteOnCommit) {
-                        try {
-                            java.nio.file.Files.deleteIfExists(p);
-                        } catch (IOException e) {
-                            log.warn("Failed to delete physical media file {}: {}", p, e.getMessage());
-                        }
+                    for (String key : keysToDeleteOnCommit) {
+                        fileStorageService.deleteQuietly(key);
                     }
                 }
             });
@@ -339,16 +333,11 @@ public class OwnerMediaTransactionalService {
             billboardListingRepository.save(listing);
         }
 
-        Path filePath = fileStorageService.resolvePath(storageKey);
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    try {
-                        java.nio.file.Files.deleteIfExists(filePath);
-                    } catch (IOException e) {
-                        log.warn("Failed to delete physical media file {}: {}", filePath, e.getMessage());
-                    }
+                    fileStorageService.deleteQuietly(storageKey);
                 }
             });
         }
