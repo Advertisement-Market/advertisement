@@ -152,7 +152,7 @@ export default function CampaignDetailDrawer({
             </div>
 
             <div>
-              <strong>Traffic Type</strong>
+              <strong>Preferred Area Type</strong>
               <div>
                 {brief.trafficType === 'OTHER'
                   ? brief.trafficTypeOther || 'Other'

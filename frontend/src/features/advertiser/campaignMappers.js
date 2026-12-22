@@ -78,6 +78,35 @@ const dedupeTrimmed = (arr) => {
   return out;
 };
 
+export function deriveCampaignDurationDays(startDate, endDate) {
+  const s = blankToNull(startDate);
+  const e = blankToNull(endDate);
+  if (!s || !e) return null;
+  const sMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const eMatch = e.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!sMatch || !eMatch) return null;
+  const startUtc = Date.UTC(Number(sMatch[1]), Number(sMatch[2]) - 1, Number(sMatch[3]));
+  const endUtc = Date.UTC(Number(eMatch[1]), Number(eMatch[2]) - 1, Number(eMatch[3]));
+  if (endUtc < startUtc) return null;
+  return Math.floor((endUtc - startUtc) / 86_400_000) + 1;
+}
+
+/**
+ * Derives the matching CampaignBriefConstants.ALLOWED_DURATIONS bucket
+ * from an inclusive start/end date pair (YYYY-MM-DD).
+ */
+export function deriveCampaignDuration(startDate, endDate) {
+  const days = deriveCampaignDurationDays(startDate, endDate);
+  if (days === null) return '';
+  if (days < 7) return 'Less than 1 week';
+  if (days <= 14) return '1–2 weeks';
+  if (days <= 31) return '1 month';
+  if (days <= 92) return '1–3 months';
+  if (days <= 183) return '3–6 months';
+  if (days <= 366) return '6–12 months';
+  return 'Ongoing / Long-term';
+}
+
 export function createEmptyCampaignForm() {
   return {
     initialData: {
@@ -271,12 +300,12 @@ export function getCampaignFieldErrors(data = {}, selections = {}, { strict = tr
   const trafficSelected = str('f_trafficType');
   const trafficOther = str('f_trafficOther');
   if (strict && !trafficSelected) {
-    errors.f_trafficType = 'Please select a traffic type.';
+    errors.f_trafficType = 'Please select a preferred area type.';
   } else if (isOther(trafficSelected)) {
     if (strict && !trafficOther) {
-      errors.f_trafficOther = 'Please describe the traffic type.';
+      errors.f_trafficOther = 'Please describe the preferred area type.';
     } else if (trafficOther.length > 120) {
-      errors.f_trafficOther = 'Traffic type description must be 120 characters or fewer.';
+      errors.f_trafficOther = 'Preferred area type description must be 120 characters or fewer.';
     }
   }
 

@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   createEmptyCampaignForm,
+  deriveCampaignDuration,
+  deriveCampaignDurationDays,
   extractServerFieldErrors,
   getCampaignFieldErrors,
   getFirstErrorStep,
@@ -177,7 +179,7 @@ describe('campaignMappers', () => {
       { agencyPref: [] },
       { strict: true },
     );
-    expect(errors.f_trafficType).toMatch(/traffic type/i);
+    expect(errors.f_trafficType).toMatch(/preferred area type/i);
     expect(errors.f_targetAudienceOther).toMatch(/describe/i);
   });
 
@@ -252,5 +254,17 @@ describe('campaignMappers', () => {
       { agencyPref: ['verified', 'local'] },
     );
     expect(a).toBe(b);
+  });
+
+  it('auto-derives campaign duration buckets from start and end dates', () => {
+    expect(deriveCampaignDurationDays('2026-11-01', '2026-11-30')).toBe(30);
+    expect(deriveCampaignDuration('2026-11-01', '2026-11-05')).toBe('Less than 1 week');
+    expect(deriveCampaignDuration('2026-11-01', '2026-11-10')).toBe('1–2 weeks');
+    expect(deriveCampaignDuration('2026-11-01', '2026-11-30')).toBe('1 month');
+    expect(deriveCampaignDuration('2026-11-01', '2027-01-15')).toBe('1–3 months');
+    expect(deriveCampaignDuration('2026-11-01', '2027-04-01')).toBe('3–6 months');
+    expect(deriveCampaignDuration('2026-11-01', '2027-10-01')).toBe('6–12 months');
+    expect(deriveCampaignDuration('2026-11-01', '2028-02-01')).toBe('Ongoing / Long-term');
+    expect(deriveCampaignDuration('2026-11-30', '2026-11-01')).toBe('');
   });
 });

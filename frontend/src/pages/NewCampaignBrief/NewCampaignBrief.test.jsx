@@ -137,7 +137,7 @@ describe('NewCampaignBrief', () => {
     fireEvent.change(screen.getByLabelText(/project description/i), {
       target: { value: 'Train wraps across key lines' },
     });
-    fireEvent.change(screen.getByLabelText(/traffic type/i), {
+    fireEvent.change(screen.getByLabelText(/preferred area type/i), {
       target: { value: 'CITY_URBAN' },
     });
     fireEvent.change(screen.getByLabelText(/audience type/i), {
@@ -155,9 +155,10 @@ describe('NewCampaignBrief', () => {
     fireEvent.change(screen.getByLabelText(/expected end date/i), {
       target: { value: '2026-11-30' },
     });
-    fireEvent.change(screen.getByLabelText(/project duration/i), {
-      target: { value: '1 month' },
-    });
+    const durationSelect = screen.getByLabelText(/project duration/i);
+    expect(durationSelect.value).toBe('1 month');
+    expect(durationSelect.disabled).toBe(true);
+    expect(screen.getByText(/auto-filled from dates \(30 days\)/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /continue to budget/i }));
 

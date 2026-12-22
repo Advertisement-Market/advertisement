@@ -8,6 +8,10 @@ import {
   AGENCY_PREFS,
   FLEX_OPTIONS,
 } from '@/features/advertiser/advertiserConstants';
+import {
+  deriveCampaignDuration,
+  deriveCampaignDurationDays,
+} from '@/features/advertiser/campaignMappers';
 import { SelectWithOther } from '@/pages/OwnerRegister/widgets';
 import {
   useRegister,
@@ -83,8 +87,17 @@ export function CampaignStep1({
   submitting,
   statusNotice,
 }) {
-  const { field, nextStep } = useRegister();
+  const { field, setField, nextStep } = useRegister();
   const req = !showDraftAction;
+  const startDate = field('f_startDate');
+  const endDate = field('f_endDate');
+  const durationDays = deriveCampaignDurationDays(startDate, endDate);
+
+  const syncDuration = (nextStart, nextEnd) => {
+    const derived = deriveCampaignDuration(nextStart, nextEnd);
+    setField('f_duration', derived);
+    onClearError?.('f_duration');
+  };
 
   return (
     <div className="step-panel active">
@@ -130,7 +143,7 @@ export function CampaignStep1({
         <FormRow>
           <div className="form-group">
             <label htmlFor="f_trafficType">
-              Traffic Type {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
+              Preferred Area Type {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
             </label>
             <SelectWithOther
               id="f_trafficType"
@@ -139,8 +152,8 @@ export function CampaignStep1({
               options={TRAFFIC_TYPES}
               placeholder="Select"
               required={req}
-              requiredMessage="Please select a traffic type."
-              otherRequiredMessage="Please describe the traffic type."
+              requiredMessage="Please select a preferred area type."
+              otherRequiredMessage="Please describe the preferred area type."
               onChange={() => {
                 onClearError?.('f_trafficType');
                 onClearError?.('f_trafficOther');
@@ -209,7 +222,10 @@ export function CampaignStep1({
               label="Expected Start Date"
               required={req}
               optional={!req}
-              onChange={() => onClearError?.('f_startDate')}
+              onChange={(e) => {
+                onClearError?.('f_startDate');
+                syncDuration(e.target.value, endDate);
+              }}
               aria-invalid={Boolean(serverErrors.f_startDate)}
             />
             <FieldError show={Boolean(serverErrors.f_startDate)} error={serverErrors.f_startDate} />
@@ -221,8 +237,11 @@ export function CampaignStep1({
               label="Expected End Date"
               required={req}
               optional={!req}
-              min={field('f_startDate') || undefined}
-              onChange={() => onClearError?.('f_endDate')}
+              min={startDate || undefined}
+              onChange={(e) => {
+                onClearError?.('f_endDate');
+                syncDuration(startDate, e.target.value);
+              }}
               aria-invalid={Boolean(serverErrors.f_endDate)}
             />
             <FieldError show={Boolean(serverErrors.f_endDate)} error={serverErrors.f_endDate} />
@@ -235,6 +254,12 @@ export function CampaignStep1({
               required={req}
               optional={!req}
               options={DURATIONS}
+              disabled={durationDays !== null}
+              hint={
+                durationDays !== null
+                  ? `Auto-filled from dates (${durationDays} day${durationDays === 1 ? '' : 's'})`
+                  : 'Auto-filled when you pick start and end dates.'
+              }
               onChange={() => onClearError?.('f_duration')}
               aria-invalid={Boolean(serverErrors.f_duration)}
             />
