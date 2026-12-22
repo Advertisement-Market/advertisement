@@ -1,9 +1,17 @@
-# PR #140 — Fix the CI-only race in the Owner Profile notification-preference tests
+# PR #140 — Fix CI-only races in the Owner Profile notification-preference and Owner Register lost-201 tests
 
-- **Module / Route:** `frontend/src/pages/OwnerDashboard` (Profile tab)
-- **Files changed:** `frontend/src/pages/OwnerDashboard/OwnerDashboard.profileApi.test.jsx` (test only)
+- **Module / Route:** `frontend/src/pages/OwnerDashboard` (Profile tab), `frontend/src/pages/OwnerRegister` (registration wizard)
+- **Files changed (test only):**
+  - `frontend/src/pages/OwnerDashboard/OwnerDashboard.profileApi.test.jsx`
+  - `frontend/src/pages/OwnerRegister/OwnerRegister.test.jsx`
 
-## Context
+This PR fixes two independent intermittent CI failures. Part A covers the Owner
+Profile notification-preference tests and Part B covers the Owner Register
+lost-201 re-login test. Neither change touches component code.
+
+## Part A — Owner Profile notification preferences
+
+### Context
 
 The frontend `test:coverage` CI job intermittently failed in
 `OwnerDashboard.profileApi.test.jsx` on PRs that do not touch the Owner
@@ -17,7 +25,7 @@ the click/re-render sequence. That fix was correct for what it addressed, but
 the underlying race described below was still present. Every failure passed
 locally and cleared on a re-run.
 
-## Root cause
+### Root cause
 
 The Profile tab starts with hard-coded DEFAULT notification preferences and then
 replaces them with the persisted set returned by
@@ -49,7 +57,7 @@ could continue before the GET resolved, and then:
   `paymentConfirmations: true` instead of `false`; and the late GET could then
   overwrite the optimistic state the test was asserting on.
 
-## Change (test only, no component code touched)
+### Change (test only, no component code touched)
 
 - Add a `waitForPersistedPrefs()` helper that waits, inside a single `waitFor`,
   until the GET mock has been called **and** every preference checkbox matches
@@ -63,7 +71,7 @@ could continue before the GET resolved, and then:
 The profile-field tests were audited and left unchanged: they wait for
 `Apex Media Ltd`, a value that only exists after the profile GET resolves.
 
-## Verification
+### Verification
 
 - **Reproduced the race locally** by delaying the mocked prefs GET by 50 ms
   (a temporary local edit, not committed):
@@ -77,9 +85,65 @@ The profile-field tests were audited and left unchanged: they wait for
   `npm run lint`, `npm run test:coverage` (33 files, 445 tests) and
   `npm run build` all pass.
 
+## Part B — Owner Register lost-201 re-login
+
+### Context
+
+The "handles lost-201 409 ALREADY_REGISTERED: clears session, opens login modal,
+redirects on OWNER login, and clears redirect on non-OWNER login" case in
+`OwnerRegister.test.jsx` failed on PR #139, which does not touch the Owner
+Register page, and passed on a re-run:
+
+> expected "spy" to be called 2 times, but got 1 times
+
+### Root cause
+
+The test submits the wizard twice. After the first lost-201 response the
+component clears the session and the saved draft, the harness then signs in a
+different MEMBER account, and the test clicks *Submit for Verification* again.
+
+When an account signs in, `DraftAndAuthSync` intentionally replaces the wizard
+data with that account's saved draft, so data entered under one identity never
+carries over to another. The draft had already been cleared, so the wizard was
+reset and `f_termsAccept` became false. The second submit therefore stopped at
+"Please accept the Terms of Service to continue." and never reached
+`onboardOwner`, so `clearSessionLocal` was called only once.
+
+The harness applied the sign-in with a plain state update outside `act()`. The
+test passed only when the click ran before React committed that update, while
+the wizard still held the earlier data. On a slower CI runner the update
+committed first, and the test failed.
+
+### Change (test only, no component code touched)
+
+- Seed a saved draft for the newly signed-in account with
+  `saveOwnerRegisterDraft(validRegistrationData, 99)`, so the identity
+  transition hydrates a complete wizard, as it would for a returning user.
+- Apply both sign-in transitions inside `await act(...)`, so the reset has
+  fully applied before the test continues.
+- Assert that the Terms checkbox is unchecked after the transition (consent is
+  never persisted in drafts), tick it again, and confirm the submit button is
+  enabled before clicking, as a real user would.
+
+### Verification
+
+- **Reproduced the failure deterministically:** with the original test steps
+  and the sign-in committed before the second click, the case failed 10 of 10
+  runs with the exact CI message. Instrumenting the run showed `onboardOwner`
+  called once and the "Please accept the Terms of Service" toast on screen.
+- Fixed case: 10 of 10 consecutive runs pass, plus 5 of 5 with the onboarding
+  rejection delayed by 40 ms (a temporary local edit, not committed).
+- `vitest run src/pages/OwnerRegister`: 3 files, 82 tests pass; Prettier and
+  ESLint are clean for the changed file.
+
 ## Notes for maintainers
 
 When a test waits for loaded data, make the `waitFor` condition one that is
 false under the component's initial state. Waiting on a value that the defaults
 already satisfy passes immediately and leaves the rest of the test racing the
 request.
+
+When a test changes auth or other context state through a harness setter, wrap
+the change in `act()` and assert on the post-transition UI before the next
+interaction. Otherwise the test silently depends on whether its next event runs
+before or after React commits the update.
