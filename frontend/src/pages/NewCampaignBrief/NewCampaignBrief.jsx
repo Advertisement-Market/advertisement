@@ -118,7 +118,8 @@ function CampaignWizardBody({
   const [conflictState, setConflictState] = useState(null);
   const [reloading, setReloading] = useState(false);
 
-  const baselineRef = useRef(serializeCampaignFormState(data, selections));
+  const [baseline, setBaseline] = useState(() => serializeCampaignFormState(data, selections));
+  const baselineRef = useRef(baseline);
   const submitModeRef = useRef(false);
 
   const isDraft = !isEdit || isCampaignDraft(status);
@@ -128,7 +129,7 @@ function CampaignWizardBody({
     () => serializeCampaignFormState(data, selections),
     [data, selections],
   );
-  const isDirty = !submitted && currentSnapshot !== baselineRef.current;
+  const isDirty = !submitted && currentSnapshot !== baseline;
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -170,6 +171,7 @@ function CampaignWizardBody({
       version,
       isDraft,
       baselineRef,
+      setBaseline,
       setStatus,
       setVersion,
       setResultStatus,
@@ -196,10 +198,12 @@ function CampaignWizardBody({
       const mapped = mapCampaignToFormData(fresh);
       replaceData(mapped.initialData);
       replaceSelections(mapped.initialSelections);
-      baselineRef.current = serializeCampaignFormState(
+      const nextBaseline = serializeCampaignFormState(
         mapped.initialData,
         mapped.initialSelections,
       );
+      baselineRef.current = nextBaseline;
+      setBaseline(nextBaseline);
       setStatus(fresh.status);
       setVersion(fresh.version);
       if (CampaignWizardBody._active) {
@@ -426,7 +430,9 @@ export function NewCampaignBrief() {
         : await advertiserApi.createCampaign(payload);
 
       if (active) {
-        active.baselineRef.current = serializeCampaignFormState(data, selections);
+        const nextBaseline = serializeCampaignFormState(data, selections);
+        active.baselineRef.current = nextBaseline;
+        active.setBaseline(nextBaseline);
         active.setStatus(saved.status);
         active.setVersion(saved.version);
         active.setResultStatus(saved.status);
