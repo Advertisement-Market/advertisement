@@ -269,7 +269,7 @@ export function mapCampaignToFormData(brief) {
       ...locationFields.data,
       f_startDate: brief.startDate || '',
       f_endDate: brief.endDate || '',
-      f_duration: brief.duration || '',
+      f_duration: brief.duration || deriveCampaignDuration(brief.startDate, brief.endDate),
       f_budgetMinValue:
         brief.budgetMinValue !== null && brief.budgetMinValue !== undefined
           ? String(brief.budgetMinValue)

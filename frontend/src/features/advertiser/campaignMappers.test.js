@@ -277,4 +277,14 @@ describe('campaignMappers', () => {
     expect(deriveCampaignDuration('2026-11-01', '2028-02-01')).toBe('Ongoing / Long-term');
     expect(deriveCampaignDuration('2026-11-30', '2026-11-01')).toBe('');
   });
+
+  it('derives f_duration on edit when brief.duration is missing but dates are valid', () => {
+    const mapped = mapCampaignToFormData({
+      title: 'Legacy Draft',
+      startDate: '2026-11-01',
+      endDate: '2026-11-30',
+      duration: null,
+    });
+    expect(mapped.initialData.f_duration).toBe('1 month');
+  });
 });
