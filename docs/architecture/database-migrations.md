@@ -6,7 +6,7 @@
 
 ---
 
-## 1. Migration Ledger (`V1` – `V14`)
+## 1. Migration Ledger (`V1` – `V15`)
 
 | Version | File | Tables Touched | Key Changes & Backfills | Related PR Docs |
 | :--- | :--- | :--- | :--- | :--- |
@@ -24,6 +24,7 @@
 | **V12** | `V12__create_owner_notification_preferences.sql` | `owner_notification_preferences` | Creates per-owner notification toggles (`uq_owner_notif_prefs (owner_id)`, FK → `owner_profiles` `ON DELETE CASCADE`). Rows are created lazily on first `PUT`. | [PR-72](../prs/PR-72-owner-profile-persistence.md) |
 | **V13** | `V13__campaign_brief_lifecycle.sql` | `campaign_briefs` | Adds `status` (default `'PENDING_REVIEW'`), `updated_ts`, `budget_min_amount`, `budget_max_amount`, `version` (`@Version` optimistic locking). Relaxes `NOT NULL` on fields optional in `DRAFT` briefs (`description`, `target_audience`, `target_location`, `start_date`, `end_date`, `duration`). Safely backfills normalized INR budget amounts and adds `idx_campaign_briefs_user_status`. | [PR-137](../prs/PR-137-advertiser-campaign-brief-management.md) |
 | **V14** | `V14__campaign_brief_traffic_audience_lov.sql` | `campaign_briefs`, `campaign_brief_target_states`, `campaign_brief_target_cities` | Adds nullable `traffic_type`, `traffic_type_other`, `audience_type`, `audience_type_other` (reusing Owner's `TrafficType` / `AudienceType` enums), `duration_days INTEGER` (`CHECK duration_days IS NULL OR duration_days > 0`), `coverage_scope`, `target_area_note`, and target state/city collection tables. Backfills `audience_type` / `audience_type_other` and `duration_days`. Adds indexes for `(traffic_type, audience_type)`, `coverage_scope`, and child `brief_id` FKs. | [PR-144](../prs/PR-144-advertiser-campaign-wizard-and-v14-lovs.md) |
+| **V15** | `V15__advertiser_media.sql` | `advertiser_media` | Stores advertiser profile media assets (`LOGO` public, `COMPANY_PROFILE` private) with `uq_advertiser_media_profile_category (profile_id, category)`, `uq_advertiser_media_upload_id (profile_id, upload_id)`, and `idx_advertiser_media_profile`. | — *(Issue #135 branch)* |
 
 ---
 
