@@ -47,4 +47,20 @@ export const advertiserApi = {
     api.put(`/api/advertiser/campaigns/${id}`, payload).then((r) => r.data),
   cancelCampaign: (id) => api.patch(`/api/advertiser/campaigns/${id}/cancel`).then((r) => r.data),
   deleteCampaign: (id) => api.delete(`/api/advertiser/campaigns/${id}`),
+
+  getCampaignMedia: (campaignId, config) =>
+    api.get(`/api/advertiser/campaigns/${campaignId}/media`, config).then((r) => r.data),
+  uploadCampaignMedia: (campaignId, category, file, uploadId) => {
+    const formData = new FormData();
+    formData.append('category', category);
+    formData.append('file', file);
+    if (uploadId) formData.append('uploadId', uploadId);
+    return api
+      .post(`/api/advertiser/campaigns/${campaignId}/media`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data);
+  },
+  deleteCampaignMedia: (campaignId, mediaId) =>
+    api.delete(`/api/advertiser/campaigns/${campaignId}/media/${mediaId}`),
 };

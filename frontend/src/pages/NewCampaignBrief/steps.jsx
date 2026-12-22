@@ -21,7 +21,6 @@ import {
 import { SelectWithOther } from '@/pages/OwnerRegister/widgets';
 import {
   useRegister,
-  AttachZone,
   Field,
   FieldError,
   FormSection,
@@ -32,23 +31,9 @@ import {
   YesNoToggle,
   WarningBanner,
 } from '@/features/register';
+import { CampaignMediaSection } from './CampaignMediaSection';
 
 const TOTAL_STEPS = 2;
-
-const attachIcon = (paths) => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    {paths}
-  </svg>
-);
 
 function CityTagsInput({ serverError, onClearError }) {
   const { field, setField, selection } = useRegister();
@@ -573,6 +558,7 @@ function AgencyPreferencePills() {
 }
 
 export function CampaignStep2({
+  campaignId,
   serverErrors = {},
   onClearError,
   onSaveDraft,
@@ -726,85 +712,14 @@ export function CampaignStep2({
           style={{ display: 'flex', alignItems: 'center', gap: 8 }}
         >
           Brand &amp; Creative Assets
-          <span className="badge-optional">Coming soon</span>
+          <span className="badge-optional">Optional</span>
         </div>
         <div className="form-hint" style={{ marginBottom: 12 }}>
-          Campaign asset uploads (images, brochures, brand guidelines, videos) will be enabled here
-          shortly.
+          {campaignId
+            ? 'Files upload immediately to this campaign brief.'
+            : 'Selected files upload automatically as soon as your campaign is saved.'}
         </div>
-        <div aria-disabled="true" style={{ opacity: 0.5, pointerEvents: 'none' }}>
-          <div className="attach-grid">
-            <AttachZone
-              title="Images"
-              sub="Product / brand photos"
-              accept="image/*"
-              icon={attachIcon(
-                <>
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <circle cx="8.5" cy="8.5" r="1.5" />
-                  <polyline points="21 15 16 10 5 21" />
-                </>,
-              )}
-            />
-            <AttachZone
-              title="Product Brochure"
-              sub="PDF / JPG / PNG"
-              accept=".pdf,.jpg,.jpeg,.png"
-              multiple={false}
-              icon={attachIcon(
-                <>
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                </>,
-              )}
-            />
-            <AttachZone
-              title="Brand Guidelines"
-              sub="Logo usage, colors, fonts"
-              accept=".pdf,.zip,image/*"
-              icon={attachIcon(
-                <>
-                  <circle cx="13.5" cy="6.5" r=".5" />
-                  <circle cx="17.5" cy="10.5" r=".5" />
-                  <circle cx="8.5" cy="7.5" r=".5" />
-                  <circle cx="6.5" cy="12.5" r=".5" />
-                  <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-                </>,
-              )}
-            />
-            <AttachZone
-              title="Video Files"
-              sub="Ad creatives, reels"
-              accept="video/*"
-              icon={attachIcon(
-                <>
-                  <polygon points="23 7 16 12 23 17 23 7" />
-                  <rect x="1" y="5" width="15" height="14" rx="2" />
-                </>,
-              )}
-            />
-            <AttachZone
-              title="Design Files"
-              sub="PSD, AI, Figma exports"
-              accept=".psd,.ai,.fig,.pdf,image/*"
-              icon={attachIcon(
-                <>
-                  <rect x="3" y="3" width="7" height="7" />
-                  <rect x="14" y="3" width="7" height="7" />
-                  <rect x="14" y="14" width="7" height="7" />
-                  <rect x="3" y="14" width="7" height="7" />
-                </>,
-              )}
-            />
-            <AttachZone
-              title="Additional Documents"
-              sub="Anything else relevant"
-              icon={attachIcon(
-                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />,
-              )}
-            />
-          </div>
-        </div>
+        <CampaignMediaSection campaignId={campaignId} />
       </FormSection>
 
       <div className="reg-nav campaign-wizard-nav">

@@ -9,6 +9,9 @@ vi.mock('@/features/advertiser/advertiserApi', () => ({
     getCampaign: vi.fn(),
     createCampaign: vi.fn(),
     updateCampaign: vi.fn(),
+    getCampaignMedia: vi.fn(() => Promise.resolve([])),
+    uploadCampaignMedia: vi.fn(),
+    deleteCampaignMedia: vi.fn(),
   },
 }));
 
