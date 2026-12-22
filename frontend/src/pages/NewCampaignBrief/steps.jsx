@@ -5,12 +5,14 @@ import {
   COVERAGE_SCOPES,
   DURATIONS,
   INDIAN_STATES,
+  MAX_BUDGET_INR,
   TRAFFIC_TYPES,
   UNIT_OPTIONS,
   QUOTE_CARDS,
   AGENCY_PREFS,
   FLEX_OPTIONS,
   getCitiesForStates,
+  normalizeBudgetInr,
 } from '@/features/advertiser/advertiserConstants';
 import {
   deriveCampaignDuration,
@@ -26,7 +28,6 @@ import {
   StepHeader,
   MultiSelectDropdown,
   RadioCards,
-  TogglePills,
   YesNoToggle,
   WarningBanner,
 } from '@/features/register';
@@ -221,7 +222,7 @@ export function CampaignStep1({
   statusNotice,
 }) {
   const { field, setField, nextStep } = useRegister();
-  const req = !showDraftAction;
+  const req = true;
   const startDate = field('f_startDate');
   const endDate = field('f_endDate');
   const durationDays = deriveCampaignDurationDays(startDate, endDate);
@@ -334,12 +335,20 @@ export function CampaignStep1({
           <label>
             Coverage Scope {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
           </label>
-          <RadioCards
-            name="f_coverageScope"
-            options={COVERAGE_SCOPES}
-            groupStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}
-            cardStyle={{ flex: 1, minWidth: 140 }}
-          />
+          <div
+            onClick={() => {
+              onClearError?.('f_coverageScope');
+              onClearError?.('targetStates');
+              onClearError?.('f_targetCities');
+            }}
+          >
+            <RadioCards
+              name="f_coverageScope"
+              options={COVERAGE_SCOPES}
+              groupStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}
+              cardStyle={{ flex: 1, minWidth: 140 }}
+            />
+          </div>
           <FieldError
             show={Boolean(serverErrors.f_coverageScope)}
             error={serverErrors.f_coverageScope}
@@ -374,7 +383,6 @@ export function CampaignStep1({
               group="targetStates"
               options={INDIAN_STATES}
               placeholder="Select target state(s)"
-              required={req ? 'Select at least one target state.' : false}
             />
             <FieldError
               show={Boolean(serverErrors.targetStates)}
@@ -494,6 +502,67 @@ export function CampaignStep1({
   );
 }
 
+const formatInrAmount = (amount) =>
+  `₹${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Math.round(amount))}`;
+
+function AgencyPreferencePills() {
+  const { isSelected, toggleSelection, selection } = useRegister();
+
+  const handleToggle = (value) => {
+    const currentlySelected = selection('agencyPref');
+    if (value === 'open') {
+      if (!isSelected('agencyPref', 'open')) {
+        for (const item of currentlySelected) {
+          if (item !== 'open') toggleSelection('agencyPref', item);
+        }
+      }
+      toggleSelection('agencyPref', 'open');
+      return;
+    }
+
+    if (isSelected('agencyPref', 'open')) {
+      toggleSelection('agencyPref', 'open');
+    }
+    toggleSelection('agencyPref', value);
+  };
+
+  return (
+    <div className="pill-group">
+      {AGENCY_PREFS.map((opt) => (
+        <div
+          key={opt.value}
+          role="button"
+          tabIndex={0}
+          className={cn('toggle-pill', isSelected('agencyPref', opt.value) && 'selected')}
+          onClick={() => handleToggle(opt.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleToggle(opt.value);
+            }
+          }}
+        >
+          <span className="pill-check">
+            <svg
+              width="9"
+              height="9"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </span>
+          {opt.label}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function CampaignStep2({
   serverErrors = {},
   onClearError,
@@ -504,8 +573,46 @@ export function CampaignStep2({
   submitting,
   statusNotice,
 }) {
-  const { prevStep } = useRegister();
-  const req = !showDraftAction;
+  const { field, prevStep } = useRegister();
+  const req = true;
+
+  const minRaw = String(field('f_budgetMinValue') ?? '').trim();
+  const maxRaw = String(field('f_budgetMaxValue') ?? '').trim();
+  const minUnit = field('f_budgetMinUnit') || 'lakh';
+  const maxUnit = field('f_budgetMaxUnit') || 'lakh';
+  const minInr = normalizeBudgetInr(minRaw, minUnit);
+  const maxInr = normalizeBudgetInr(maxRaw, maxUnit);
+  const durationDays = deriveCampaignDurationDays(field('f_startDate'), field('f_endDate'));
+
+  const inlineMinError =
+    minRaw !== '' && (minInr === null || minInr > MAX_BUDGET_INR)
+      ? 'Enter a valid minimum budget within the supported range.'
+      : '';
+  const inlineMaxError =
+    maxRaw !== '' && (maxInr === null || maxInr > MAX_BUDGET_INR)
+      ? 'Enter a valid maximum budget within the supported range.'
+      : minInr !== null && maxInr !== null && maxInr < minInr
+        ? 'Maximum budget must be greater than or equal to minimum budget.'
+        : '';
+
+  const showInrPreview =
+    !inlineMinError && !inlineMaxError && (minInr !== null || maxInr !== null);
+  const rangeText =
+    minInr !== null && maxInr !== null
+      ? `${formatInrAmount(minInr)} – ${formatInrAmount(maxInr)}`
+      : minInr !== null
+        ? `From ${formatInrAmount(minInr)}`
+        : maxInr !== null
+          ? `Up to ${formatInrAmount(maxInr)}`
+          : '';
+  const perDayText =
+    durationDays && durationDays > 0 && showInrPreview
+      ? minInr !== null && maxInr !== null
+        ? `≈ ${formatInrAmount(minInr / durationDays)} – ${formatInrAmount(maxInr / durationDays)} / day`
+        : minInr !== null
+          ? `≈ ${formatInrAmount(minInr / durationDays)} / day`
+          : `≈ up to ${formatInrAmount(maxInr / durationDays)} / day`
+      : '';
 
   return (
     <div className="step-panel active">
@@ -539,7 +646,7 @@ export function CampaignStep2({
                 name="f_budgetMinValue"
                 label="Minimum Budget"
                 placeholder="e.g., 50"
-                serverError={serverErrors.f_budgetMinValue}
+                serverError={serverErrors.f_budgetMinValue || inlineMinError}
                 onClearError={onClearError}
               />
               <BudgetUnit
@@ -560,7 +667,7 @@ export function CampaignStep2({
                 name="f_budgetMaxValue"
                 label="Maximum Budget"
                 placeholder="e.g., 5"
-                serverError={serverErrors.f_budgetMaxValue}
+                serverError={serverErrors.f_budgetMaxValue || inlineMaxError}
                 onClearError={onClearError}
               />
               <BudgetUnit
@@ -572,6 +679,12 @@ export function CampaignStep2({
             </div>
           </div>
         </FormRow>
+        {showInrPreview && (
+          <div className="field-hint" style={{ marginTop: 8 }} role="status">
+            <strong>Normalized INR:</strong> {rangeText}
+            {perDayText && <span> · {perDayText} over {durationDays} day{durationDays === 1 ? '' : 's'}</span>}
+          </div>
+        )}
       </FormSection>
 
       <FormSection title="Flexible Budget?">
@@ -603,9 +716,9 @@ export function CampaignStep2({
             Agency Preference {req && <span className="req">*</span>}
           </>
         }
-        hint="select all that apply"
+        hint="select all that apply — Open to All clears specific filters"
       >
-        <TogglePills group="agencyPref" options={AGENCY_PREFS} />
+        <AgencyPreferencePills />
         <FieldError show={Boolean(serverErrors.agencyPref)} error={serverErrors.agencyPref} />
       </FormSection>
 

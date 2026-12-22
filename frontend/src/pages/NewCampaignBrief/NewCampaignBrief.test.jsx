@@ -175,8 +175,10 @@ describe('NewCampaignBrief', () => {
 
     fireEvent.change(screen.getByLabelText(/minimum budget$/i), { target: { value: '2' } });
     fireEvent.change(screen.getByLabelText(/maximum budget$/i), { target: { value: '5' } });
+    expect(screen.getByText(/₹2,00,000 – ₹5,00,000/)).toBeTruthy();
     fireEvent.click(screen.getByText('5 Agencies'));
     fireEvent.click(screen.getByText('Verified Agencies Only'));
+    fireEvent.click(screen.getByText('Open to All'));
     fireEvent.click(screen.getByRole('button', { name: /submit campaign/i }));
 
     await waitFor(() => {
@@ -186,7 +188,7 @@ describe('NewCampaignBrief', () => {
           budgetMinValue: 2,
           budgetMaxValue: 5,
           quotationsRequired: '5',
-          agencyPreferences: ['verified'],
+          agencyPreferences: ['open'],
           submit: true,
         }),
       );
