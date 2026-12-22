@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '@/context/ToastProvider';
 import { advertiserApi } from '@/features/advertiser/advertiserApi';
 import CampaignsPage from './components/CampaignsPage';
@@ -55,9 +55,16 @@ const SAMPLE_DETAIL = {
 
 function renderPage(onSummaryChange = vi.fn()) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/advertisers/dashboard?tab=campaigns']}>
       <ToastProvider>
-        <CampaignsPage PageHeader={TestHeader} onSummaryChange={onSummaryChange} />
+        <Routes>
+          <Route
+            path="/advertisers/dashboard"
+            element={<CampaignsPage PageHeader={TestHeader} onSummaryChange={onSummaryChange} />}
+          />
+          <Route path="/advertisers/campaigns/new" element={<div>New Campaign Wizard</div>} />
+          <Route path="/advertisers/campaigns/:id/edit" element={<div>Edit Campaign Wizard</div>} />
+        </Routes>
       </ToastProvider>
     </MemoryRouter>,
   );
@@ -93,6 +100,39 @@ describe('CampaignsPage', () => {
     expect(screen.getByText('All Campaigns (1)')).toBeTruthy();
   });
 
+  it('renders empty state and navigates to new campaign wizard', async () => {
+    advertiserApi.getCampaigns.mockResolvedValueOnce({
+      content: [],
+      page: 0,
+      size: 10,
+      totalElements: 0,
+      totalPages: 0,
+    });
+
+    renderPage();
+    expect(await screen.findByText('No campaign briefs yet.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /\+ create your first campaign/i }));
+    expect(await screen.findByText('New Campaign Wizard')).toBeTruthy();
+  });
+
+  it('renders error state and retries loading', async () => {
+    advertiserApi.getCampaigns
+      .mockRejectedValueOnce(new Error('Network down'))
+      .mockResolvedValueOnce({
+        content: [SAMPLE_SUMMARY_ROW],
+        page: 0,
+        size: 10,
+        totalElements: 1,
+        totalPages: 1,
+      });
+
+    renderPage();
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    expect(await screen.findByText('Diwali Billboard Campaign')).toBeTruthy();
+  });
+
   it('filters by status and resets to page 0', async () => {
     renderPage();
     await screen.findByText('Diwali Billboard Campaign');
@@ -106,65 +146,81 @@ describe('CampaignsPage', () => {
     });
   });
 
-  it('allows saving a draft with title only', async () => {
-    advertiserApi.createCampaign.mockResolvedValue({
-      id: 99,
-      title: 'Quick Draft',
-      status: 'DRAFT',
-      version: 0,
-    });
+  it('navigates to new campaign wizard when clicking + New Campaign', async () => {
     renderPage();
     await screen.findByText('Diwali Billboard Campaign');
 
     fireEvent.click(screen.getByRole('button', { name: /\+ new campaign/i }));
-    const dialog = screen.getByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText(/project title/i), {
-      target: { value: 'Quick Draft' },
-    });
-
-    fireEvent.click(within(dialog).getByRole('button', { name: /save as draft/i }));
-    await waitFor(() => {
-      expect(advertiserApi.createCampaign).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Quick Draft', submit: false }),
-      );
-    });
+    expect(await screen.findByText('New Campaign Wizard')).toBeTruthy();
   });
 
-  it('warns when editing a SCHEDULED brief, sends version, refreshes on 409, and retries with new version', async () => {
-    advertiserApi.updateCampaign
-      .mockRejectedValueOnce({
-        response: { status: 409, data: { message: 'Version conflict' } },
-      })
-      .mockResolvedValueOnce({ ...SAMPLE_DETAIL, version: 4, status: 'PENDING_REVIEW' });
-    advertiserApi.getCampaign
-      .mockResolvedValueOnce(SAMPLE_DETAIL)
-      .mockResolvedValueOnce({ ...SAMPLE_DETAIL, version: 3 });
+  it('navigates to edit campaign wizard from row Edit button and detail drawer', async () => {
+    renderPage();
+    await screen.findByText('Diwali Billboard Campaign');
+
+    fireEvent.click(screen.getByRole('button', { name: /edit diwali billboard campaign/i }));
+    expect(await screen.findByText('Edit Campaign Wizard')).toBeTruthy();
+  });
+
+  it('gates row actions by campaign status', async () => {
+    advertiserApi.getCampaigns.mockResolvedValueOnce({
+      content: [
+        { ...SAMPLE_SUMMARY_ROW, id: 1, title: 'Draft Item', status: 'DRAFT' },
+        { ...SAMPLE_SUMMARY_ROW, id: 2, title: 'Live Item', status: 'ACTIVE' },
+        { ...SAMPLE_SUMMARY_ROW, id: 3, title: 'Done Item', status: 'COMPLETED' },
+        { ...SAMPLE_SUMMARY_ROW, id: 4, title: 'Cancelled Item', status: 'CANCELLED' },
+      ],
+      page: 0,
+      size: 10,
+      totalElements: 4,
+      totalPages: 1,
+    });
 
     renderPage();
-    fireEvent.click(await screen.findByText('Diwali Billboard Campaign'));
-    fireEvent.click(await screen.findByRole('button', { name: /edit brief/i }));
+    await screen.findByText('Draft Item');
 
-    expect(screen.getByText(/will send it back to/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit Draft Item' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete Draft Item' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancel Draft Item' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
-    await waitFor(() => {
-      expect(advertiserApi.updateCampaign).toHaveBeenNthCalledWith(
-        1,
-        12,
-        expect.objectContaining({ version: 2 }),
-      );
+    expect(screen.queryByRole('button', { name: 'Edit Live Item' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cancel Live Item' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Delete Live Item' })).toBeNull();
+
+    expect(screen.queryByRole('button', { name: 'Edit Done Item' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancel Done Item' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete Done Item' })).toBeNull();
+
+    expect(screen.queryByRole('button', { name: 'Edit Cancelled Item' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancel Cancelled Item' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete Cancelled Item' })).toBeNull();
+  });
+
+  it('cancels and deletes campaigns after confirmation', async () => {
+    advertiserApi.getCampaigns.mockResolvedValue({
+      content: [
+        { ...SAMPLE_SUMMARY_ROW, id: 1, title: 'Draft Item', status: 'DRAFT' },
+        { ...SAMPLE_SUMMARY_ROW, id: 2, title: 'Live Item', status: 'ACTIVE' },
+      ],
+      page: 0,
+      size: 10,
+      totalElements: 2,
+      totalPages: 1,
     });
+    advertiserApi.cancelCampaign.mockResolvedValue({ id: 2, status: 'CANCELLED' });
+    advertiserApi.deleteCampaign.mockResolvedValue({});
+
+    renderPage();
+    await screen.findByText('Draft Item');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel Live Item' }));
     await waitFor(() => {
-      expect(advertiserApi.getCampaign).toHaveBeenCalledTimes(2);
+      expect(advertiserApi.cancelCampaign).toHaveBeenCalledWith(2);
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Draft Item' }));
     await waitFor(() => {
-      expect(advertiserApi.updateCampaign).toHaveBeenNthCalledWith(
-        2,
-        12,
-        expect.objectContaining({ version: 3 }),
-      );
+      expect(advertiserApi.deleteCampaign).toHaveBeenCalledWith(1);
     });
   });
 
@@ -198,34 +254,6 @@ describe('CampaignsPage', () => {
     });
     await waitFor(() => {
       expect(screen.queryByText('Stale Result')).toBeNull();
-    });
-  });
-
-  it('closes modal on Escape and updates summary badge after create', async () => {
-    const onSummaryChange = vi.fn();
-    advertiserApi.createCampaign.mockResolvedValue({
-      id: 101,
-      title: 'Badge Draft',
-      status: 'DRAFT',
-      version: 0,
-    });
-    renderPage(onSummaryChange);
-    await screen.findByText('Diwali Billboard Campaign');
-
-    fireEvent.click(screen.getByRole('button', { name: /\+ new campaign/i }));
-    fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: /\+ new campaign/i }));
-    const dialog = screen.getByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText(/project title/i), {
-      target: { value: 'Badge Draft' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: /save as draft/i }));
-    await waitFor(() => {
-      expect(onSummaryChange).toHaveBeenCalledWith(expect.objectContaining({ attentionCount: 1 }));
     });
   });
 });

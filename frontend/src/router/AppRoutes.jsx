@@ -10,6 +10,7 @@ import { AgencyRegister } from '@/pages/AgencyRegister/AgencyRegister';
 import { Browse } from '@/pages/Browse/Browse';
 import { BrowseAgencies } from '@/pages/BrowseAgencies/BrowseAgencies';
 import { AdvertiserDashboard } from '@/pages/AdvertiserDashboard/AdvertiserDashboard';
+import { NewCampaignBrief } from '@/pages/NewCampaignBrief/NewCampaignBrief';
 import { OwnerDashboard } from '@/pages/OwnerDashboard/OwnerDashboard';
 import { NewBillboardListing } from '@/pages/NewBillboardListing/NewBillboardListing';
 import { AgencyDashboard } from '@/pages/AgencyDashboard/AgencyDashboard';
@@ -39,6 +40,22 @@ export function AppRoutes() {
         element={
           <ProtectedRoute role="ADVERTISER" redirectTo={ROUTES.advertisers}>
             <AdvertiserDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path={ROUTES.newCampaignBrief}
+        element={
+          <ProtectedRoute role="ADVERTISER" redirectTo={ROUTES.advertisers}>
+            <NewCampaignBrief />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path={ROUTES.editCampaignBriefPath}
+        element={
+          <ProtectedRoute role="ADVERTISER" redirectTo={ROUTES.advertisers}>
+            <NewCampaignBrief />
           </ProtectedRoute>
         }
       />

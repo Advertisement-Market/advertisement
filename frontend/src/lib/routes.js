@@ -21,6 +21,12 @@ export const ROUTES = {
   ownerDashboard: '/owners/dashboard',
   agencyDashboard: '/agencies/dashboard',
 
+  // Advertiser campaign briefs
+  newCampaignBrief: '/advertisers/campaigns/new',
+  editCampaignBriefPath: '/advertisers/campaigns/:id/edit',
+  editCampaignBrief: (id) => `/advertisers/campaigns/${id}/edit`,
+  advertiserCampaignsTab: '/advertisers/dashboard?tab=campaigns',
+
   // Owner listing inventory
   newBillboardListing: '/owners/listings/new',
   editBillboardListingPath: '/owners/listings/:id/edit',

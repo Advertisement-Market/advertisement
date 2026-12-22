@@ -10,6 +10,7 @@ export const advertiserApi = {
   getBusinessTypes: (config) =>
     api.get('/api/lov/advertiser-business-types', config).then((r) => r.data),
   getIndustries: (config) => api.get('/api/lov/advertiser-industries', config).then((r) => r.data),
+  getCoverageScopes: (config) => api.get('/api/lov/coverage-scopes', config).then((r) => r.data),
 
   getCampaigns: ({ status, q, page = 0, size = 10, sort = 'createdAt,desc' } = {}, config) =>
     api
