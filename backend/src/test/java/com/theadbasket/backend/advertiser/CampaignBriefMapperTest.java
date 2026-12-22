@@ -197,6 +197,19 @@ class CampaignBriefMapperTest {
     }
 
     @Test
+    void normalizesOpenAgencyPreferenceToBeMutuallyExclusive() {
+        CampaignBrief brief = new CampaignBrief();
+        mapper.applyFields(
+                brief, "Open Prefs Campaign", "Desc", null,
+                "CITY_URBAN", null, "COMMUTERS", null,
+                "Mumbai", LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), null,
+                new BigDecimal("1"), "lakh", new BigDecimal("2"), "lakh",
+                false, "5", List.of("verified", "open", "local"), true);
+
+        assertThat(brief.getAgencyPreferences()).containsExactly("open");
+    }
+
+    @Test
     void validatesCoverageScopeAndBuildsLocationSummary() {
         CampaignBrief brief = new CampaignBrief();
         mapper.applyFields(

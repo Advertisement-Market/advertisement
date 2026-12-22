@@ -500,6 +500,9 @@ public class CampaignBriefMapper {
         if (strict && deduped.isEmpty()) {
             errors.put("agencyPreferences", "Select at least one agency preference.");
         }
+        if (deduped.contains("open") && deduped.size() > 1) {
+            return List.of("open");
+        }
         return new ArrayList<>(deduped);
     }
 
