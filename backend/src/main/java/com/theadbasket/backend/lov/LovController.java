@@ -54,4 +54,9 @@ public class LovController {
     public List<LovOption> advertiserIndustries() {
         return lovService.advertiserIndustries();
     }
+
+    @GetMapping("/coverage-scopes")
+    public List<LovOption> coverageScopes() {
+        return lovService.coverageScopes();
+    }
 }

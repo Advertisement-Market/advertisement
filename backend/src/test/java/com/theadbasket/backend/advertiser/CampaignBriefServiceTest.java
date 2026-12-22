@@ -56,7 +56,7 @@ class CampaignBriefServiceTest {
 
         CampaignBriefUpsertRequest staleDraft = new CampaignBriefUpsertRequest(
                 "Updated Draft", null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, false, null, null, false, 1L);
+                null, null, null, null, null, null, null, null, false, null, null, false, 1L);
 
         assertThatThrownBy(() -> service.updateCampaign(1L, 10L, staleDraft))
                 .isInstanceOf(ConflictException.class)
@@ -71,7 +71,7 @@ class CampaignBriefServiceTest {
 
         CampaignBriefUpsertRequest req = new CampaignBriefUpsertRequest(
                 "Attempt Edit", null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, false, null, null, true, 0L);
+                null, null, null, null, null, null, null, null, false, null, null, true, 0L);
 
         assertThatThrownBy(() -> service.updateCampaign(1L, 11L, req))
                 .isInstanceOf(ConflictException.class)
@@ -108,7 +108,7 @@ class CampaignBriefServiceTest {
 
         CampaignBriefUpsertRequest req = new CampaignBriefUpsertRequest(
                 "Title", null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, false, null, null, false, 0L);
+                null, null, null, null, null, null, null, null, false, null, null, false, 0L);
 
         assertThat(service.updateCampaign(1L, 12L, req).version()).isEqualTo(1L);
         assertThatThrownBy(() -> service.updateCampaign(1L, 12L, req))

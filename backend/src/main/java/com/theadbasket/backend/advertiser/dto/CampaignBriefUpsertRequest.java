@@ -53,9 +53,21 @@ public record CampaignBriefUpsertRequest(
         String audienceTypeOther,
 
         @SanitizeText
-        @NotBlank(message = "Target location is required.", groups = Submit.class)
         @Size(max = 300)
         String targetLocation,
+
+        @Size(max = 20)
+        String coverageScope,
+
+        @Size(max = 40)
+        List<@Size(max = 100) String> targetStates,
+
+        @Size(max = 50)
+        List<@Size(max = 100) String> targetCities,
+
+        @SanitizeText
+        @Size(max = 300)
+        String targetAreaNote,
 
         @NotNull(message = "Start date is required.", groups = Submit.class)
         LocalDate startDate,
@@ -107,6 +119,8 @@ public record CampaignBriefUpsertRequest(
         audienceType = audienceType != null ? audienceType.trim() : null;
         audienceTypeOther = TextUtil.sanitizeText(audienceTypeOther);
         targetLocation = TextUtil.sanitizeText(targetLocation);
+        coverageScope = coverageScope != null ? coverageScope.trim() : null;
+        targetAreaNote = TextUtil.sanitizeText(targetAreaNote);
         duration = TextUtil.sanitizeText(duration);
         budgetMinUnit = budgetMinUnit != null ? budgetMinUnit.trim() : null;
         budgetMaxUnit = budgetMaxUnit != null ? budgetMaxUnit.trim() : null;

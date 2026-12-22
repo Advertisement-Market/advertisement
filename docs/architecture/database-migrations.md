@@ -23,7 +23,7 @@
 | **V11** | `V11__create_billboard_pricing_packages.sql` | `billboard_pricing_packages` | Creates duration-based pricing packages (`CHECK` rate/duration > 0, `uq_billboard_package_duration (billboard_id, duration_days)`). Idempotently backfills base minimum-duration package for legacy listings. | [PR-66](../prs/PR-66-billboard-pricing-packages-persistence.md) |
 | **V12** | `V12__create_owner_notification_preferences.sql` | `owner_notification_preferences` | Creates per-owner notification toggles (`uq_owner_notif_prefs (owner_id)`, FK → `owner_profiles` `ON DELETE CASCADE`). Rows are created lazily on first `PUT`. | [PR-72](../prs/PR-72-owner-profile-persistence.md) |
 | **V13** | `V13__campaign_brief_lifecycle.sql` | `campaign_briefs` | Adds `status` (default `'PENDING_REVIEW'`), `updated_ts`, `budget_min_amount`, `budget_max_amount`, `version` (`@Version` optimistic locking). Relaxes `NOT NULL` on fields optional in `DRAFT` briefs (`description`, `target_audience`, `target_location`, `start_date`, `end_date`, `duration`). Safely backfills normalized INR budget amounts and adds `idx_campaign_briefs_user_status`. | [PR-137](../prs/PR-137-advertiser-campaign-brief-management.md) |
-| **V14** | `V14__campaign_brief_traffic_audience_lov.sql` | `campaign_briefs` | Adds nullable `traffic_type`, `traffic_type_other`, `audience_type`, `audience_type_other` reusing Owner's `TrafficType` and `AudienceType` enums. Backfills `audience_type` / `audience_type_other` from legacy `target_audience` and adds `idx_campaign_briefs_traffic_audience (traffic_type, audience_type)`. | — *(Campaign Wizard branch)* |
+| **V14** | `V14__campaign_brief_traffic_audience_lov.sql` | `campaign_briefs`, `campaign_brief_target_states`, `campaign_brief_target_cities` | Adds nullable `traffic_type`, `traffic_type_other`, `audience_type`, `audience_type_other` (reusing Owner's `TrafficType` / `AudienceType` enums), `duration_days INTEGER` (`CHECK duration_days IS NULL OR duration_days > 0`), `coverage_scope`, `target_area_note`, and target state/city collection tables. Backfills `audience_type` / `audience_type_other` and `duration_days`. Adds indexes for `(traffic_type, audience_type)`, `coverage_scope`, and child `brief_id` FKs. | — *(Campaign Wizard branch)* |
 
 ---
 
@@ -63,7 +63,7 @@ erDiagram
 ### Version Numbering
 - Files follow `V<integer>__<snake_case_description>.sql` (double underscore `__`).
 - **Never edit, reorder, or delete a merged migration.** Flyway validates checksums on startup; edits to an applied migration break existing databases.
-- **Avoid version collisions on parallel branches:** always check `origin/master` and open PRs before claiming the next `V<n>` (for example, `V13` was used by `V13__campaign_brief_lifecycle.sql`, so any upcoming advertiser media migration must pick `V15` or later).
+- **Avoid version collisions on parallel branches:** always check `origin/master` and open PRs before claiming the next `V<n>` (for example, `V13`–`V14` are already taken by campaign brief migrations, so any upcoming advertiser media migration must pick `V15` or later).
 
 ### PostgreSQL + H2 Portability Rules
 All migrations must run on both PostgreSQL (production) and H2 `MODE=PostgreSQL` (tests):
