@@ -121,11 +121,7 @@ function CityTagsInput({ serverError, onClearError }) {
             }}
             aria-invalid={Boolean(serverError)}
           />
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => commitCities(draftCity)}
-          >
+          <button type="button" className="btn-secondary" onClick={() => commitCities(draftCity)}>
             Add
           </button>
         </div>
@@ -243,9 +239,7 @@ export function CampaignStep1({
         sub="Tell agencies what you want to advertise."
       />
 
-      {statusNotice && (
-        <WarningBanner style={{ marginBottom: 20 }}>{statusNotice}</WarningBanner>
-      )}
+      {statusNotice && <WarningBanner style={{ marginBottom: 20 }}>{statusNotice}</WarningBanner>}
 
       <FormSection title="Requirement Overview">
         <Field
@@ -256,7 +250,10 @@ export function CampaignStep1({
           onChange={() => onClearError?.('f_projectTitle')}
           aria-invalid={Boolean(serverErrors.f_projectTitle)}
         />
-        <FieldError show={Boolean(serverErrors.f_projectTitle)} error={serverErrors.f_projectTitle} />
+        <FieldError
+          show={Boolean(serverErrors.f_projectTitle)}
+          error={serverErrors.f_projectTitle}
+        />
 
         <Field
           name="f_projectDesc"
@@ -277,7 +274,8 @@ export function CampaignStep1({
         <FormRow>
           <div className="form-group">
             <label htmlFor="f_trafficType">
-              Preferred Area Type {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
+              Preferred Area Type{' '}
+              {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
             </label>
             <SelectWithOther
               id="f_trafficType"
@@ -304,7 +302,8 @@ export function CampaignStep1({
           </div>
           <div className="form-group">
             <label htmlFor="f_targetAudience">
-              Audience Type {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
+              Audience Type{' '}
+              {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
             </label>
             <SelectWithOther
               id="f_targetAudience"
@@ -333,7 +332,8 @@ export function CampaignStep1({
 
         <div className="form-group">
           <label>
-            Coverage Scope {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
+            Coverage Scope{' '}
+            {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
           </label>
           <div
             onClick={() => {
@@ -367,17 +367,15 @@ export function CampaignStep1({
                 placeholder="Select state(s)"
               />
             </div>
-            <CityTagsInput
-              serverError={serverErrors.f_targetCities}
-              onClearError={onClearError}
-            />
+            <CityTagsInput serverError={serverErrors.f_targetCities} onClearError={onClearError} />
           </>
         )}
 
         {field('f_coverageScope') === 'STATE' && (
           <div className="form-group">
             <label>
-              Target State(s) {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
+              Target State(s){' '}
+              {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
             </label>
             <MultiSelectDropdown
               group="targetStates"
@@ -471,12 +469,7 @@ export function CampaignStep1({
         <span />
         <div className="campaign-wizard-actions">
           {showDraftAction && (
-            <button
-              type="button"
-              className="btn-back"
-              disabled={submitting}
-              onClick={onSaveDraft}
-            >
+            <button type="button" className="btn-back" disabled={submitting} onClick={onSaveDraft}>
               {submitting ? 'Saving…' : 'Save as Draft'}
             </button>
           )}
@@ -595,8 +588,7 @@ export function CampaignStep2({
         ? 'Maximum budget must be greater than or equal to minimum budget.'
         : '';
 
-  const showInrPreview =
-    !inlineMinError && !inlineMaxError && (minInr !== null || maxInr !== null);
+  const showInrPreview = !inlineMinError && !inlineMaxError && (minInr !== null || maxInr !== null);
   const rangeText =
     minInr !== null && maxInr !== null
       ? `${formatInrAmount(minInr)} – ${formatInrAmount(maxInr)}`
@@ -624,21 +616,14 @@ export function CampaignStep2({
         sub="Set your budget range and agency preferences."
       />
 
-      {statusNotice && (
-        <WarningBanner style={{ marginBottom: 20 }}>{statusNotice}</WarningBanner>
-      )}
+      {statusNotice && <WarningBanner style={{ marginBottom: 20 }}>{statusNotice}</WarningBanner>}
 
-      <FormSection
-        title={
-          <>
-            Estimated Budget Range {req && <span className="req">*</span>}
-          </>
-        }
-      >
+      <FormSection title={<>Estimated Budget Range {req && <span className="req">*</span>}</>}>
         <FormRow>
           <div className="form-group">
             <label htmlFor="campaign-budget-min">
-              Minimum Budget {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
+              Minimum Budget{' '}
+              {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
             </label>
             <div className="budget-input-group">
               <BudgetValue
@@ -659,7 +644,8 @@ export function CampaignStep2({
           </div>
           <div className="form-group">
             <label htmlFor="campaign-budget-max">
-              Maximum Budget {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
+              Maximum Budget{' '}
+              {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
             </label>
             <div className="budget-input-group">
               <BudgetValue
@@ -682,7 +668,12 @@ export function CampaignStep2({
         {showInrPreview && (
           <div className="field-hint" style={{ marginTop: 8 }} role="status">
             <strong>Normalized INR:</strong> {rangeText}
-            {perDayText && <span> · {perDayText} over {durationDays} day{durationDays === 1 ? '' : 's'}</span>}
+            {perDayText && (
+              <span>
+                {' '}
+                · {perDayText} over {durationDays} day{durationDays === 1 ? '' : 's'}
+              </span>
+            )}
           </div>
         )}
       </FormSection>
@@ -694,11 +685,7 @@ export function CampaignStep2({
       </FormSection>
 
       <FormSection
-        title={
-          <>
-            Number of Quotations Required {req && <span className="req">*</span>}
-          </>
-        }
+        title={<>Number of Quotations Required {req && <span className="req">*</span>}</>}
       >
         <RadioCards
           name="f_quoteCount"
@@ -711,11 +698,7 @@ export function CampaignStep2({
 
       <FormSection
         last
-        title={
-          <>
-            Agency Preference {req && <span className="req">*</span>}
-          </>
-        }
+        title={<>Agency Preference {req && <span className="req">*</span>}</>}
         hint="select all that apply — Open to All clears specific filters"
       >
         <AgencyPreferencePills />
@@ -740,12 +723,7 @@ export function CampaignStep2({
         </button>
         <div className="campaign-wizard-actions">
           {showDraftAction && (
-            <button
-              type="button"
-              className="btn-back"
-              disabled={submitting}
-              onClick={onSaveDraft}
-            >
+            <button type="button" className="btn-back" disabled={submitting} onClick={onSaveDraft}>
               {submitting ? 'Saving…' : 'Save as Draft'}
             </button>
           )}

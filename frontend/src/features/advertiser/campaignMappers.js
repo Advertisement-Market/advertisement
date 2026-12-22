@@ -222,7 +222,12 @@ function mapBriefLocation(brief) {
   const legacy = blankToNull(brief.targetLocation);
   if (!legacy) {
     return {
-      data: { f_coverageScope: 'CITY', f_targetCities: [], f_targetAreaNote: '', f_targetLocation: '' },
+      data: {
+        f_coverageScope: 'CITY',
+        f_targetCities: [],
+        f_targetAreaNote: '',
+        f_targetLocation: '',
+      },
       targetStates: [],
     };
   }
@@ -321,14 +326,10 @@ export function mapFormDataToCampaignPayload(data = {}, selections = {}, options
     duration: blankToNull(data.f_duration),
     budgetMinValue,
     budgetMinUnit:
-      budgetMinValue !== null
-        ? blankToNull(data.f_budgetMinUnit) || DEFAULT_BUDGET_MIN_UNIT
-        : null,
+      budgetMinValue !== null ? blankToNull(data.f_budgetMinUnit) || DEFAULT_BUDGET_MIN_UNIT : null,
     budgetMaxValue,
     budgetMaxUnit:
-      budgetMaxValue !== null
-        ? blankToNull(data.f_budgetMaxUnit) || DEFAULT_BUDGET_MAX_UNIT
-        : null,
+      budgetMaxValue !== null ? blankToNull(data.f_budgetMaxUnit) || DEFAULT_BUDGET_MAX_UNIT : null,
     flexibleBudget: data.f_flexBudget === 'yes' || data.f_flexBudget === true,
     quotationsRequired: blankToNull(data.f_quoteCount),
     agencyPreferences: dedupeTrimmed(selections.agencyPref),
@@ -529,7 +530,9 @@ export function extractServerFieldErrors(err, fallback = 'Please review the high
 export function serializeCampaignFormState(data = {}, selections = {}) {
   const traffic = resolveLovPair(data.f_trafficType, data.f_trafficOther);
   const audience = resolveLovPair(data.f_targetAudience, data.f_targetAudienceOther);
-  const scope = String(data.f_coverageScope ?? '').trim().toUpperCase();
+  const scope = String(data.f_coverageScope ?? '')
+    .trim()
+    .toUpperCase();
   return JSON.stringify({
     title: String(data.f_projectTitle ?? '').trim(),
     desc: String(data.f_projectDesc ?? '').trim(),

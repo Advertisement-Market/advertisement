@@ -198,10 +198,7 @@ function CampaignWizardBody({
       const mapped = mapCampaignToFormData(fresh);
       replaceData(mapped.initialData);
       replaceSelections(mapped.initialSelections);
-      const nextBaseline = serializeCampaignFormState(
-        mapped.initialData,
-        mapped.initialSelections,
-      );
+      const nextBaseline = serializeCampaignFormState(mapped.initialData, mapped.initialSelections);
       baselineRef.current = nextBaseline;
       setBaseline(nextBaseline);
       setStatus(fresh.status);
@@ -233,13 +230,7 @@ function CampaignWizardBody({
     return (
       <SuccessScreen
         accent="var(--indigo, #4f46e5)"
-        title={
-          savedDraft
-            ? 'Draft'
-            : isEdit
-              ? 'Changes'
-              : 'Campaign'
-        }
+        title={savedDraft ? 'Draft' : isEdit ? 'Changes' : 'Campaign'}
         titleEm={savedDraft ? 'Saved' : isEdit ? 'Saved' : 'Submitted'}
         desc={
           savedDraft
@@ -391,30 +382,27 @@ export function NewCampaignBrief() {
     [isEdit, initialForm?.status],
   );
 
-  const validateSubmit = useCallback(
-    ({ data, selections, showToast, options }) => {
-      const strict = !options?.asDraft;
-      const errors = getCampaignFieldErrors(data, selections, { strict });
-      const entries = Object.entries(errors);
-      if (entries.length > 0) {
-        const active = CampaignWizardBody._active;
-        active?.setServerErrors(errors);
-        const firstMsg = entries[0][1];
-        showToast?.(firstMsg, 'error');
-        const firstStep =
-          entries[0][0] === 'f_budgetMinValue' ||
-          entries[0][0] === 'f_budgetMaxValue' ||
-          entries[0][0] === 'f_quoteCount' ||
-          entries[0][0] === 'agencyPref'
-            ? 2
-            : 1;
-        active?.goToStep?.(firstStep);
-        return false;
-      }
-      return true;
-    },
-    [],
-  );
+  const validateSubmit = useCallback(({ data, selections, showToast, options }) => {
+    const strict = !options?.asDraft;
+    const errors = getCampaignFieldErrors(data, selections, { strict });
+    const entries = Object.entries(errors);
+    if (entries.length > 0) {
+      const active = CampaignWizardBody._active;
+      active?.setServerErrors(errors);
+      const firstMsg = entries[0][1];
+      showToast?.(firstMsg, 'error');
+      const firstStep =
+        entries[0][0] === 'f_budgetMinValue' ||
+        entries[0][0] === 'f_budgetMaxValue' ||
+        entries[0][0] === 'f_quoteCount' ||
+        entries[0][0] === 'agencyPref'
+          ? 2
+          : 1;
+      active?.goToStep?.(firstStep);
+      return false;
+    }
+    return true;
+  }, []);
 
   const onSubmit = useCallback(async ({ data, selections, options }) => {
     const active = CampaignWizardBody._active;

@@ -7,7 +7,13 @@ import { AdvertiserDashboard } from './AdvertiserDashboard';
 
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({
-    user: { id: 1, firstName: 'Aarav', lastName: 'Mehta', email: 'aarav@example.com', role: 'ADVERTISER' },
+    user: {
+      id: 1,
+      firstName: 'Aarav',
+      lastName: 'Mehta',
+      email: 'aarav@example.com',
+      role: 'ADVERTISER',
+    },
     logout: vi.fn(),
   }),
 }));

@@ -217,13 +217,11 @@ describe('NewCampaignBrief', () => {
   });
 
   it('handles 409 CAMPAIGN_VERSION_CONFLICT with confirmed Reload Latest', async () => {
-    advertiserApi.getCampaign
-      .mockResolvedValueOnce(SAMPLE_SCHEDULED)
-      .mockResolvedValueOnce({
-        ...SAMPLE_SCHEDULED,
-        title: 'Server Updated Title',
-        version: 3,
-      });
+    advertiserApi.getCampaign.mockResolvedValueOnce(SAMPLE_SCHEDULED).mockResolvedValueOnce({
+      ...SAMPLE_SCHEDULED,
+      title: 'Server Updated Title',
+      version: 3,
+    });
     advertiserApi.updateCampaign
       .mockRejectedValueOnce({
         response: {

@@ -151,7 +151,9 @@ export default function CampaignDetailDrawer({
               <strong>Location</strong>
               {brief.coverageScope ? (
                 <div style={{ display: 'grid', gap: 2 }}>
-                  <span>{COVERAGE_SCOPE_LABEL_MAP[brief.coverageScope] || brief.coverageScope}</span>
+                  <span>
+                    {COVERAGE_SCOPE_LABEL_MAP[brief.coverageScope] || brief.coverageScope}
+                  </span>
                   {brief.targetStates?.length > 0 && (
                     <span>States: {brief.targetStates.join(', ')}</span>
                   )}
