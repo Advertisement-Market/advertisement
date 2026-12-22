@@ -38,7 +38,7 @@ The connector's `margin-top` is recomputed as `(dot height − bar height) / 2 =
 
 - Each item is now a single inline line — bold value followed by a muted label — instead of a large stacked serif number over an uppercase caption.
 - The strip keeps its **4 equal grid columns** (`repeat(4, 1fr)`), and each item is centred in its column. The items are therefore evenly distributed across the full card width with no leftover space; the existing 2-column mobile breakpoint is unchanged.
-- Visual weight reduced: value 22 px → 13.5 px, label 10 px → 10.5 px (sentence case), padding 14 × 20 → 9 × 10 px, column dividers removed. `white-space: nowrap` keeps each value/label pair on one line.
+- Visual weight reduced: value 22 px → 13.5 px, label 10 px → 10.5 px (sentence case), padding 14 × 20 → 9 × 10 px, column dividers removed. `white-space: nowrap` keeps the value and the label each intact, and `flex-wrap: wrap` (row gap 1 px) lets the label drop below its value when a column is too narrow — for example a long monthly rate in the 4-column layout at 769–900 px beside the sidebar, or the 2-column layout at ~360 px — so the pair never overflows its grid track or gets clipped by `.listing-card-full { overflow: hidden }`.
 
 ### 2.3 Review alert — header divider hidden while open
 
