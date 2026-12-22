@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { ROUTES } from '@/lib/routes';
 import * as v from '@/lib/validators';
+import { MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES } from '@/lib/config';
 import { useAuth } from '@/context/AuthContext';
 import { BUSINESS_TYPES, INDUSTRIES } from '@/features/advertiser/advertiserConstants';
 import { advertiserApi } from '@/features/advertiser/advertiserApi';
@@ -22,7 +23,6 @@ import {
   RadioCards,
   YesNoToggle,
   LogoUpload,
-  AttachZone,
   ReviewBlock,
   ReviewRow,
   TermsRow,
@@ -94,21 +94,6 @@ const GearIcon = (
   >
     <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-  </svg>
-);
-
-const attachIcon = (paths) => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    {paths}
   </svg>
 );
 
@@ -242,16 +227,39 @@ function OtpBoxes({ channel, dest, disabled, verified: verifiedOverride, onVerif
   );
 }
 
-function DocUploadZone({ sectionTitle, icon, instruction, formatHint, accept, onUploaded }) {
-  const { showToast } = useRegister();
+function DocUploadZone({
+  sectionTitle,
+  icon,
+  instruction,
+  formatHint,
+  accept,
+  onUploaded,
+  fieldName,
+  maxBytes,
+}) {
+  const { showToast, field, setField } = useRegister();
   const inputRef = useRef(null);
-  const [file, setFile] = useState(null);
+  const [localFile, setLocalFile] = useState(null);
   const [dragging, setDragging] = useState(false);
+
+  const storedVal = fieldName ? field(fieldName) : null;
+  const file = fieldName ? (storedVal instanceof File ? storedVal : null) : localFile;
 
   const pickFile = (f) => {
     if (!f) return;
-    setFile(f);
-    showToast(onUploaded || 'Document uploaded successfully.', 'success');
+    if (maxBytes && f.size > maxBytes) {
+      showToast(
+        `File exceeds maximum allowed size of ${Math.round(maxBytes / (1024 * 1024))}MB.`,
+        'error',
+      );
+      return;
+    }
+    if (fieldName) {
+      setField(fieldName, f);
+    } else {
+      setLocalFile(f);
+    }
+    showToast(onUploaded || 'Document ready to upload on submit.', 'success');
   };
 
   return (
@@ -508,7 +516,12 @@ export function Step2() {
           </>
         }
       >
-        <LogoUpload />
+        <LogoUpload
+          fieldName="f_logoFile"
+          maxBytes={MAX_IMAGE_BYTES}
+          accept="image/png,image/jpeg"
+          hint="PNG, JPG · Max 10MB · Square format preferred"
+        />
       </FormSection>
 
       <RegNav nextLabel="Continue to Contact Details" saveHint="Progress auto-saved" />
@@ -1016,109 +1029,37 @@ export function Step6() {
         />
       </FormSection>
 
-      <FormSection title="Verification Documents">
+      <FormSection last title="Verification Documents">
         <DocUploadZone
+          fieldName="f_regCertificateFile"
+          maxBytes={MAX_DOCUMENT_BYTES}
           sectionTitle="Company Registration Certificate"
           icon={FileIcon}
           instruction="Incorporation certificate, partnership deed, or business registration proof"
           formatHint="PDF, JPG, PNG · Max 20MB"
           accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-          onUploaded="Company registration certificate uploaded."
+          onUploaded="Company registration certificate ready to upload on submit."
         />
         <DocUploadZone
+          fieldName="f_msmeCertificateFile"
+          maxBytes={MAX_DOCUMENT_BYTES}
           sectionTitle="MSME Certificate"
           icon={GearIcon}
           instruction="Udyam registration certificate, if your business is MSME registered"
           formatHint="PDF, JPG, PNG · Max 20MB"
           accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-          onUploaded="MSME certificate uploaded."
+          onUploaded="MSME certificate ready to upload on submit."
         />
         <DocUploadZone
+          fieldName="f_companyProfileFile"
+          maxBytes={MAX_DOCUMENT_BYTES}
           sectionTitle="Company Profile / Brochure"
           icon={FileIcon}
           instruction="Company profile or brand brochure"
-          formatHint="PDF, PPT, DOC · Max 10MB"
-          accept=".pdf,.ppt,.pptx,.doc,.docx"
-          onUploaded="Company profile uploaded."
+          formatHint="PDF, JPG, PNG · Max 20MB"
+          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+          onUploaded="Company profile ready to upload on submit."
         />
-      </FormSection>
-
-      <FormSection last title="Campaign Attachments">
-        <div className="upload-section-title">
-          Brand &amp; Creative Assets
-          <span className="badge-optional">Optional</span>
-        </div>
-        <div className="attach-grid">
-          <AttachZone
-            title="Images"
-            sub="Product / brand photos"
-            accept="image/*"
-            icon={attachIcon(
-              <>
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <polyline points="21 15 16 10 5 21" />
-              </>,
-            )}
-          />
-          <AttachZone
-            title="Product Brochure"
-            sub="PDF / DOC"
-            accept=".pdf,.doc,.docx"
-            multiple={false}
-            icon={attachIcon(
-              <>
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-              </>,
-            )}
-          />
-          <AttachZone
-            title="Brand Guidelines"
-            sub="Logo usage, colors, fonts"
-            accept=".pdf,.zip,image/*"
-            icon={attachIcon(
-              <>
-                <circle cx="13.5" cy="6.5" r=".5" />
-                <circle cx="17.5" cy="10.5" r=".5" />
-                <circle cx="8.5" cy="7.5" r=".5" />
-                <circle cx="6.5" cy="12.5" r=".5" />
-                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-              </>,
-            )}
-          />
-          <AttachZone
-            title="Video Files"
-            sub="Ad creatives, reels"
-            accept="video/*"
-            icon={attachIcon(
-              <>
-                <polygon points="23 7 16 12 23 17 23 7" />
-                <rect x="1" y="5" width="15" height="14" rx="2" />
-              </>,
-            )}
-          />
-          <AttachZone
-            title="Design Files"
-            sub="PSD, AI, Figma exports"
-            accept=".psd,.ai,.fig,.pdf,image/*"
-            icon={attachIcon(
-              <>
-                <rect x="3" y="3" width="7" height="7" />
-                <rect x="14" y="3" width="7" height="7" />
-                <rect x="14" y="14" width="7" height="7" />
-                <rect x="3" y="14" width="7" height="7" />
-              </>,
-            )}
-          />
-          <AttachZone
-            title="Additional Documents"
-            sub="Anything else relevant"
-            icon={attachIcon(
-              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />,
-            )}
-          />
-        </div>
         <div className="docs-public-notice">
           <svg
             width="14"

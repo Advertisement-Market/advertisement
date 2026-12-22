@@ -34,16 +34,32 @@ const Check = (
 );
 
 /** Drag/drop logo upload zone (shows filename + size once a file is picked). */
-export function LogoUpload({ accept = 'image/png,image/svg+xml,image/jpeg,image/webp' }) {
-  const { showToast } = useRegister();
+export function LogoUpload({
+  accept = 'image/png,image/svg+xml,image/jpeg,image/webp',
+  hint = 'PNG / SVG / JPG · Max 2MB · Square format preferred',
+  fieldName,
+  maxBytes,
+}) {
+  const { showToast, field, setField } = useRegister();
   const inputRef = useRef(null);
-  const [file, setFile] = useState(null);
+  const [localFile, setLocalFile] = useState(null);
   const [dragging, setDragging] = useState(false);
+
+  const storedVal = fieldName ? field(fieldName) : null;
+  const file = fieldName ? (storedVal instanceof File ? storedVal : null) : localFile;
 
   const onFile = (f) => {
     if (!f) return;
-    setFile(f);
-    showToast('Logo uploaded successfully.', 'success');
+    if (maxBytes && f.size > maxBytes) {
+      showToast(`Logo exceeds maximum allowed size of ${Math.round(maxBytes / (1024 * 1024))}MB.`, 'error');
+      return;
+    }
+    if (fieldName) {
+      setField(fieldName, f);
+    } else {
+      setLocalFile(f);
+    }
+    showToast('Logo ready to upload on submit.', 'success');
   };
 
   return (
@@ -125,9 +141,7 @@ export function LogoUpload({ accept = 'image/png,image/svg+xml,image/jpeg,image/
             {file ? file.name : 'Drop your logo here or click to upload'}
           </div>
           <div className="upload-sub" style={{ fontSize: 11.5 }}>
-            {file
-              ? `${(file.size / 1024).toFixed(0)} KB · Click to change`
-              : 'PNG / SVG / JPG · Max 2MB · Square format preferred'}
+            {file ? `${(file.size / 1024).toFixed(0)} KB · Click to change` : hint}
           </div>
         </div>
       </div>
