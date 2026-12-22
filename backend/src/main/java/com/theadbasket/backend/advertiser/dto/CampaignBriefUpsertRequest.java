@@ -35,9 +35,22 @@ public record CampaignBriefUpsertRequest(
         String description,
 
         @SanitizeText
-        @NotBlank(message = "Target audience is required.", groups = Submit.class)
         @Size(max = 500)
         String targetAudience,
+
+        @Size(max = 60)
+        String trafficType,
+
+        @SanitizeText
+        @Size(max = 120)
+        String trafficTypeOther,
+
+        @Size(max = 60)
+        String audienceType,
+
+        @SanitizeText
+        @Size(max = 120)
+        String audienceTypeOther,
 
         @SanitizeText
         @NotBlank(message = "Target location is required.", groups = Submit.class)
@@ -89,6 +102,10 @@ public record CampaignBriefUpsertRequest(
         title = TextUtil.sanitizeText(title);
         description = TextUtil.sanitizeText(description);
         targetAudience = TextUtil.sanitizeText(targetAudience);
+        trafficType = trafficType != null ? trafficType.trim() : null;
+        trafficTypeOther = TextUtil.sanitizeText(trafficTypeOther);
+        audienceType = audienceType != null ? audienceType.trim() : null;
+        audienceTypeOther = TextUtil.sanitizeText(audienceTypeOther);
         targetLocation = TextUtil.sanitizeText(targetLocation);
         duration = TextUtil.sanitizeText(duration);
         budgetMinUnit = budgetMinUnit != null ? budgetMinUnit.trim() : null;

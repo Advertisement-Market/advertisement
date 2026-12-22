@@ -55,7 +55,7 @@ class CampaignBriefServiceTest {
         when(briefRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(draft));
 
         CampaignBriefUpsertRequest staleDraft = new CampaignBriefUpsertRequest(
-                "Updated Draft", null, null, null, null, null, null,
+                "Updated Draft", null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, false, null, null, false, 1L);
 
         assertThatThrownBy(() -> service.updateCampaign(1L, 10L, staleDraft))
@@ -70,7 +70,7 @@ class CampaignBriefServiceTest {
         when(briefRepository.findByIdAndUserId(11L, 1L)).thenReturn(Optional.of(cancelled));
 
         CampaignBriefUpsertRequest req = new CampaignBriefUpsertRequest(
-                "Attempt Edit", null, null, null, null, null, null,
+                "Attempt Edit", null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, false, null, null, true, 0L);
 
         assertThatThrownBy(() -> service.updateCampaign(1L, 11L, req))
@@ -107,7 +107,7 @@ class CampaignBriefServiceTest {
         });
 
         CampaignBriefUpsertRequest req = new CampaignBriefUpsertRequest(
-                "Title", null, null, null, null, null, null,
+                "Title", null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, false, null, null, false, 0L);
 
         assertThat(service.updateCampaign(1L, 12L, req).version()).isEqualTo(1L);

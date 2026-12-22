@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.theadbasket.backend.lov.AudienceType;
+import com.theadbasket.backend.lov.TrafficType;
 import com.theadbasket.backend.user.User;
 
 import jakarta.persistence.CollectionTable;
@@ -49,6 +51,22 @@ public class CampaignBrief {
 
     @Column(name = "target_audience", length = 500)
     private String targetAudience;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "traffic_type", length = 60)
+    private TrafficType trafficType;
+
+    /** Free-text description supplied when {@link #trafficType} is {@link TrafficType#OTHER}. */
+    @Column(name = "traffic_type_other", length = 120)
+    private String trafficTypeOther;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "audience_type", length = 60)
+    private AudienceType audienceType;
+
+    /** Free-text description supplied when {@link #audienceType} is {@link AudienceType#OTHER}. */
+    @Column(name = "audience_type_other", length = 120)
+    private String audienceTypeOther;
 
     @Column(name = "target_location", length = 300)
     private String targetLocation;
@@ -150,6 +168,38 @@ public class CampaignBrief {
 
     public void setTargetAudience(String targetAudience) {
         this.targetAudience = targetAudience;
+    }
+
+    public TrafficType getTrafficType() {
+        return trafficType;
+    }
+
+    public void setTrafficType(TrafficType trafficType) {
+        this.trafficType = trafficType;
+    }
+
+    public String getTrafficTypeOther() {
+        return trafficTypeOther;
+    }
+
+    public void setTrafficTypeOther(String trafficTypeOther) {
+        this.trafficTypeOther = trafficTypeOther;
+    }
+
+    public AudienceType getAudienceType() {
+        return audienceType;
+    }
+
+    public void setAudienceType(AudienceType audienceType) {
+        this.audienceType = audienceType;
+    }
+
+    public String getAudienceTypeOther() {
+        return audienceTypeOther;
+    }
+
+    public void setAudienceTypeOther(String audienceTypeOther) {
+        this.audienceTypeOther = audienceTypeOther;
     }
 
     public String getTargetLocation() {

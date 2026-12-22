@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component;
 import com.theadbasket.backend.common.error.ErrorCode;
 import com.theadbasket.backend.common.exception.BadRequestException;
 import com.theadbasket.backend.common.util.TextUtil;
+import com.theadbasket.backend.lov.AudienceType;
+import com.theadbasket.backend.lov.TrafficType;
 import com.theadbasket.backend.registration.dto.CampaignBriefRequest;
 import com.theadbasket.backend.user.User;
 
@@ -130,6 +132,54 @@ public class CampaignBriefMapper {
             String quotationsRequired,
             List<String> agencyPreferences,
             boolean strict) {
+        applyFields(
+                brief,
+                title,
+                description,
+                targetAudience,
+                null,
+                null,
+                null,
+                null,
+                targetLocation,
+                startDate,
+                endDate,
+                duration,
+                budgetMinValue,
+                budgetMinUnit,
+                budgetMaxValue,
+                budgetMaxUnit,
+                flexibleBudget,
+                quotationsRequired,
+                agencyPreferences,
+                strict);
+    }
+
+    /**
+     * Applies validated, normalized dashboard fields (including Owner-aligned
+     * {@link TrafficType} and {@link AudienceType} LOV fields) to a brief entity.
+     */
+    public void applyFields(
+            CampaignBrief brief,
+            String title,
+            String description,
+            String targetAudience,
+            String trafficType,
+            String trafficTypeOther,
+            String audienceType,
+            String audienceTypeOther,
+            String targetLocation,
+            java.time.LocalDate startDate,
+            java.time.LocalDate endDate,
+            String duration,
+            BigDecimal budgetMinValue,
+            String budgetMinUnit,
+            BigDecimal budgetMaxValue,
+            String budgetMaxUnit,
+            boolean flexibleBudget,
+            String quotationsRequired,
+            List<String> agencyPreferences,
+            boolean strict) {
 
         Map<String, String> errors = new LinkedHashMap<>();
 
@@ -139,6 +189,33 @@ public class CampaignBriefMapper {
         String cleanLocation = TextUtil.blankToNull(TextUtil.sanitizeText(targetLocation));
         String cleanDuration = TextUtil.blankToNull(TextUtil.sanitizeText(duration));
         String cleanQuotes = TextUtil.blankToNull(quotationsRequired);
+
+        TrafficType parsedTraffic = parseEnum(
+                TrafficType.class, trafficType, "trafficType", "Select a valid traffic type.", errors);
+        AudienceType parsedAudience = parseEnum(
+                AudienceType.class, audienceType, "audienceType", "Select a valid audience type.", errors);
+
+        String cleanTrafficOther = resolveOtherText(
+                parsedTraffic == TrafficType.OTHER,
+                trafficTypeOther,
+                "trafficTypeOther",
+                "Please describe the traffic type.",
+                strict,
+                errors);
+        String cleanAudienceOther = resolveOtherText(
+                parsedAudience == AudienceType.OTHER,
+                audienceTypeOther,
+                "audienceTypeOther",
+                "Please describe the audience type.",
+                strict,
+                errors);
+
+        if (strict && parsedTraffic == null && !errors.containsKey("trafficType") && cleanAudience == null) {
+            errors.put("trafficType", "Please select a traffic type.");
+        }
+        if (strict && parsedAudience == null && !errors.containsKey("audienceType") && cleanAudience == null) {
+            errors.put("audienceType", "Please select an audience type.");
+        }
 
         if (cleanDuration != null && !DURATION_SET.contains(cleanDuration)) {
             errors.put("duration", "Select a valid campaign duration.");
@@ -167,7 +244,12 @@ public class CampaignBriefMapper {
 
         brief.setTitle(cleanTitle);
         brief.setDescription(cleanDesc);
-        brief.setTargetAudience(cleanAudience);
+        brief.setTrafficType(parsedTraffic);
+        brief.setTrafficTypeOther(cleanTrafficOther);
+        brief.setAudienceType(parsedAudience);
+        brief.setAudienceTypeOther(cleanAudienceOther);
+        brief.setTargetAudience(cleanAudience != null ? cleanAudience : buildLegacyAudienceSummary(
+                parsedTraffic, cleanTrafficOther, parsedAudience, cleanAudienceOther));
         brief.setTargetLocation(cleanLocation);
         brief.setStartDate(startDate);
         brief.setEndDate(endDate);
@@ -182,6 +264,57 @@ public class CampaignBriefMapper {
         brief.setQuotationsRequired(cleanQuotes);
         brief.getAgencyPreferences().clear();
         brief.getAgencyPreferences().addAll(cleanPrefs);
+    }
+
+    private <E extends Enum<E>> E parseEnum(
+            Class<E> enumType, String rawValue, String fieldName, String message, Map<String, String> errors) {
+        String cleaned = TextUtil.blankToNull(rawValue);
+        if (cleaned == null) {
+            return null;
+        }
+        try {
+            return Enum.valueOf(enumType, cleaned.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            errors.put(fieldName, message);
+            return null;
+        }
+    }
+
+    private String resolveOtherText(
+            boolean isOther,
+            String rawOther,
+            String fieldName,
+            String requiredMessage,
+            boolean strict,
+            Map<String, String> errors) {
+        if (!isOther) {
+            return null;
+        }
+        String cleaned = TextUtil.blankToNull(TextUtil.sanitizeText(rawOther));
+        if (strict && cleaned == null) {
+            errors.put(fieldName, requiredMessage);
+        }
+        return cleaned;
+    }
+
+    private String buildLegacyAudienceSummary(
+            TrafficType trafficType,
+            String trafficTypeOther,
+            AudienceType audienceType,
+            String audienceTypeOther) {
+        String t = trafficType == null
+                ? null
+                : (trafficType == TrafficType.OTHER ? trafficTypeOther : trafficType.name());
+        String a = audienceType == null
+                ? null
+                : (audienceType == AudienceType.OTHER ? audienceTypeOther : audienceType.name());
+        if (t != null && a != null) {
+            return "Traffic: " + t + " · Audience: " + a;
+        }
+        if (t != null) {
+            return "Traffic: " + t;
+        }
+        return a;
     }
 
     private List<String> sanitizeAndValidateAgencyPrefs(
