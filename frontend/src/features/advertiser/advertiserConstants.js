@@ -65,6 +65,23 @@ export const FLEX_OPTIONS = [
   { value: 'no', label: 'No — fixed budget' },
 ];
 
+export const CAMPAIGN_STATUS_META = {
+  DRAFT: { label: 'Draft', chip: 'chip-pending', dot: 'var(--ink-faint)' },
+  PENDING_REVIEW: { label: 'Pending Review', chip: 'chip-new', dot: 'var(--indigo)' },
+  SCHEDULED: { label: 'Scheduled', chip: 'chip-pending', dot: 'var(--gold)' },
+  ACTIVE: { label: 'Live', chip: 'chip-success', dot: 'var(--green)' },
+  COMPLETED: { label: 'Completed', chip: 'chip-success', dot: 'var(--ink-soft)' },
+  CANCELLED: { label: 'Cancelled', chip: 'chip-pending', dot: '#b91c1c' },
+};
+
+// Keep in sync with CampaignStatus.isEditable() / isCancellable() in backend
+export const EDITABLE_CAMPAIGN_STATUSES = new Set(['DRAFT', 'PENDING_REVIEW', 'SCHEDULED']);
+export const CANCELLABLE_CAMPAIGN_STATUSES = new Set(['PENDING_REVIEW', 'SCHEDULED', 'ACTIVE']);
+
+export const isCampaignEditable = (status) => EDITABLE_CAMPAIGN_STATUSES.has(status);
+export const isCampaignCancellable = (status) => CANCELLABLE_CAMPAIGN_STATUSES.has(status);
+export const isCampaignDraft = (status) => status === 'DRAFT';
+
 const UNIT_MULTIPLIERS = {
   thousand: 1000,
   lakh: 100000,
