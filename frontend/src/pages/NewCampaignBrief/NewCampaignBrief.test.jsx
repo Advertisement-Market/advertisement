@@ -41,6 +41,10 @@ const SAMPLE_SCHEDULED = {
   audienceType: 'COMMUTERS',
   audienceTypeOther: null,
   targetAudience: 'Traffic: CITY_URBAN · Audience: COMMUTERS',
+  coverageScope: 'CITY',
+  targetStates: ['Maharashtra'],
+  targetCities: ['Mumbai', 'Pune'],
+  targetAreaNote: null,
   targetLocation: 'Mumbai, Pune',
   startDate: '2026-11-01',
   endDate: '2026-11-30',
@@ -103,6 +107,10 @@ describe('NewCampaignBrief', () => {
         audienceType: null,
         audienceTypeOther: null,
         targetAudience: null,
+        coverageScope: 'CITY',
+        targetStates: [],
+        targetCities: [],
+        targetAreaNote: null,
         targetLocation: null,
         startDate: null,
         endDate: null,
@@ -146,9 +154,12 @@ describe('NewCampaignBrief', () => {
     fireEvent.change(screen.getByPlaceholderText('Describe'), {
       target: { value: 'Office commuters' },
     });
-    fireEvent.change(screen.getByLabelText(/target location/i), {
+    fireEvent.click(screen.getByText('Select state(s)'));
+    fireEvent.click(screen.getByText('Maharashtra'));
+    fireEvent.change(screen.getByLabelText(/select city from state/i), {
       target: { value: 'Mumbai' },
     });
+    expect(screen.getByRole('button', { name: 'Remove Mumbai' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/expected start date/i), {
       target: { value: '2026-11-01' },
     });

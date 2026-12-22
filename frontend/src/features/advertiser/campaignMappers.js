@@ -18,7 +18,11 @@ export const SERVER_FIELD_TO_FORM_FIELD = {
   trafficTypeOther: 'f_trafficOther',
   audienceType: 'f_targetAudience',
   audienceTypeOther: 'f_targetAudienceOther',
-  targetLocation: 'f_targetLocation',
+  targetLocation: 'f_coverageScope',
+  coverageScope: 'f_coverageScope',
+  targetStates: 'targetStates',
+  targetCities: 'f_targetCities',
+  targetAreaNote: 'f_targetAreaNote',
   startDate: 'f_startDate',
   endDate: 'f_endDate',
   duration: 'f_duration',
@@ -38,6 +42,10 @@ export const FORM_FIELD_TO_STEP = {
   f_trafficOther: 1,
   f_targetAudience: 1,
   f_targetAudienceOther: 1,
+  f_coverageScope: 1,
+  targetStates: 1,
+  f_targetCities: 1,
+  f_targetAreaNote: 1,
   f_targetLocation: 1,
   f_startDate: 1,
   f_endDate: 1,
@@ -116,6 +124,9 @@ export function createEmptyCampaignForm() {
       f_trafficOther: '',
       f_targetAudience: '',
       f_targetAudienceOther: '',
+      f_coverageScope: 'CITY',
+      f_targetCities: [],
+      f_targetAreaNote: '',
       f_targetLocation: '',
       f_startDate: '',
       f_endDate: '',
@@ -129,6 +140,7 @@ export function createEmptyCampaignForm() {
     },
     initialSelections: {
       agencyPref: [],
+      targetStates: [],
     },
   };
 }
@@ -193,18 +205,63 @@ function resolveLovPair(selectedVal, otherVal) {
   return { code: upper, other: null };
 }
 
+function mapBriefLocation(brief) {
+  if (brief.coverageScope) {
+    return {
+      data: {
+        f_coverageScope: brief.coverageScope,
+        f_targetCities: Array.isArray(brief.targetCities) ? dedupeTrimmed(brief.targetCities) : [],
+        f_targetAreaNote: brief.targetAreaNote || '',
+        f_targetLocation: brief.targetLocation || '',
+      },
+      targetStates: Array.isArray(brief.targetStates) ? dedupeTrimmed(brief.targetStates) : [],
+    };
+  }
+
+  // Legacy fallback for rows that only have targetLocation
+  const legacy = blankToNull(brief.targetLocation);
+  if (!legacy) {
+    return {
+      data: { f_coverageScope: 'CITY', f_targetCities: [], f_targetAreaNote: '', f_targetLocation: '' },
+      targetStates: [],
+    };
+  }
+  if (/^pan\s*india$/i.test(legacy)) {
+    return {
+      data: {
+        f_coverageScope: 'PAN_INDIA',
+        f_targetCities: [],
+        f_targetAreaNote: '',
+        f_targetLocation: legacy,
+      },
+      targetStates: [],
+    };
+  }
+  const parsedCities = dedupeTrimmed(legacy.split(/[,/]/));
+  return {
+    data: {
+      f_coverageScope: 'CITY',
+      f_targetCities: parsedCities,
+      f_targetAreaNote: '',
+      f_targetLocation: legacy,
+    },
+    targetStates: [],
+  };
+}
+
 /**
  * Maps a CampaignBriefResponse into initialData + initialSelections for RegisterProvider.
  */
 export function mapCampaignToFormData(brief) {
   if (!brief) return createEmptyCampaignForm();
   const audienceFields = mapBriefTrafficAudience(brief);
+  const locationFields = mapBriefLocation(brief);
   return {
     initialData: {
       f_projectTitle: brief.title || '',
       f_projectDesc: brief.description || '',
       ...audienceFields,
-      f_targetLocation: brief.targetLocation || '',
+      ...locationFields.data,
       f_startDate: brief.startDate || '',
       f_endDate: brief.endDate || '',
       f_duration: brief.duration || '',
@@ -223,6 +280,7 @@ export function mapCampaignToFormData(brief) {
     },
     initialSelections: {
       agencyPref: dedupeTrimmed(brief.agencyPreferences),
+      targetStates: locationFields.targetStates,
     },
   };
 }
@@ -239,6 +297,12 @@ export function mapFormDataToCampaignPayload(data = {}, selections = {}, options
   const traffic = resolveLovPair(data.f_trafficType, data.f_trafficOther);
   const audience = resolveLovPair(data.f_targetAudience, data.f_targetAudienceOther);
 
+  const scope = blankToNull(data.f_coverageScope);
+  const normalizedScope = scope ? scope.toUpperCase() : null;
+  const states = normalizedScope === 'PAN_INDIA' ? [] : dedupeTrimmed(selections.targetStates);
+  const cities = normalizedScope === 'CITY' ? dedupeTrimmed(data.f_targetCities) : [];
+  const areaNote = blankToNull(data.f_targetAreaNote);
+
   const payload = {
     title: String(data.f_projectTitle ?? '').trim(),
     description: blankToNull(data.f_projectDesc),
@@ -247,7 +311,11 @@ export function mapFormDataToCampaignPayload(data = {}, selections = {}, options
     audienceType: audience.code,
     audienceTypeOther: audience.other,
     targetAudience: null,
-    targetLocation: blankToNull(data.f_targetLocation),
+    coverageScope: normalizedScope,
+    targetStates: states,
+    targetCities: cities,
+    targetAreaNote: areaNote,
+    targetLocation: null,
     startDate: blankToNull(data.f_startDate),
     endDate: blankToNull(data.f_endDate),
     duration: blankToNull(data.f_duration),
@@ -321,11 +389,20 @@ export function getCampaignFieldErrors(data = {}, selections = {}, { strict = tr
     }
   }
 
-  const location = str('f_targetLocation');
-  if (strict && !location) {
-    errors.f_targetLocation = 'Target location is required.';
-  } else if (location.length > 500) {
-    errors.f_targetLocation = 'Target location must be 500 characters or fewer.';
+  const coverageScope = str('f_coverageScope').toUpperCase();
+  const targetStates = dedupeTrimmed(selections.targetStates);
+  const targetCities = dedupeTrimmed(data.f_targetCities);
+  const areaNote = str('f_targetAreaNote');
+
+  if (strict && !coverageScope) {
+    errors.f_coverageScope = 'Please select a coverage scope.';
+  } else if (coverageScope === 'CITY' && strict && targetCities.length === 0) {
+    errors.f_targetCities = 'Add at least one target city.';
+  } else if (coverageScope === 'STATE' && strict && targetStates.length === 0) {
+    errors.targetStates = 'Select at least one target state.';
+  }
+  if (areaNote.length > 300) {
+    errors.f_targetAreaNote = 'Specific area must be 300 characters or fewer.';
   }
 
   const startDate = str('f_startDate');
@@ -452,6 +529,7 @@ export function extractServerFieldErrors(err, fallback = 'Please review the high
 export function serializeCampaignFormState(data = {}, selections = {}) {
   const traffic = resolveLovPair(data.f_trafficType, data.f_trafficOther);
   const audience = resolveLovPair(data.f_targetAudience, data.f_targetAudienceOther);
+  const scope = String(data.f_coverageScope ?? '').trim().toUpperCase();
   return JSON.stringify({
     title: String(data.f_projectTitle ?? '').trim(),
     desc: String(data.f_projectDesc ?? '').trim(),
@@ -459,7 +537,11 @@ export function serializeCampaignFormState(data = {}, selections = {}) {
     trafficTypeOther: traffic.other || '',
     audienceType: audience.code || '',
     audienceTypeOther: audience.other || '',
-    location: String(data.f_targetLocation ?? '').trim(),
+    coverageScope: scope,
+    targetStates: scope === 'PAN_INDIA' ? [] : [...dedupeTrimmed(selections.targetStates)].sort(),
+    targetCities: scope === 'CITY' ? [...dedupeTrimmed(data.f_targetCities)].sort() : [],
+    targetAreaNote: String(data.f_targetAreaNote ?? '').trim(),
+    location: '',
     startDate: String(data.f_startDate ?? '').trim(),
     endDate: String(data.f_endDate ?? '').trim(),
     duration: String(data.f_duration ?? '').trim(),

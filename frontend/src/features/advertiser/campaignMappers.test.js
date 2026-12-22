@@ -28,6 +28,10 @@ describe('campaignMappers', () => {
       audienceType: null,
       audienceTypeOther: null,
       targetAudience: null,
+      coverageScope: 'CITY',
+      targetStates: [],
+      targetCities: [],
+      targetAreaNote: null,
       targetLocation: null,
       startDate: null,
       endDate: null,
@@ -50,7 +54,9 @@ describe('campaignMappers', () => {
         f_projectDesc: 'City-wide billboards',
         f_trafficType: 'CITY_URBAN',
         f_targetAudience: 'COMMUTERS',
-        f_targetLocation: 'Mumbai, Pune',
+        f_coverageScope: 'CITY',
+        f_targetCities: ['Mumbai', 'Pune'],
+        f_targetAreaNote: 'Bandra',
         f_startDate: '2026-11-01',
         f_endDate: '2026-11-30',
         f_duration: '1 month',
@@ -73,7 +79,11 @@ describe('campaignMappers', () => {
       audienceType: 'COMMUTERS',
       audienceTypeOther: null,
       targetAudience: null,
-      targetLocation: 'Mumbai, Pune',
+      coverageScope: 'CITY',
+      targetStates: [],
+      targetCities: ['Mumbai', 'Pune'],
+      targetAreaNote: 'Bandra',
+      targetLocation: null,
       startDate: '2026-11-01',
       endDate: '2026-11-30',
       duration: '1 month',
@@ -212,7 +222,7 @@ describe('campaignMappers', () => {
     expect(errors.f_projectDesc).toBeTruthy();
     expect(errors.f_trafficType).toBeTruthy();
     expect(errors.f_targetAudience).toBeTruthy();
-    expect(errors.f_targetLocation).toBeTruthy();
+    expect(errors.f_targetCities).toBeTruthy();
     expect(errors.f_startDate).toBeTruthy();
     expect(errors.f_endDate).toBeTruthy();
     expect(errors.f_duration).toBeTruthy();

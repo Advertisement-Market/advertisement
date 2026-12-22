@@ -1,12 +1,16 @@
+import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import {
   AUDIENCE_TYPES,
+  COVERAGE_SCOPES,
   DURATIONS,
+  INDIAN_STATES,
   TRAFFIC_TYPES,
   UNIT_OPTIONS,
   QUOTE_CARDS,
   AGENCY_PREFS,
   FLEX_OPTIONS,
+  getCitiesForStates,
 } from '@/features/advertiser/advertiserConstants';
 import {
   deriveCampaignDuration,
@@ -20,6 +24,7 @@ import {
   FormSection,
   FormRow,
   StepHeader,
+  MultiSelectDropdown,
   RadioCards,
   TogglePills,
   YesNoToggle,
@@ -27,6 +32,134 @@ import {
 } from '@/features/register';
 
 const TOTAL_STEPS = 2;
+
+function CityTagsInput({ serverError, onClearError }) {
+  const { field, setField, selection } = useRegister();
+  const [draftCity, setDraftCity] = useState('');
+  const rawCities = field('f_targetCities');
+  const cities = Array.isArray(rawCities) ? rawCities : [];
+  const selectedStates = selection('targetStates');
+  const suggestedCities = getCitiesForStates(selectedStates).filter(
+    (c) => !cities.some((chosen) => chosen.toLowerCase() === c.toLowerCase()),
+  );
+
+  const commitCities = (raw) => {
+    const incoming = String(raw || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (incoming.length === 0) return;
+    const seen = new Set(cities.map((c) => c.toLowerCase()));
+    const next = [...cities];
+    for (const c of incoming) {
+      if (!seen.has(c.toLowerCase())) {
+        seen.add(c.toLowerCase());
+        next.push(c);
+      }
+    }
+    setField('f_targetCities', next);
+    setDraftCity('');
+    onClearError?.('f_targetCities');
+  };
+
+  const removeCity = (cityToRemove) => {
+    setField(
+      'f_targetCities',
+      cities.filter((c) => c !== cityToRemove),
+    );
+    onClearError?.('f_targetCities');
+  };
+
+  return (
+    <div className="form-group">
+      <label htmlFor="f_targetCitiesSelect">
+        Target Cities <span className="req">*</span>
+      </label>
+      <div style={{ display: 'grid', gap: 8 }}>
+        <select
+          id="f_targetCitiesSelect"
+          aria-label="Select city from state"
+          className={cn('form-control', serverError && cities.length === 0 && 'invalid')}
+          value=""
+          disabled={selectedStates.length === 0 || suggestedCities.length === 0}
+          onChange={(e) => {
+            if (e.target.value) commitCities(e.target.value);
+          }}
+        >
+          <option value="">
+            {selectedStates.length === 0
+              ? 'Select state(s) above to browse cities'
+              : suggestedCities.length === 0
+                ? 'All suggested cities added'
+                : 'Pick a city from selected state(s)'}
+          </option>
+          {suggestedCities.map((city) => (
+            <option key={city} value={city}>
+              {city}
+            </option>
+          ))}
+        </select>
+
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input
+            id="f_targetCitiesInput"
+            aria-label="Target Cities"
+            type="text"
+            className={cn('form-control', serverError && 'invalid')}
+            placeholder="Or type a custom city and press Enter"
+            value={draftCity}
+            onChange={(e) => setDraftCity(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ',') {
+                e.preventDefault();
+                commitCities(draftCity);
+              }
+            }}
+            onBlur={() => {
+              if (draftCity.trim()) commitCities(draftCity);
+            }}
+            aria-invalid={Boolean(serverError)}
+          />
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => commitCities(draftCity)}
+          >
+            Add
+          </button>
+        </div>
+      </div>
+      {cities.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+          {cities.map((city) => (
+            <span
+              key={city}
+              className="ms-chip"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              {city}
+              <button
+                type="button"
+                aria-label={`Remove ${city}`}
+                onClick={() => removeCity(city)}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  cursor: 'pointer',
+                  padding: 0,
+                  lineHeight: 1,
+                }}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <FieldError show={Boolean(serverError)} error={serverError} />
+    </div>
+  );
+}
 
 function BudgetValue({ name, id, label, placeholder, serverError, onClearError }) {
   const { field, setField } = useRegister();
@@ -197,19 +330,77 @@ export function CampaignStep1({
           </div>
         </FormRow>
 
+        <div className="form-group">
+          <label>
+            Coverage Scope {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
+          </label>
+          <RadioCards
+            name="f_coverageScope"
+            options={COVERAGE_SCOPES}
+            groupStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}
+            cardStyle={{ flex: 1, minWidth: 140 }}
+          />
+          <FieldError
+            show={Boolean(serverErrors.f_coverageScope)}
+            error={serverErrors.f_coverageScope}
+          />
+        </div>
+
+        {(field('f_coverageScope') || 'CITY') === 'CITY' && (
+          <>
+            <div className="form-group">
+              <label>
+                State(s) <span className="opt">(optional)</span>
+              </label>
+              <MultiSelectDropdown
+                group="targetStates"
+                options={INDIAN_STATES}
+                placeholder="Select state(s)"
+              />
+            </div>
+            <CityTagsInput
+              serverError={serverErrors.f_targetCities}
+              onClearError={onClearError}
+            />
+          </>
+        )}
+
+        {field('f_coverageScope') === 'STATE' && (
+          <div className="form-group">
+            <label>
+              Target State(s) {req ? <span className="req">*</span> : <span className="opt">(optional)</span>}
+            </label>
+            <MultiSelectDropdown
+              group="targetStates"
+              options={INDIAN_STATES}
+              placeholder="Select target state(s)"
+              required={req ? 'Select at least one target state.' : false}
+            />
+            <FieldError
+              show={Boolean(serverErrors.targetStates)}
+              error={serverErrors.targetStates}
+            />
+          </div>
+        )}
+
+        {field('f_coverageScope') === 'PAN_INDIA' && (
+          <div className="field-hint" style={{ marginBottom: 12 }}>
+            Your campaign brief will be open to placements across India.
+          </div>
+        )}
+
         <Field
-          name="f_targetLocation"
-          label="Target Location"
-          required={req}
-          optional={!req}
-          placeholder="e.g., Mumbai, Pune, Bengaluru — or Pan India"
-          hint="Cities, regions, or specific areas where you want your ad to be displayed."
-          onChange={() => onClearError?.('f_targetLocation')}
-          aria-invalid={Boolean(serverErrors.f_targetLocation)}
+          name="f_targetAreaNote"
+          label="Specific Area / Landmark"
+          optional
+          placeholder="e.g., Bandra, Andheri, NH-48 corridor"
+          hint="Optional neighborhoods, highways, or landmarks for tighter agency proposals."
+          onChange={() => onClearError?.('f_targetAreaNote')}
+          aria-invalid={Boolean(serverErrors.f_targetAreaNote)}
         />
         <FieldError
-          show={Boolean(serverErrors.f_targetLocation)}
-          error={serverErrors.f_targetLocation}
+          show={Boolean(serverErrors.f_targetAreaNote)}
+          error={serverErrors.f_targetAreaNote}
         />
       </FormSection>
 

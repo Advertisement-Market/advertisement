@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import {
   AGENCY_PREFS,
   AUDIENCE_LABEL_MAP,
+  COVERAGE_SCOPE_LABEL_MAP,
   TRAFFIC_LABEL_MAP,
   formatBudgetRange,
 } from '@/features/advertiser/advertiserConstants';
@@ -148,7 +149,20 @@ export default function CampaignDetailDrawer({
 
             <div>
               <strong>Location</strong>
-              <div>{brief.targetLocation || '—'}</div>
+              {brief.coverageScope ? (
+                <div style={{ display: 'grid', gap: 2 }}>
+                  <span>{COVERAGE_SCOPE_LABEL_MAP[brief.coverageScope] || brief.coverageScope}</span>
+                  {brief.targetStates?.length > 0 && (
+                    <span>States: {brief.targetStates.join(', ')}</span>
+                  )}
+                  {brief.targetCities?.length > 0 && (
+                    <span>Cities: {brief.targetCities.join(', ')}</span>
+                  )}
+                  {brief.targetAreaNote && <span>Area: {brief.targetAreaNote}</span>}
+                </div>
+              ) : (
+                <div>{brief.targetLocation || '—'}</div>
+              )}
             </div>
 
             <div>

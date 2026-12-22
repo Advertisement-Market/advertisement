@@ -94,6 +94,123 @@ export const AUDIENCE_LABEL_MAP = Object.fromEntries(
   AUDIENCE_TYPES.map((opt) => [opt.value, opt.label]),
 );
 
+// Keep in sync with backend com.theadbasket.backend.advertiser.CoverageScope
+export const COVERAGE_SCOPES = [
+  { value: 'CITY', label: 'City / Cities' },
+  { value: 'STATE', label: 'State-wide' },
+  { value: 'PAN_INDIA', label: 'Pan India' },
+];
+
+export const COVERAGE_SCOPE_LABEL_MAP = Object.fromEntries(
+  COVERAGE_SCOPES.map((opt) => [opt.value, opt.label]),
+);
+
+export const INDIAN_STATES = [
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chhattisgarh',
+  'Delhi',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jammu & Kashmir',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Ladakh',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Puducherry',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+];
+
+export const CITIES_BY_STATE = {
+  'Andhra Pradesh': ['Visakhapatnam', 'Vijayawada', 'Guntur', 'Nellore', 'Tirupati', 'Kurnool'],
+  'Arunachal Pradesh': ['Itanagar', 'Naharlagun', 'Tawang', 'Pasighat'],
+  Assam: ['Guwahati', 'Silchar', 'Dibrugarh', 'Jorhat', 'Tezpur'],
+  Bihar: ['Patna', 'Gaya', 'Bhagalpur', 'Muzaffarpur', 'Darbhanga'],
+  Chhattisgarh: ['Raipur', 'Bhilai', 'Bilaspur', 'Korba', 'Durg'],
+  Delhi: ['New Delhi', 'Central Delhi', 'South Delhi', 'North Delhi', 'West Delhi', 'East Delhi'],
+  Goa: ['Panaji', 'Margao', 'Vasco da Gama', 'Mapusa', 'Ponda'],
+  Gujarat: ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Gandhinagar', 'Bhavnagar', 'Jamnagar'],
+  Haryana: ['Gurugram', 'Faridabad', 'Panipat', 'Ambala', 'Karnal', 'Hisar', 'Rohtak'],
+  'Himachal Pradesh': ['Shimla', 'Dharamshala', 'Solan', 'Mandi', 'Kullu', 'Manali'],
+  'Jammu & Kashmir': ['Srinagar', 'Jammu', 'Anantnag', 'Baramulla', 'Udhampur'],
+  Jharkhand: ['Ranchi', 'Jamshedpur', 'Dhanbad', 'Bokaro', 'Deoghar'],
+  Karnataka: ['Bengaluru', 'Mysuru', 'Mangaluru', 'Hubballi-Dharwad', 'Belagavi', 'Kalaburagi'],
+  Kerala: ['Kochi', 'Thiruvananthapuram', 'Kozhikode', 'Thrissur', 'Kollam', 'Kannur'],
+  Ladakh: ['Leh', 'Kargil'],
+  'Madhya Pradesh': ['Indore', 'Bhopal', 'Jabalpur', 'Gwalior', 'Ujjain', 'Sagar'],
+  Maharashtra: [
+    'Mumbai',
+    'Pune',
+    'Nagpur',
+    'Thane',
+    'Navi Mumbai',
+    'Nashik',
+    'Chhatrapati Sambhajinagar',
+    'Solapur',
+    'Kolhapur',
+  ],
+  Manipur: ['Imphal', 'Thoubal', 'Bishnupur'],
+  Meghalaya: ['Shillong', 'Tura', 'Jowai'],
+  Mizoram: ['Aizawl', 'Lunglei', 'Champhai'],
+  Nagaland: ['Kohima', 'Dimapur', 'Mokokchung'],
+  Odisha: ['Bhubaneswar', 'Cuttack', 'Rourkela', 'Berhampur', 'Puri', 'Sambalpur'],
+  Puducherry: ['Puducherry', 'Karaikal', 'Mahe', 'Yanam'],
+  Punjab: ['Ludhiana', 'Amritsar', 'Jalandhar', 'Patiala', 'Bathinda', 'Mohali'],
+  Rajasthan: ['Jaipur', 'Jodhpur', 'Udaipur', 'Kota', 'Ajmer', 'Bikaner', 'Alwar'],
+  Sikkim: ['Gangtok', 'Namchi', 'Geyzing'],
+  'Tamil Nadu': ['Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli', 'Salem', 'Tirunelveli'],
+  Telangana: ['Hyderabad', 'Warangal', 'Nizamabad', 'Karimnagar', 'Khammam'],
+  Tripura: ['Agartala', 'Udaipur', 'Dharmanagar'],
+  'Uttar Pradesh': [
+    'Lucknow',
+    'Noida',
+    'Ghaziabad',
+    'Kanpur',
+    'Agra',
+    'Varanasi',
+    'Prayagraj',
+    'Meerut',
+  ],
+  Uttarakhand: ['Dehradun', 'Haridwar', 'Rishikesh', 'Haldwani', 'Nainital', 'Roorkee'],
+  'West Bengal': ['Kolkata', 'Howrah', 'Siliguri', 'Durgapur', 'Asansol', 'Kharagpur'],
+};
+
+export function getCitiesForStates(states = []) {
+  if (!Array.isArray(states) || states.length === 0) return [];
+  const seen = new Set();
+  const out = [];
+  for (const state of states) {
+    const list = CITIES_BY_STATE[state];
+    if (!Array.isArray(list)) continue;
+    for (const city of list) {
+      if (!seen.has(city)) {
+        seen.add(city);
+        out.push(city);
+      }
+    }
+  }
+  return out.sort((a, b) => a.localeCompare(b));
+}
+
 export const CAMPAIGN_STATUS_META = {
   DRAFT: { label: 'Draft', chip: 'chip-pending', dot: 'var(--ink-faint)' },
   PENDING_REVIEW: { label: 'Pending Review', chip: 'chip-new', dot: 'var(--indigo)' },
