@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/cn';
+import { ROUTES } from '@/lib/routes';
 import { advertiserApi } from '@/features/advertiser/advertiserApi';
-import { formatBudgetRange } from '@/features/advertiser/advertiserConstants';
+import {
+  CAMPAIGN_STATUS_META,
+  formatBudgetRange,
+  isCampaignCancellable,
+  isCampaignDraft,
+  isCampaignEditable,
+} from '@/features/advertiser/advertiserConstants';
 import { apiErrorMessage } from '@/lib/apiClient';
 import { useToast } from '@/context/ToastContext';
-import CampaignFormModal from './CampaignFormModal';
 import CampaignDetailDrawer from './CampaignDetailDrawer';
-
-const STATUS_META = {
-  DRAFT: { label: 'Draft', chip: 'chip-pending', dot: 'var(--ink-faint)' },
-  PENDING_REVIEW: { label: 'Pending Review', chip: 'chip-new', dot: 'var(--indigo)' },
-  SCHEDULED: { label: 'Scheduled', chip: 'chip-pending', dot: 'var(--gold)' },
-  ACTIVE: { label: 'Live', chip: 'chip-success', dot: 'var(--green)' },
-  COMPLETED: { label: 'Completed', chip: 'chip-success', dot: 'var(--ink-soft)' },
-  CANCELLED: { label: 'Cancelled', chip: 'chip-pending', dot: '#b91c1c' },
-};
 
 const FILTER_OPTIONS = [
   { value: '', label: 'All Status' },
@@ -31,6 +29,8 @@ const isAbortError = (err) =>
 
 export default function CampaignsPage({ PageHeader, onSummaryChange }) {
   const { showToast } = useToast();
+  const navigate = useNavigate();
+
   const [statusFilter, setStatusFilter] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -47,10 +47,6 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  const [formOpen, setFormOpen] = useState(false);
-  const [formMode, setFormMode] = useState('create');
-  const [editingBrief, setEditingBrief] = useState(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [detailBrief, setDetailBrief] = useState(null);
@@ -114,10 +110,13 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
     refreshSummary();
   }, [refreshSummary]);
 
-  const openCreateModal = () => {
-    setFormMode('create');
-    setEditingBrief(null);
-    setFormOpen(true);
+  const openCreateWizard = () => {
+    navigate(ROUTES.newCampaignBrief);
+  };
+
+  const handleOpenEdit = (brief) => {
+    setDrawerOpen(false);
+    navigate(ROUTES.editCampaignBrief(brief.id));
   };
 
   const openDetail = async (summaryRow) => {
@@ -132,49 +131,6 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
       setDetailError(apiErrorMessage(err, 'Could not load campaign details.'));
     } finally {
       setDetailLoading(false);
-    }
-  };
-
-  const handleOpenEdit = (brief) => {
-    setDrawerOpen(false);
-    setFormMode('edit');
-    setEditingBrief(brief);
-    setFormOpen(true);
-  };
-
-  const handleFormSubmit = async (payload) => {
-    if (formMode === 'edit' && editingBrief) {
-      const updated = await advertiserApi.updateCampaign(editingBrief.id, payload);
-      showToast(
-        updated.status === 'PENDING_REVIEW'
-          ? 'Campaign brief submitted for review.'
-          : 'Draft campaign brief updated.',
-      );
-      setFormOpen(false);
-      setEditingBrief(null);
-      setDetailBrief(updated);
-    } else {
-      const created = await advertiserApi.createCampaign(payload);
-      showToast(
-        created.status === 'PENDING_REVIEW'
-          ? 'Campaign brief submitted for review.'
-          : 'Campaign brief saved as draft.',
-      );
-      setFormOpen(false);
-      setPage(0);
-    }
-    reloadListAndSummary();
-  };
-
-  const handleConflictRefresh = async () => {
-    reloadListAndSummary();
-    if (editingBrief?.id) {
-      try {
-        const fresh = await advertiserApi.getCampaign(editingBrief.id);
-        setEditingBrief(fresh);
-      } catch {
-        // Keep current form state if refresh fails
-      }
     }
   };
 
@@ -206,7 +162,7 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
       const serverMsg = apiErrorMessage(err);
       setDetailError(serverMsg);
       if (err?.response?.status === 400) {
-        handleOpenEdit(brief);
+        navigate(ROUTES.editCampaignBrief(brief.id));
       } else if (err?.response?.status === 409) {
         reloadListAndSummary();
       }
@@ -222,11 +178,15 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
     setActing(true);
     try {
       const updated = await advertiserApi.cancelCampaign(brief.id);
-      setDetailBrief(updated);
+      if (detailBrief?.id === brief.id) {
+        setDetailBrief(updated);
+      }
       showToast('Campaign brief cancelled.');
       reloadListAndSummary();
     } catch (err) {
-      setDetailError(apiErrorMessage(err));
+      const msg = apiErrorMessage(err, 'Could not cancel campaign brief.');
+      setDetailError(msg);
+      showToast(msg, 'error');
       if (err?.response?.status === 409) reloadListAndSummary();
     } finally {
       setActing(false);
@@ -238,12 +198,16 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
     setActing(true);
     try {
       await advertiserApi.deleteCampaign(brief.id);
-      setDrawerOpen(false);
-      setDetailBrief(null);
+      if (detailBrief?.id === brief.id) {
+        setDrawerOpen(false);
+        setDetailBrief(null);
+      }
       showToast('Draft campaign brief deleted.');
       reloadListAndSummary();
     } catch (err) {
-      setDetailError(apiErrorMessage(err));
+      const msg = apiErrorMessage(err, 'Could not delete draft campaign brief.');
+      setDetailError(msg);
+      showToast(msg, 'error');
       if (err?.response?.status === 409) reloadListAndSummary();
     } finally {
       setActing(false);
@@ -253,7 +217,7 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
   return (
     <div className="page active">
       <PageHeader title="My Campaigns" sub="Create, review, and manage your campaign briefs.">
-        <button type="button" className="btn-primary" onClick={openCreateModal}>
+        <button type="button" className="btn-primary" onClick={openCreateWizard}>
           + New Campaign
         </button>
       </PageHeader>
@@ -327,7 +291,7 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
                 : 'No campaign briefs yet.'}
             </p>
             {!statusFilter && !debouncedQuery && (
-              <button type="button" className="btn-primary" onClick={openCreateModal}>
+              <button type="button" className="btn-primary" onClick={openCreateWizard}>
                 + Create Your First Campaign
               </button>
             )}
@@ -337,7 +301,7 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
         {!loading &&
           !error &&
           data.content.map((c) => {
-            const meta = STATUS_META[c.status] || {
+            const meta = CAMPAIGN_STATUS_META[c.status] || {
               label: c.status,
               chip: 'chip-pending',
               dot: 'var(--ink-faint)',
@@ -349,6 +313,10 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
             ]
               .filter(Boolean)
               .join(' · ');
+            const canEdit = isCampaignEditable(c.status);
+            const canCancel = isCampaignCancellable(c.status);
+            const canDelete = isCampaignDraft(c.status);
+
             return (
               <div
                 className="campaign-row"
@@ -368,7 +336,7 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
                   <div className="campaign-name">{c.title}</div>
                   <div className="campaign-meta">{scheduleText || 'Draft — details pending'}</div>
                 </div>
-                <div className="campaign-stats">
+                <div className="campaign-stats" style={{ flexWrap: 'wrap' }}>
                   <div>
                     <div className="campaign-stat-val">{c.quotationsRequired || '—'}</div>
                     <div style={{ fontSize: 11, color: 'var(--ink-faint)' }}>quotes</div>
@@ -380,6 +348,50 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
                     </div>
                   </div>
                   <span className={cn('chip', meta.chip)}>{meta.label}</span>
+                  {(canEdit || canCancel || canDelete) && (
+                    <div
+                      style={{ display: 'flex', gap: 6, marginLeft: 4 }}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      {canEdit && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          style={{ fontSize: 12, padding: '4px 10px' }}
+                          disabled={acting}
+                          aria-label={`Edit ${c.title}`}
+                          onClick={() => handleOpenEdit(c)}
+                        >
+                          Edit
+                        </button>
+                      )}
+                      {canCancel && (
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          style={{ fontSize: 12, padding: '4px 10px' }}
+                          disabled={acting}
+                          aria-label={`Cancel ${c.title}`}
+                          onClick={() => handleCancelCampaign(c)}
+                        >
+                          Cancel
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          style={{ fontSize: 12, padding: '4px 10px', color: '#b91c1c' }}
+                          disabled={acting}
+                          aria-label={`Delete ${c.title}`}
+                          onClick={() => handleDeleteDraft(c)}
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -417,19 +429,6 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
           </div>
         )}
       </div>
-
-      <CampaignFormModal
-        key={formOpen ? `${formMode}-${editingBrief?.id ?? 'new'}` : 'closed'}
-        open={formOpen}
-        mode={formMode}
-        initialBrief={editingBrief}
-        onClose={() => {
-          setFormOpen(false);
-          setEditingBrief(null);
-        }}
-        onSubmit={handleFormSubmit}
-        onConflict={handleConflictRefresh}
-      />
 
       <CampaignDetailDrawer
         open={drawerOpen}
