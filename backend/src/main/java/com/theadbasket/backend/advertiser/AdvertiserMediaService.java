@@ -8,8 +8,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.theadbasket.backend.advertiser.dto.AdvertiserMediaResponse;
@@ -18,6 +16,7 @@ import com.theadbasket.backend.common.exception.BadRequestException;
 import com.theadbasket.backend.common.exception.ResourceNotFoundException;
 import com.theadbasket.backend.common.storage.FileStorageService;
 import com.theadbasket.backend.common.storage.ObjectStore;
+import com.theadbasket.backend.common.storage.TransactionStorageCleanup;
 
 /**
  * Manages advertiser profile media uploads ({@code LOGO} and {@code COMPANY_PROFILE})
@@ -90,7 +89,7 @@ public class AdvertiserMediaService {
                 ? fileStorageService.storeImage(subDir, file, file.getOriginalFilename())
                 : fileStorageService.storeDocument(subDir, file, file.getOriginalFilename());
 
-        registerRollbackDelete(stored.storageKey());
+        TransactionStorageCleanup.deleteOnRollback(fileStorageService, stored.storageKey());
 
         Optional<AdvertiserMedia> previousOpt =
                 mediaRepository.findByProfileIdAndCategory(profileId, category);
@@ -114,7 +113,7 @@ public class AdvertiserMediaService {
 
         AdvertiserMedia saved = mediaRepository.saveAndFlush(entity);
         if (oldKeyToDelete != null) {
-            registerAfterCommitDelete(oldKeyToDelete);
+            TransactionStorageCleanup.deleteAfterCommit(fileStorageService, oldKeyToDelete);
         }
 
         log.info("Stored advertiser media id={} category={} profile id={}",
@@ -130,7 +129,7 @@ public class AdvertiserMediaService {
 
         String storageKey = media.getStorageKey();
         mediaRepository.delete(media);
-        registerAfterCommitDelete(storageKey);
+        TransactionStorageCleanup.deleteAfterCommit(fileStorageService, storageKey);
         log.info("Deleted advertiser media id={} for profile id={}", mediaId, profile.getId());
     }
 
@@ -158,7 +157,7 @@ public class AdvertiserMediaService {
         List<String> keys = all.stream().map(AdvertiserMedia::getStorageKey).toList();
         mediaRepository.deleteAll(all);
         for (String key : keys) {
-            registerAfterCommitDelete(key);
+            TransactionStorageCleanup.deleteAfterCommit(fileStorageService, key);
         }
         log.info("Scheduled deletion of {} advertiser media assets for profile id={}",
                 keys.size(), profileId);
@@ -167,38 +166,6 @@ public class AdvertiserMediaService {
     private AdvertiserProfile loadProfile(Long userId) {
         return profileRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.ADVERTISER_PROFILE_NOT_FOUND));
-    }
-
-    private void registerAfterCommitDelete(String storageKey) {
-        if (storageKey == null || storageKey.isBlank()) {
-            return;
-        }
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    fileStorageService.deleteQuietly(storageKey);
-                }
-            });
-        } else {
-            fileStorageService.deleteQuietly(storageKey);
-        }
-    }
-
-    private void registerRollbackDelete(String storageKey) {
-        if (storageKey == null || storageKey.isBlank()) {
-            return;
-        }
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCompletion(int status) {
-                    if (status != STATUS_COMMITTED) {
-                        fileStorageService.deleteQuietly(storageKey);
-                    }
-                }
-            });
-        }
     }
 
     public record RawMediaResource(AdvertiserMedia media, ObjectStore.StoredObject stored) {

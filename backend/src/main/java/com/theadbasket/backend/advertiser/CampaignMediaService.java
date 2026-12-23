@@ -8,8 +8,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.theadbasket.backend.advertiser.dto.CampaignMediaResponse;
@@ -18,6 +16,7 @@ import com.theadbasket.backend.common.exception.BadRequestException;
 import com.theadbasket.backend.common.exception.ResourceNotFoundException;
 import com.theadbasket.backend.common.storage.FileStorageService;
 import com.theadbasket.backend.common.storage.ObjectStore;
+import com.theadbasket.backend.common.storage.TransactionStorageCleanup;
 
 /**
  * Ownership-scoped media attachment pipeline for advertiser {@link CampaignBrief}s.
@@ -92,7 +91,7 @@ public class CampaignMediaService {
             case DOCUMENT -> fileStorageService.storeDocument(subDir, file, file.getOriginalFilename());
         };
 
-        registerRollbackDelete(stored.storageKey());
+        TransactionStorageCleanup.deleteOnRollback(fileStorageService, stored.storageKey());
 
         CampaignBriefMedia media = new CampaignBriefMedia();
         media.setBrief(brief);
@@ -117,7 +116,7 @@ public class CampaignMediaService {
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.MEDIA_NOT_FOUND));
         String key = media.getStorageKey();
         mediaRepository.delete(media);
-        registerAfterCommitDelete(key);
+        TransactionStorageCleanup.deleteAfterCommit(fileStorageService, key);
         log.info("Deleted campaign media id={} from brief id={}", mediaId, brief.getId());
     }
 
@@ -140,45 +139,13 @@ public class CampaignMediaService {
         List<String> keys = all.stream().map(CampaignBriefMedia::getStorageKey).toList();
         mediaRepository.deleteAll(all);
         for (String key : keys) {
-            registerAfterCommitDelete(key);
+            TransactionStorageCleanup.deleteAfterCommit(fileStorageService, key);
         }
     }
 
     private CampaignBrief loadOwnedBrief(Long userId, Long campaignId) {
         return briefRepository.findByIdAndUserId(campaignId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.CAMPAIGN_NOT_FOUND));
-    }
-
-    private void registerAfterCommitDelete(String storageKey) {
-        if (storageKey == null || storageKey.isBlank()) {
-            return;
-        }
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    fileStorageService.deleteQuietly(storageKey);
-                }
-            });
-        } else {
-            fileStorageService.deleteQuietly(storageKey);
-        }
-    }
-
-    private void registerRollbackDelete(String storageKey) {
-        if (storageKey == null || storageKey.isBlank()) {
-            return;
-        }
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCompletion(int status) {
-                    if (status != STATUS_COMMITTED) {
-                        fileStorageService.deleteQuietly(storageKey);
-                    }
-                }
-            });
-        }
     }
 
     public record RawCampaignMediaResource(CampaignBriefMedia media, ObjectStore.StoredObject stored) {
