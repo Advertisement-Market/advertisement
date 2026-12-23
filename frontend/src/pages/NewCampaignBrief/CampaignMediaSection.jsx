@@ -269,9 +269,7 @@ export function CampaignMediaSection({ campaignId }) {
       const others = queuedItems.filter((q) => q.category !== slot.category);
       const updatedForSlot = validItems.map((entry) => {
         const file = unwrapFile(entry);
-        const existing = queuedItems.find(
-          (q) => q.category === slot.category && q.file === file,
-        );
+        const existing = queuedItems.find((q) => q.category === slot.category && q.file === file);
         return (
           existing || {
             uploadId: entry?.uploadId || makeQueueId(slot.category),

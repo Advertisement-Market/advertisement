@@ -241,7 +241,15 @@ export default function CampaignDetailDrawer({
               ) : attachments.length === 0 ? (
                 <div style={{ fontSize: 13, color: 'var(--ink-faint)' }}>No attachments</div>
               ) : (
-                <ul style={{ listStyle: 'none', padding: 0, margin: '6px 0 0', display: 'grid', gap: 6 }}>
+                <ul
+                  style={{
+                    listStyle: 'none',
+                    padding: 0,
+                    margin: '6px 0 0',
+                    display: 'grid',
+                    gap: 6,
+                  }}
+                >
                   {attachments.map((m) => (
                     <li
                       key={m.id}

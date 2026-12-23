@@ -246,8 +246,7 @@ function DocUploadZone({
   const file = fieldName ? (storedVal instanceof File ? storedVal : null) : localFile;
 
   const isImageFile = Boolean(
-    file &&
-      (file.type?.startsWith('image/') || /\.(jpg|jpeg|png)$/i.test(file.name || '')),
+    file && (file.type?.startsWith('image/') || /\.(jpg|jpeg|png)$/i.test(file.name || '')),
   );
   const previewUrl = useMemo(
     () =>
@@ -337,7 +336,10 @@ function DocUploadZone({
           {file ? `${(file.size / 1024).toFixed(0)} KB · Ready` : instruction}
         </div>
         <div className="upload-sub">{formatHint}</div>
-        <div className="upload-actions" style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <div
+          className="upload-actions"
+          style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}
+        >
           {file && previewUrl && (
             <button
               type="button"

@@ -259,9 +259,7 @@ function PostRegistrationUploads({ items, onUpdateItem }) {
           <div>
             <div>{item.label}</div>
             <div style={{ color: 'var(--ink-faint)', fontSize: 11.5 }}>{item.file.name}</div>
-            {item.error && (
-              <div style={{ color: '#b91c1c', fontSize: 11.5 }}>{item.error}</div>
-            )}
+            {item.error && <div style={{ color: '#b91c1c', fontSize: 11.5 }}>{item.error}</div>}
           </div>
           {item.status === 'uploading' && <span>Uploading…</span>}
           {item.status === 'uploaded' && (

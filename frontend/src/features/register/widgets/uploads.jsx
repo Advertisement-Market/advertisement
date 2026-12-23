@@ -49,7 +49,8 @@ export function LogoUpload({
   const file = fieldName ? (storedVal instanceof File ? storedVal : null) : localFile;
 
   const previewUrl = useMemo(
-    () => (file && typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(file) : ''),
+    () =>
+      file && typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(file) : '',
     [file],
   );
   useEffect(() => {
@@ -62,7 +63,10 @@ export function LogoUpload({
   const onFile = (f) => {
     if (!f) return;
     if (maxBytes && f.size > maxBytes) {
-      showToast(`Logo exceeds maximum allowed size of ${Math.round(maxBytes / (1024 * 1024))}MB.`, 'error');
+      showToast(
+        `Logo exceeds maximum allowed size of ${Math.round(maxBytes / (1024 * 1024))}MB.`,
+        'error',
+      );
       return;
     }
     if (fieldName) {
