@@ -67,11 +67,23 @@ export const advertiserApi = {
   /**
    * Fetches a private media/document URL via Axios (so Authorization: Bearer <jwt>
    * is attached) and opens the resulting blob in a new tab.
+   * Pre-opens the blank tab synchronously so browser popup blockers allow it.
    */
   openPrivateMedia: async (url) => {
-    const res = await api.get(url, { responseType: 'blob' });
-    const blobUrl = URL.createObjectURL(res.data);
-    window.open(blobUrl, '_blank', 'noopener,noreferrer');
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    const win = window.open('', '_blank');
+    try {
+      const res = await api.get(url, { responseType: 'blob' });
+      const blobUrl = URL.createObjectURL(res.data);
+      if (win) {
+        win.opener = null;
+        win.location = blobUrl;
+      } else {
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      }
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    } catch (err) {
+      if (win) win.close();
+      throw err;
+    }
   },
 };
