@@ -173,7 +173,7 @@ export function CampaignMediaSection({ campaignId }) {
 
   const lightboxItems = [
     ...serverItems
-      .filter((m) => !isPdfEntry(m))
+      .filter((m) => !isPdfEntry(m) && !m.isPrivate)
       .map((m) => ({
         id: m.id,
         url: m.url,
@@ -202,18 +202,18 @@ export function CampaignMediaSection({ campaignId }) {
 
   const handlePreviewItem = async (item) => {
     if (!item) return;
-    if (isPdfEntry(item)) {
-      if (item.url) {
-        try {
-          await advertiserApi.openPrivateMedia(item.url);
-        } catch (err) {
-          showToast(apiErrorMessage(err, 'Could not open document preview.'), 'error');
-        }
-      } else if (item.file && typeof URL !== 'undefined' && URL.createObjectURL) {
-        const blobUrl = URL.createObjectURL(item.file);
-        window.open(blobUrl, '_blank', 'noopener,noreferrer');
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    if ((isPdfEntry(item) || item.isPrivate) && item.url) {
+      try {
+        await advertiserApi.openPrivateMedia(item.url);
+      } catch (err) {
+        showToast(apiErrorMessage(err, 'Could not open document preview.'), 'error');
       }
+      return;
+    }
+    if (isPdfEntry(item) && item.file && typeof URL !== 'undefined' && URL.createObjectURL) {
+      const blobUrl = URL.createObjectURL(item.file);
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
       return;
     }
 
@@ -332,6 +332,7 @@ export function CampaignMediaSection({ campaignId }) {
             contentType: m.contentType,
             fileSizeBytes: m.fileSizeBytes,
             category: m.category,
+            isPrivate: Boolean(m.isPrivate),
           }));
 
         const queuedForSlot = isEdit
