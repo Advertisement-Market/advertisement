@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.theadbasket.backend.common.exception.BadRequestException;
+import com.theadbasket.backend.lov.CoverageScope;
 
 class CampaignBriefMapperTest {
 
@@ -152,5 +153,88 @@ class CampaignBriefMapperTest {
 
         assertThat(draft.getBudgetMinAmount()).isEqualByComparingTo("500000.00");
         assertThat(draft.getBudgetMaxAmount()).isNull();
+    }
+
+    @Test
+    void mapsTrafficAndAudienceLovEnumsAndRequiresOtherTextWhenStrict() {
+        CampaignBrief brief = new CampaignBrief();
+        mapper.applyFields(
+                brief, "LOV Campaign", "Desc", null,
+                "CITY_URBAN", "ignored", "OTHER", "Airport flyers",
+                "Mumbai", LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), "1 month",
+                new BigDecimal("1"), "lakh", new BigDecimal("2"), "lakh",
+                false, "5", List.of("verified"), true);
+
+        assertThat(brief.getTrafficType()).isEqualTo(com.theadbasket.backend.lov.TrafficType.CITY_URBAN);
+        assertThat(brief.getTrafficTypeOther()).isNull();
+        assertThat(brief.getAudienceType()).isEqualTo(com.theadbasket.backend.lov.AudienceType.OTHER);
+        assertThat(brief.getAudienceTypeOther()).isEqualTo("Airport flyers");
+        assertThat(brief.getTargetAudience()).isEqualTo("Traffic: CITY_URBAN · Audience: Airport flyers");
+
+        assertThatThrownBy(() -> mapper.applyFields(
+                new CampaignBrief(), "Missing Other", "Desc", null,
+                "OTHER", "   ", "BAD_ENUM", null,
+                "Mumbai", LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), "1 month",
+                new BigDecimal("1"), "lakh", new BigDecimal("2"), "lakh",
+                false, "5", List.of("verified"), true))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(ex -> assertThat(((BadRequestException) ex).getFieldErrors())
+                        .containsKeys("trafficTypeOther", "audienceType"));
+    }
+
+    @Test
+    void computesInclusiveDurationDaysAndDerivesLabelWhenOmitted() {
+        CampaignBrief brief = new CampaignBrief();
+        mapper.applyFields(
+                brief, "Timeline Campaign", "Desc", null,
+                "CITY_URBAN", null, "COMMUTERS", null,
+                "Mumbai", LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), null,
+                new BigDecimal("1"), "lakh", new BigDecimal("2"), "lakh",
+                false, "5", List.of("verified"), true);
+
+        assertThat(brief.getDurationDays()).isEqualTo(31);
+        assertThat(brief.getDuration()).isEqualTo("1 month");
+    }
+
+    @Test
+    void normalizesOpenAgencyPreferenceToBeMutuallyExclusive() {
+        CampaignBrief brief = new CampaignBrief();
+        mapper.applyFields(
+                brief, "Open Prefs Campaign", "Desc", null,
+                "CITY_URBAN", null, "COMMUTERS", null,
+                "Mumbai", LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), null,
+                new BigDecimal("1"), "lakh", new BigDecimal("2"), "lakh",
+                false, "5", List.of("verified", "open", "local"), true);
+
+        assertThat(brief.getAgencyPreferences()).containsExactly("open");
+    }
+
+    @Test
+    void validatesCoverageScopeAndBuildsLocationSummary() {
+        CampaignBrief brief = new CampaignBrief();
+        mapper.applyFields(
+                brief, "Geo Campaign", "Desc", null,
+                "CITY_URBAN", null, "COMMUTERS", null,
+                null, "CITY", List.of("Maharashtra"), List.of("Mumbai", "Pune", "Mumbai"), "Bandra",
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), null,
+                new BigDecimal("1"), "lakh", new BigDecimal("2"), "lakh",
+                false, "5", List.of("verified"), true);
+
+        assertThat(brief.getCoverageScope()).isEqualTo(CoverageScope.CITY);
+        assertThat(brief.getTargetStates()).containsExactly("Maharashtra");
+        assertThat(brief.getTargetCities()).containsExactly("Mumbai", "Pune");
+        assertThat(brief.getTargetAreaNote()).isEqualTo("Bandra");
+        assertThat(brief.getTargetLocation()).isEqualTo("Mumbai, Pune (Bandra)");
+
+        assertThatThrownBy(() -> mapper.applyFields(
+                new CampaignBrief(), "Missing Cities", "Desc", null,
+                "CITY_URBAN", null, "COMMUTERS", null,
+                null, "CITY", List.of("Maharashtra"), List.of(), null,
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), null,
+                new BigDecimal("1"), "lakh", new BigDecimal("2"), "lakh",
+                false, "5", List.of("verified"), true))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(ex -> assertThat(((BadRequestException) ex).getFieldErrors())
+                        .containsKey("targetCities"));
     }
 }

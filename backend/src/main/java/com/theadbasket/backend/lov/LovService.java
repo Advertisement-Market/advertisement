@@ -74,6 +74,11 @@ public class LovService {
         return options(AdvertiserIndustry.values());
     }
 
+    /** Geographic coverage scopes for campaign briefs. */
+    public List<LovOption> coverageScopes() {
+        return options(CoverageScope.values());
+    }
+
     /** Resolves a client-supplied advertiser business type (code or label) to its display label. */
     public String resolveAdvertiserBusinessType(String input) {
         try {

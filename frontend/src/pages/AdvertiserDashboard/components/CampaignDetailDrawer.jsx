@@ -1,5 +1,12 @@
-import { useEffect, useRef } from 'react';
-import { AGENCY_PREFS, formatBudgetRange } from '@/features/advertiser/advertiserConstants';
+import { useEffect, useRef, useState } from 'react';
+import { advertiserApi } from '@/features/advertiser/advertiserApi';
+import {
+  AGENCY_PREFS,
+  AUDIENCE_LABEL_MAP,
+  COVERAGE_SCOPE_LABEL_MAP,
+  TRAFFIC_LABEL_MAP,
+  formatBudgetRange,
+} from '@/features/advertiser/advertiserConstants';
 
 const STATUS_LABELS = {
   DRAFT: 'Draft',
@@ -29,6 +36,32 @@ export default function CampaignDetailDrawer({
 }) {
   const drawerRef = useRef(null);
   const triggerRef = useRef(null);
+  const [attachmentsState, setAttachmentsState] = useState({ briefId: null, items: [] });
+
+  useEffect(() => {
+    if (!open || !brief?.id) {
+      return undefined;
+    }
+    const briefId = brief.id;
+    const controller = new AbortController();
+    advertiserApi
+      .getCampaignMedia(briefId, { signal: controller.signal })
+      .then((list) => {
+        if (!controller.signal.aborted) {
+          setAttachmentsState({ briefId, items: Array.isArray(list) ? list : [] });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setAttachmentsState({ briefId, items: [] });
+        }
+      });
+    return () => controller.abort();
+  }, [open, brief?.id]);
+
+  const attachmentsLoading = Boolean(open && brief?.id && attachmentsState.briefId !== brief.id);
+  const attachments =
+    open && brief?.id && attachmentsState.briefId === brief.id ? attachmentsState.items : [];
 
   useEffect(() => {
     if (!open) return;
@@ -143,12 +176,43 @@ export default function CampaignDetailDrawer({
 
             <div>
               <strong>Location</strong>
-              <div>{brief.targetLocation || '—'}</div>
+              {brief.coverageScope ? (
+                <div style={{ display: 'grid', gap: 2 }}>
+                  <span>
+                    {COVERAGE_SCOPE_LABEL_MAP[brief.coverageScope] || brief.coverageScope}
+                  </span>
+                  {brief.targetStates?.length > 0 && (
+                    <span>States: {brief.targetStates.join(', ')}</span>
+                  )}
+                  {brief.targetCities?.length > 0 && (
+                    <span>Cities: {brief.targetCities.join(', ')}</span>
+                  )}
+                  {brief.targetAreaNote && <span>Area: {brief.targetAreaNote}</span>}
+                </div>
+              ) : (
+                <div>{brief.targetLocation || '—'}</div>
+              )}
             </div>
 
             <div>
-              <strong>Target Audience</strong>
-              <div>{brief.targetAudience || '—'}</div>
+              <strong>Preferred Area Type</strong>
+              <div>
+                {brief.trafficType === 'OTHER'
+                  ? brief.trafficTypeOther || 'Other'
+                  : TRAFFIC_LABEL_MAP[brief.trafficType] || brief.trafficType || '—'}
+              </div>
+            </div>
+
+            <div>
+              <strong>Audience Type</strong>
+              <div>
+                {brief.audienceType === 'OTHER'
+                  ? brief.audienceTypeOther || 'Other'
+                  : AUDIENCE_LABEL_MAP[brief.audienceType] ||
+                    brief.audienceType ||
+                    brief.targetAudience ||
+                    '—'}
+              </div>
             </div>
 
             <div>
@@ -168,6 +232,69 @@ export default function CampaignDetailDrawer({
                   ? brief.agencyPreferences.map((p) => PREF_LABEL_MAP[p] || p).join(', ')
                   : '—'}
               </div>
+            </div>
+
+            <div>
+              <strong>Attachments</strong>
+              {attachmentsLoading ? (
+                <div style={{ fontSize: 13, color: 'var(--ink-faint)' }}>Loading attachments…</div>
+              ) : attachments.length === 0 ? (
+                <div style={{ fontSize: 13, color: 'var(--ink-faint)' }}>No attachments</div>
+              ) : (
+                <ul
+                  style={{
+                    listStyle: 'none',
+                    padding: 0,
+                    margin: '6px 0 0',
+                    display: 'grid',
+                    gap: 6,
+                  }}
+                >
+                  {attachments.map((m) => (
+                    <li
+                      key={m.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        fontSize: 13,
+                        gap: 8,
+                      }}
+                    >
+                      <span
+                        style={{
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                        title={m.originalName || m.category}
+                      >
+                        {m.originalName || m.category}
+                      </span>
+                      {m.isPrivate ? (
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          style={{ padding: '2px 8px', fontSize: 12 }}
+                          onClick={() => advertiserApi.openPrivateMedia(m.url)}
+                        >
+                          View
+                        </button>
+                      ) : (
+                        <a
+                          href={m.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn-ghost"
+                          style={{ padding: '2px 8px', fontSize: 12, textDecoration: 'none' }}
+                        >
+                          Open
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { OwnerRegister, validate } from './OwnerRegister';
 import { AuthModal } from '@/features/auth/AuthModal';
@@ -618,7 +618,7 @@ describe('OwnerRegister Component, Authenticated Onboarding & Recovery Flows', (
       );
     }
 
-    render(
+    const { unmount } = render(
       <MemoryRouter>
         <Lost201Harness />
       </MemoryRouter>,
@@ -628,14 +628,29 @@ describe('OwnerRegister Component, Authenticated Onboarding & Recovery Flows', (
     fireEvent.click(screen.getByRole('button', { name: /submit for verification/i }));
     await waitFor(() => expect(mockClearSessionLocal).toHaveBeenCalledTimes(1));
 
-    updateState({ id: 99, email: 'other@example.com', role: 'MEMBER' }, null);
-    await waitFor(() => expect(navigateSpy).not.toHaveBeenCalled());
+    await act(async () => {
+      updateState({ id: 99, email: 'other@example.com', role: 'MEMBER' }, null);
+    });
+    expect(navigateSpy).not.toHaveBeenCalled();
+
+    // Switching to a different account intentionally clears the previous user's in-memory form
+    // state in DraftAndAuthSync, so remount a fresh wizard for the second lost-201 scenario.
+    unmount();
+    currentUser = { id: 10, email: 'member@example.com', role: 'MEMBER', phone: '9876543210' };
+    modalView = null;
+    render(
+      <MemoryRouter>
+        <Lost201Harness />
+      </MemoryRouter>,
+    );
 
     // 2. Trigger lost-201 again -> re-login as OWNER -> navigates to My Listings
     fireEvent.click(screen.getByRole('button', { name: /submit for verification/i }));
     await waitFor(() => expect(mockClearSessionLocal).toHaveBeenCalledTimes(2));
 
-    updateState({ id: 10, email: 'member@example.com', role: 'OWNER' }, null);
+    await act(async () => {
+      updateState({ id: 10, email: 'member@example.com', role: 'OWNER' }, null);
+    });
     await waitFor(() => {
       expect(navigateSpy).toHaveBeenCalledWith('/owners/dashboard?tab=listings');
     });

@@ -316,6 +316,7 @@ function OtherTextField({ name, requiredMessage }) {
 
 /* ── Select with an "Other" text reveal ── */
 export function SelectWithOther({
+  id,
   name,
   otherName,
   options,
@@ -323,6 +324,7 @@ export function SelectWithOther({
   required = false,
   requiredMessage,
   otherRequiredMessage,
+  onChange: customOnChange,
 }) {
   const { field, setField } = useRegister();
   const value = field(name);
@@ -330,9 +332,13 @@ export function SelectWithOther({
   return (
     <>
       <select
+        id={id}
         className={cn('form-control', err.invalidClass)}
         value={value}
-        onChange={(e) => setField(name, e.target.value)}
+        onChange={(e) => {
+          setField(name, e.target.value);
+          customOnChange?.(e);
+        }}
         onBlur={err.onBlur}
       >
         <option value="">{placeholder}</option>
@@ -810,7 +816,13 @@ export function UploadZone({
     // Legal document validation (PDF or image, up to 20MB). Checked before the video branch
     // so a video dropped into a document dropzone is rejected on the client, instead of
     // passing the generic video sniff and failing later during batch media sync.
-    const isDocument = category === 'OWNERSHIP_DOC' || category === 'APPROVAL_DOC';
+    const isDocument =
+      category === 'OWNERSHIP_DOC' ||
+      category === 'APPROVAL_DOC' ||
+      category === 'PRODUCT_BROCHURE' ||
+      category === 'BRAND_GUIDELINES' ||
+      category === 'DESIGN_FILES' ||
+      category === 'ADDITIONAL_DOCS';
     if (isDocument) {
       const isPdf = ext === 'pdf' || file.type === 'application/pdf';
       const isImage =

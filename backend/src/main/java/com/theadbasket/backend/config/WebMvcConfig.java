@@ -1,41 +1,20 @@
 package com.theadbasket.backend.config;
 
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.concurrent.TimeUnit;
-
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+/**
+ * Registers security headers for {@code /api/media/**}. Asset bytes are streamed by
+ * {@code MediaController} via {@code ObjectStore} so no {@code java.nio.file.Path} handling lives
+ * in web configuration.
+ */
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
-
-    private final String uploadDir;
-
-    public WebMvcConfig(@Value("${app.storage.upload-dir:./uploads}") String uploadDir) {
-        this.uploadDir = uploadDir;
-    }
-
-    @Override
-    public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
-        String location = uploadPath.toUri().toString();
-        if (!location.endsWith("/")) {
-            location += "/";
-        }
-
-        registry.addResourceHandler("/api/media/**")
-                .addResourceLocations(location)
-                .setCacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePublic());
-    }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {

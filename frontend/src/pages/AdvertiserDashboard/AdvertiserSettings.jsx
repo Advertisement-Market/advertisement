@@ -7,6 +7,7 @@ import { advertiserApi } from '@/features/advertiser/advertiserApi';
 import { BUSINESS_TYPES, INDUSTRIES } from '@/features/advertiser/advertiserConstants';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { AdvertiserMediaCard } from './AdvertiserMediaCard';
 import { NOTIF_PREFS } from './data';
 
 const FIELD_ORDER = [
@@ -845,6 +846,8 @@ export function AdvertiserSettings({ onDirtyChange }) {
             </button>
           </div>
         </div>
+
+        <AdvertiserMediaCard />
 
         <div className="section-card" style={{ padding: 28 }}>
           <div
