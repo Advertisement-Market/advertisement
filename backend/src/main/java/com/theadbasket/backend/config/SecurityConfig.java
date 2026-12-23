@@ -81,6 +81,7 @@ public class SecurityConfig {
                 // served only via the authenticated owner endpoint
                 // GET /api/owner/listings/{id}/media/{mediaId}/raw.
                 .requestMatchers("/api/media/documents/**").denyAll()
+                .requestMatchers("/api/media/private/**").denyAll()
                 .requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll()
                 .requestMatchers(PUBLIC_PATHS).permitAll()
                 // Authenticated role onboarding (MEMBER -> marketplace role).

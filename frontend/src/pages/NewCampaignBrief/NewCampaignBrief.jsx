@@ -117,6 +117,14 @@ function CampaignWizardBody({
   const [serverErrors, setServerErrors] = useState({});
   const [conflictState, setConflictState] = useState(null);
   const [reloading, setReloading] = useState(false);
+  const [postUploads, setPostUploads] = useState([]);
+  const [savedCampaignId, setSavedCampaignId] = useState(campaignId ?? null);
+
+  const updatePostUpload = useCallback((uploadId, patch) => {
+    setPostUploads((prev) =>
+      prev.map((item) => (item.uploadId === uploadId ? { ...item, ...patch } : item)),
+    );
+  }, []);
 
   const [baseline, setBaseline] = useState(() => serializeCampaignFormState(data, selections));
   const baselineRef = useRef(baseline);
@@ -177,13 +185,16 @@ function CampaignWizardBody({
       setResultStatus,
       setServerErrors,
       setConflictState,
+      setPostUploads,
+      setSavedCampaignId,
+      updatePostUpload,
       goToStep,
       showToast,
     };
     return () => {
       CampaignWizardBody._active = null;
     };
-  }, [isEdit, campaignId, version, isDraft, goToStep, showToast]);
+  }, [isEdit, campaignId, version, isDraft, updatePostUpload, goToStep, showToast]);
 
   const handleReloadLatest = async () => {
     if (!campaignId) return;
@@ -224,25 +235,96 @@ function CampaignWizardBody({
     }
   };
 
+  const retryPostUpload = async (item) => {
+    if (!savedCampaignId) return;
+    updatePostUpload(item.uploadId, { status: 'uploading', error: '' });
+    try {
+      await advertiserApi.uploadCampaignMedia(
+        savedCampaignId,
+        item.category,
+        item.file,
+        item.uploadId,
+      );
+      updatePostUpload(item.uploadId, { status: 'uploaded', error: '' });
+    } catch (err) {
+      updatePostUpload(item.uploadId, {
+        status: 'failed',
+        error: apiErrorMessage(err, 'Upload failed. Please retry.'),
+      });
+    }
+  };
+
   if (submitted) {
     const savedDraft = resultStatus === 'DRAFT';
     const backToReview = isScheduledEdit && resultStatus === 'PENDING_REVIEW';
     return (
-      <SuccessScreen
-        accent="var(--indigo, #4f46e5)"
-        title={savedDraft ? 'Draft' : isEdit ? 'Changes' : 'Campaign'}
-        titleEm={savedDraft ? 'Saved' : isEdit ? 'Saved' : 'Submitted'}
-        desc={
-          savedDraft
-            ? 'Your campaign brief draft has been saved. You can complete and submit it anytime from My Campaigns.'
-            : backToReview
-              ? 'Your updates have been saved. Because this campaign was scheduled, it has been moved back to Pending Review for verification.'
-              : 'Your campaign brief has been submitted for review. Matched agencies will respond with quotations once approved.'
-        }
-        timeline={savedDraft ? DRAFT_TIMELINE : SUBMIT_TIMELINE}
-        dashboardTo={ROUTES.advertiserCampaignsTab}
-        dashboardLabel="Back to My Campaigns"
-      />
+      <>
+        <SuccessScreen
+          accent="var(--indigo, #4f46e5)"
+          title={savedDraft ? 'Draft' : isEdit ? 'Changes' : 'Campaign'}
+          titleEm={savedDraft ? 'Saved' : isEdit ? 'Saved' : 'Submitted'}
+          desc={
+            savedDraft
+              ? 'Your campaign brief draft has been saved. You can complete and submit it anytime from My Campaigns.'
+              : backToReview
+                ? 'Your updates have been saved. Because this campaign was scheduled, it has been moved back to Pending Review for verification.'
+                : 'Your campaign brief has been submitted for review. Matched agencies will respond with quotations once approved.'
+          }
+          timeline={savedDraft ? DRAFT_TIMELINE : SUBMIT_TIMELINE}
+          dashboardTo={ROUTES.advertiserCampaignsTab}
+          dashboardLabel="Back to My Campaigns"
+        />
+        {postUploads.length > 0 && (
+          <div
+            style={{
+              maxWidth: 460,
+              margin: '0 auto 20px',
+              padding: 16,
+              border: '1px solid var(--border, #e5e7eb)',
+              borderRadius: 12,
+              textAlign: 'left',
+              display: 'grid',
+              gap: 10,
+            }}
+          >
+            <div style={{ fontSize: 13, fontWeight: 600 }}>Campaign Attachments</div>
+            {postUploads.map((item) => (
+              <div
+                key={item.uploadId}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                  fontSize: 12.5,
+                }}
+              >
+                <div>
+                  <div>{item.title}</div>
+                  <div style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}>{item.file.name}</div>
+                  {item.error && (
+                    <div style={{ fontSize: 11.5, color: '#b91c1c' }}>{item.error}</div>
+                  )}
+                </div>
+                {item.status === 'uploading' && <span>Uploading…</span>}
+                {item.status === 'uploaded' && (
+                  <span style={{ color: 'var(--green)', fontWeight: 600 }}>Uploaded</span>
+                )}
+                {item.status === 'failed' && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ fontSize: 12, padding: '4px 10px' }}
+                    onClick={() => retryPostUpload(item)}
+                  >
+                    Retry
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </>
     );
   }
 
@@ -288,6 +370,7 @@ function CampaignWizardBody({
         />
       ) : (
         <CampaignStep2
+          campaignId={campaignId}
           serverErrors={serverErrors}
           onClearError={clearError}
           onSaveDraft={handleSaveDraft}
@@ -424,8 +507,32 @@ export function NewCampaignBrief() {
         active.setStatus(saved.status);
         active.setVersion(saved.version);
         active.setResultStatus(saved.status);
+        active.setSavedCampaignId(saved.id);
         active.setServerErrors({});
         active.setConflictState(null);
+
+        const queue = Array.isArray(data.f_campaignMediaQueue) ? data.f_campaignMediaQueue : [];
+        if (!active.isEdit && saved?.id && queue.length > 0) {
+          const initialUploads = queue.map((item) => ({
+            ...item,
+            status: 'uploading',
+            error: '',
+          }));
+          active.setPostUploads(initialUploads);
+          initialUploads.forEach((item) => {
+            advertiserApi
+              .uploadCampaignMedia(saved.id, item.category, item.file, item.uploadId)
+              .then(() => {
+                active.updatePostUpload(item.uploadId, { status: 'uploaded', error: '' });
+              })
+              .catch((uploadErr) => {
+                active.updatePostUpload(item.uploadId, {
+                  status: 'failed',
+                  error: apiErrorMessage(uploadErr, 'Upload failed. Please retry.'),
+                });
+              });
+          });
+        }
       }
       return true;
     } catch (err) {

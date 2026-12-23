@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ROUTES } from '@/lib/routes';
 import { RegisterProvider, RegisterShell, useRegister, SuccessScreen } from '@/features/register';
 import { Step1, Step2, Step3, /* Step4, Step5, */ Step6, Step7 } from './steps';
 import { useAuth } from '@/context/AuthContext';
+import { advertiserApi } from '@/features/advertiser/advertiserApi';
 import { mapAdvertiser } from '@/features/auth/registrationMappers';
 import { apiErrorMessage } from '@/lib/apiClient';
 import {
@@ -211,19 +212,97 @@ function validateSubmit({ data, showToast }) {
 
 const STEP_COMPONENTS = [Step1, Step2, Step3, /* Step4, Step5, */ Step6, Step7];
 
-function WizardBody() {
+function PostRegistrationUploads({ items, onUpdateItem }) {
+  const retryUpload = useCallback(
+    async (item) => {
+      onUpdateItem(item.category, { status: 'uploading', error: '' });
+      try {
+        await advertiserApi.uploadMedia(item.category, item.file, item.uploadId);
+        onUpdateItem(item.category, { status: 'uploaded', error: '' });
+      } catch (err) {
+        onUpdateItem(item.category, {
+          status: 'failed',
+          error: apiErrorMessage(err, 'Upload failed. Please retry.'),
+        });
+      }
+    },
+    [onUpdateItem],
+  );
+
+  if (!items.length) return null;
+
+  return (
+    <div
+      style={{
+        maxWidth: 460,
+        margin: '0 auto 20px',
+        padding: 16,
+        border: '1px solid var(--border)',
+        borderRadius: 12,
+        textAlign: 'left',
+        display: 'grid',
+        gap: 10,
+      }}
+    >
+      <div style={{ fontSize: 13, fontWeight: 600 }}>Brand File Uploads</div>
+      {items.map((item) => (
+        <div
+          key={item.category}
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 10,
+            fontSize: 12.5,
+          }}
+        >
+          <div>
+            <div>{item.label}</div>
+            <div style={{ color: 'var(--ink-faint)', fontSize: 11.5 }}>{item.file.name}</div>
+            {item.error && <div style={{ color: '#b91c1c', fontSize: 11.5 }}>{item.error}</div>}
+          </div>
+          {item.status === 'uploading' && <span>Uploading…</span>}
+          {item.status === 'uploaded' && (
+            <span style={{ color: 'var(--green)', fontWeight: 600 }}>Uploaded</span>
+          )}
+          {item.status === 'failed' && (
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ fontSize: 12, padding: '4px 10px' }}
+              onClick={() => retryUpload(item)}
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      ))}
+      {items.some((i) => i.status === 'failed') && (
+        <div style={{ fontSize: 11.5, color: 'var(--ink-faint)' }}>
+          Your account is already created. You can retry above or finish uploads later in{' '}
+          <strong>Dashboard → Settings</strong>.
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WizardBody({ uploadItems, onUpdateUploadItem }) {
   const { currentStep, submitted } = useRegister();
   if (submitted) {
     return (
-      <SuccessScreen
-        accent="var(--saffron)"
-        title="You're"
-        titleEm="all set"
-        desc="Your account is created and your requirement is submitted for review."
-        timeline={SUCCESS_TIMELINE}
-        dashboardTo={ROUTES.advertiserDashboard}
-        dashboardLabel="Go to My Dashboard"
-      />
+      <>
+        <SuccessScreen
+          accent="var(--saffron)"
+          title="You're"
+          titleEm="all set"
+          desc="Your account is created and your requirement is submitted for review."
+          timeline={SUCCESS_TIMELINE}
+          dashboardTo={ROUTES.advertiserDashboard}
+          dashboardLabel="Go to My Dashboard"
+        />
+        <PostRegistrationUploads items={uploadItems} onUpdateItem={onUpdateUploadItem} />
+      </>
     );
   }
   const Step = STEP_COMPONENTS[currentStep - 1];
@@ -271,6 +350,14 @@ function DraftAndAuthSync({ user }) {
 
 export function AdvertiserRegister() {
   const { registerAdvertiser, user } = useAuth();
+  const [uploadItems, setUploadItems] = useState([]);
+
+  const updateUploadItem = useCallback((category, patch) => {
+    setUploadItems((prev) =>
+      prev.map((item) => (item.category === category ? { ...item, ...patch } : item)),
+    );
+  }, []);
+
   const savedDraft = loadAdvertiserRegisterDraft(user?.id ?? null);
   const prefill = {
     ...(savedDraft?.fields || {}),
@@ -288,6 +375,49 @@ export function AdvertiserRegister() {
       clearAdvertiserRegisterDraft();
     } catch (err) {
       throw new Error(apiErrorMessage(err), { cause: err });
+    }
+
+    // Queue post-201 uploads so registration never re-runs (409) if an upload fails.
+    const makeUploadId = (prefix) =>
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    const queued = [];
+    const fileMappings = [
+      ['f_logoFile', 'LOGO', 'Brand Logo', 'logo'],
+      ['f_companyProfileFile', 'COMPANY_PROFILE', 'Company Profile / Brochure', 'doc'],
+      ['f_regCertificateFile', 'REG_CERTIFICATE', 'Company Registration Certificate', 'reg'],
+      ['f_msmeCertificateFile', 'MSME_CERTIFICATE', 'MSME Certificate', 'msme'],
+    ];
+    for (const [fieldKey, category, label, prefix] of fileMappings) {
+      if (data[fieldKey] instanceof File) {
+        queued.push({
+          category,
+          label,
+          file: data[fieldKey],
+          uploadId: makeUploadId(prefix),
+          status: 'uploading',
+          error: '',
+        });
+      }
+    }
+
+    if (queued.length > 0) {
+      setUploadItems(queued);
+      queued.forEach((item) => {
+        advertiserApi
+          .uploadMedia(item.category, item.file, item.uploadId)
+          .then(() => {
+            updateUploadItem(item.category, { status: 'uploaded', error: '' });
+          })
+          .catch((err) => {
+            updateUploadItem(item.category, {
+              status: 'failed',
+              error: apiErrorMessage(err, 'Upload failed. Please retry.'),
+            });
+          });
+      });
     }
   };
   return (
@@ -308,7 +438,7 @@ export function AdvertiserRegister() {
           cancelTo={ROUTES.advertisers}
           onCancel={clearAdvertiserRegisterDraft}
         >
-          <WizardBody />
+          <WizardBody uploadItems={uploadItems} onUpdateUploadItem={updateUploadItem} />
         </RegisterShell>
       </RegisterProvider>
     </div>

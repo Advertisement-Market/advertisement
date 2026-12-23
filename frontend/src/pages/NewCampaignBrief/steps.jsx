@@ -31,6 +31,7 @@ import {
   YesNoToggle,
   WarningBanner,
 } from '@/features/register';
+import { CampaignMediaSection } from './CampaignMediaSection';
 
 const TOTAL_STEPS = 2;
 
@@ -557,6 +558,7 @@ function AgencyPreferencePills() {
 }
 
 export function CampaignStep2({
+  campaignId,
   serverErrors = {},
   onClearError,
   onSaveDraft,
@@ -697,12 +699,27 @@ export function CampaignStep2({
       </FormSection>
 
       <FormSection
-        last
         title={<>Agency Preference {req && <span className="req">*</span>}</>}
         hint="select all that apply — Open to All clears specific filters"
       >
         <AgencyPreferencePills />
         <FieldError show={Boolean(serverErrors.agencyPref)} error={serverErrors.agencyPref} />
+      </FormSection>
+
+      <FormSection last title="Campaign Attachments">
+        <div
+          className="upload-section-title"
+          style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+        >
+          Brand &amp; Creative Assets
+          <span className="badge-optional">Optional</span>
+        </div>
+        <div className="form-hint" style={{ marginBottom: 12 }}>
+          {campaignId
+            ? 'Files upload immediately to this campaign brief.'
+            : 'Selected files upload automatically as soon as your campaign is saved.'}
+        </div>
+        <CampaignMediaSection campaignId={campaignId} />
       </FormSection>
 
       <div className="reg-nav campaign-wizard-nav">
