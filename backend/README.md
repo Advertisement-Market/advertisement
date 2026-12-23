@@ -391,7 +391,7 @@ The HomePage "Featured" section is backed by `BillboardShowcaseController` (pack
   hold covers today's date **in IST**; it is computed for all cards in one query.
 - Admins curate with `PATCH /api/admin/listings/{id}/featured` (`{"featured": true|false}`, field
   required). Only ACTIVE listings can be featured (`400 INVALID_STATUS_TRANSITION` otherwise).
-  The flag (`billboard_listings.is_featured`, migration V14) is cleared automatically whenever a
+  The flag (`billboard_listings.is_featured`, migration V16) is cleared automatically whenever a
   listing leaves ACTIVE — suspension, or re-review after an edit — so it must be re-featured
   explicitly once it is ACTIVE again.
 

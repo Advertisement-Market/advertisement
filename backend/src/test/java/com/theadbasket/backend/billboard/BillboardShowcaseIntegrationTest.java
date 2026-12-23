@@ -51,7 +51,7 @@ import com.theadbasket.backend.user.UserRepository;
 
 /**
  * End-to-end coverage of the public HomePage showcase and its admin curation (issue #96):
- * real Flyway schema (V14), security rules, JPQL queries and JSON redaction.
+ * real Flyway schema (V16), security rules, JPQL queries and JSON redaction.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

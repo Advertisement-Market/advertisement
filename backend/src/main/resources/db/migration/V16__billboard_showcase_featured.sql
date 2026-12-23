@@ -1,4 +1,4 @@
--- Migration: V14__billboard_showcase_featured.sql
+-- Migration: V16__billboard_showcase_featured.sql
 -- Description: Editorial "featured" flag for the public HomePage billboard showcase (issue #96),
 --              plus indexes for the public showcase query. Portable across PostgreSQL and H2
 --              (PostgreSQL mode).
