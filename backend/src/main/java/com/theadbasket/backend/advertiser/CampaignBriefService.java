@@ -50,16 +50,19 @@ public class CampaignBriefService {
     private final UserRepository userRepository;
     private final CampaignBriefMapper campaignBriefMapper;
     private final Validator validator;
+    private final CampaignMediaService campaignMediaService;
 
     public CampaignBriefService(
             CampaignBriefRepository campaignBriefRepository,
             UserRepository userRepository,
             CampaignBriefMapper campaignBriefMapper,
-            Validator validator) {
+            Validator validator,
+            CampaignMediaService campaignMediaService) {
         this.campaignBriefRepository = campaignBriefRepository;
         this.userRepository = userRepository;
         this.campaignBriefMapper = campaignBriefMapper;
         this.validator = validator;
+        this.campaignMediaService = campaignMediaService;
     }
 
     @Transactional(readOnly = true)
@@ -171,6 +174,7 @@ public class CampaignBriefService {
                     campaignId, userId, brief.getStatus());
             throw new ConflictException(ErrorCode.CAMPAIGN_DELETE_NOT_ALLOWED);
         }
+        campaignMediaService.deleteAllMediaForBrief(campaignId);
         campaignBriefRepository.delete(brief);
         log.info("Deleted draft campaign brief id={} for user id={}", campaignId, userId);
     }

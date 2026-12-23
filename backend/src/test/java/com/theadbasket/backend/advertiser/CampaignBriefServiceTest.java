@@ -3,6 +3,7 @@ package com.theadbasket.backend.advertiser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -29,14 +30,17 @@ import jakarta.validation.Validator;
 class CampaignBriefServiceTest {
 
     private CampaignBriefRepository briefRepository;
+    private CampaignMediaService campaignMediaService;
     private CampaignBriefService service;
 
     @BeforeEach
     void setUp() {
         briefRepository = mock(CampaignBriefRepository.class);
         UserRepository userRepository = mock(UserRepository.class);
+        campaignMediaService = mock(CampaignMediaService.class);
         Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
-        service = new CampaignBriefService(briefRepository, userRepository, new CampaignBriefMapper(), validator);
+        service = new CampaignBriefService(
+                briefRepository, userRepository, new CampaignBriefMapper(), validator, campaignMediaService);
     }
 
     private CampaignBrief briefWith(CampaignStatus status, long version) throws Exception {
@@ -115,5 +119,17 @@ class CampaignBriefServiceTest {
                 .isInstanceOf(ConflictException.class)
                 .extracting(ex -> ((ConflictException) ex).getErrorCode())
                 .isEqualTo(ErrorCode.CAMPAIGN_VERSION_CONFLICT);
+    }
+
+    @Test
+    void deleteDraftRemovesMediaBeforeDeletingBrief() throws Exception {
+        CampaignBrief draft = briefWith(CampaignStatus.DRAFT, 0L);
+        when(briefRepository.findByIdAndUserId(15L, 1L)).thenReturn(Optional.of(draft));
+
+        service.deleteDraft(1L, 15L);
+
+        var order = inOrder(campaignMediaService, briefRepository);
+        order.verify(campaignMediaService).deleteAllMediaForBrief(15L);
+        order.verify(briefRepository).delete(draft);
     }
 }

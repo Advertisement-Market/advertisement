@@ -12,4 +12,6 @@ public interface CampaignBriefMediaRepository extends JpaRepository<CampaignBrie
     Optional<CampaignBriefMedia> findByIdAndBriefId(Long id, Long briefId);
 
     Optional<CampaignBriefMedia> findByBriefIdAndUploadId(Long briefId, String uploadId);
+
+    long countByBriefIdAndCategory(Long briefId, CampaignMediaCategory category);
 }

@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.theadbasket.backend.advertiser.dto.CampaignMediaResponse;
 import com.theadbasket.backend.common.error.ErrorCode;
 import com.theadbasket.backend.common.exception.BadRequestException;
+import com.theadbasket.backend.common.exception.ConflictException;
 import com.theadbasket.backend.common.exception.ResourceNotFoundException;
 import com.theadbasket.backend.common.storage.FileStorageService;
 import com.theadbasket.backend.common.storage.ObjectStore;
@@ -66,6 +67,9 @@ public class CampaignMediaService {
         }
 
         CampaignBrief brief = loadOwnedBrief(userId, campaignId);
+        if (!brief.getStatus().isEditable()) {
+            throw new ConflictException(ErrorCode.CAMPAIGN_NOT_EDITABLE);
+        }
         String uploadId = (clientUploadId != null && !clientUploadId.isBlank())
                 ? clientUploadId.trim()
                 : UUID.randomUUID().toString();
@@ -79,6 +83,11 @@ public class CampaignMediaService {
             log.debug("Returning idempotent campaign media id={} for brief id={}",
                     existing.get().getId(), brief.getId());
             return CampaignMediaResponse.from(existing.get());
+        }
+
+        long currentCount = mediaRepository.countByBriefIdAndCategory(brief.getId(), category);
+        if (currentCount >= category.maxCount()) {
+            throw new BadRequestException(ErrorCode.MEDIA_CAP_EXCEEDED, category.name(), category.maxCount());
         }
 
         String subDir = category.isPrivate()
@@ -112,6 +121,9 @@ public class CampaignMediaService {
     @Transactional
     public void deleteMedia(Long userId, Long campaignId, Long mediaId) {
         CampaignBrief brief = loadOwnedBrief(userId, campaignId);
+        if (!brief.getStatus().isEditable()) {
+            throw new ConflictException(ErrorCode.CAMPAIGN_NOT_EDITABLE);
+        }
         CampaignBriefMedia media = mediaRepository.findByIdAndBriefId(mediaId, brief.getId())
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.MEDIA_NOT_FOUND));
         String key = media.getStorageKey();

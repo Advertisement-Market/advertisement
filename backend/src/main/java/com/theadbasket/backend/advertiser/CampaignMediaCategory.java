@@ -4,12 +4,12 @@ package com.theadbasket.backend.advertiser;
  * Supported media and document categories for a {@link CampaignBrief}.
  */
 public enum CampaignMediaCategory {
-    IMAGES(false, StorageKind.IMAGE),
-    PRODUCT_BROCHURE(true, StorageKind.DOCUMENT),
-    BRAND_GUIDELINES(true, StorageKind.DOCUMENT),
-    VIDEO(false, StorageKind.VIDEO),
-    DESIGN_FILES(true, StorageKind.DOCUMENT),
-    ADDITIONAL_DOCS(true, StorageKind.DOCUMENT);
+    IMAGES(false, StorageKind.IMAGE, 10),
+    PRODUCT_BROCHURE(true, StorageKind.DOCUMENT, 5),
+    BRAND_GUIDELINES(true, StorageKind.DOCUMENT, 5),
+    VIDEO(false, StorageKind.VIDEO, 3),
+    DESIGN_FILES(true, StorageKind.DOCUMENT, 5),
+    ADDITIONAL_DOCS(true, StorageKind.DOCUMENT, 5);
 
     public enum StorageKind {
         IMAGE,
@@ -19,10 +19,12 @@ public enum CampaignMediaCategory {
 
     private final boolean isPrivate;
     private final StorageKind storageKind;
+    private final int maxCount;
 
-    CampaignMediaCategory(boolean isPrivate, StorageKind storageKind) {
+    CampaignMediaCategory(boolean isPrivate, StorageKind storageKind, int maxCount) {
         this.isPrivate = isPrivate;
         this.storageKind = storageKind;
+        this.maxCount = maxCount;
     }
 
     public boolean isPrivate() {
@@ -31,5 +33,9 @@ public enum CampaignMediaCategory {
 
     public StorageKind storageKind() {
         return storageKind;
+    }
+
+    public int maxCount() {
+        return maxCount;
     }
 }

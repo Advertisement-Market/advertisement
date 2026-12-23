@@ -18,6 +18,8 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import com.theadbasket.backend.advertiser.dto.CampaignMediaResponse;
 import com.theadbasket.backend.common.error.ErrorCode;
+import com.theadbasket.backend.common.exception.BadRequestException;
+import com.theadbasket.backend.common.exception.ConflictException;
 import com.theadbasket.backend.common.exception.ResourceNotFoundException;
 import com.theadbasket.backend.common.storage.FileStorageService;
 
@@ -37,7 +39,12 @@ class CampaignMediaServiceTest {
     }
 
     private CampaignBrief briefWithId(long id) throws Exception {
+        return briefWithId(id, CampaignStatus.DRAFT);
+    }
+
+    private CampaignBrief briefWithId(long id, CampaignStatus status) throws Exception {
         CampaignBrief brief = new CampaignBrief();
+        brief.setStatus(status);
         Field f = CampaignBrief.class.getDeclaredField("id");
         f.setAccessible(true);
         f.set(brief, id);
@@ -108,5 +115,38 @@ class CampaignMediaServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .extracting(ex -> ((ResourceNotFoundException) ex).getErrorCode())
                 .isEqualTo(ErrorCode.CAMPAIGN_NOT_FOUND);
+    }
+
+    @Test
+    void uploadRejectsWhenCategoryCapExceeded() throws Exception {
+        CampaignBrief brief = briefWithId(21L);
+        when(briefRepository.findByIdAndUserId(21L, 5L)).thenReturn(Optional.of(brief));
+        when(mediaRepository.findByBriefIdAndUploadId(eq(21L), any())).thenReturn(Optional.empty());
+        when(mediaRepository.countByBriefIdAndCategory(21L, CampaignMediaCategory.VIDEO))
+                .thenReturn((long) CampaignMediaCategory.VIDEO.maxCount());
+
+        assertThatThrownBy(() -> service.uploadMedia(5L, 21L, CampaignMediaCategory.VIDEO,
+                new MockMultipartFile("file", "reel.mp4", "video/mp4", new byte[]{2}), "u-cap"))
+                .isInstanceOf(BadRequestException.class)
+                .extracting(ex -> ((BadRequestException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.MEDIA_CAP_EXCEEDED);
+        verify(fileStorageService, never()).storeVideo(any(), any(), any());
+    }
+
+    @Test
+    void uploadAndDeleteRejectNonEditableCampaign() throws Exception {
+        CampaignBrief active = briefWithId(22L, CampaignStatus.ACTIVE);
+        when(briefRepository.findByIdAndUserId(22L, 5L)).thenReturn(Optional.of(active));
+
+        assertThatThrownBy(() -> service.uploadMedia(5L, 22L, CampaignMediaCategory.IMAGES,
+                new MockMultipartFile("file", "hero.png", "image/png", new byte[]{1}), "u-active"))
+                .isInstanceOf(ConflictException.class)
+                .extracting(ex -> ((ConflictException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.CAMPAIGN_NOT_EDITABLE);
+
+        assertThatThrownBy(() -> service.deleteMedia(5L, 22L, 1L))
+                .isInstanceOf(ConflictException.class)
+                .extracting(ex -> ((ConflictException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.CAMPAIGN_NOT_EDITABLE);
     }
 }
