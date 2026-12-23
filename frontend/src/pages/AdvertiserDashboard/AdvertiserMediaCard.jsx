@@ -266,9 +266,19 @@ export function AdvertiserMediaCard() {
                     }
                   />
                   {doc && (
-                    <a href={doc.url} target="_blank" rel="noreferrer" className="btn-ghost">
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={async () => {
+                        try {
+                          await advertiserApi.openPrivateMedia(doc.url);
+                        } catch (err) {
+                          showToast(apiErrorMessage(err, 'Could not open document.'), 'error');
+                        }
+                      }}
+                    >
                       View
-                    </a>
+                    </button>
                   )}
                   <button
                     type="button"

@@ -63,4 +63,15 @@ export const advertiserApi = {
   },
   deleteCampaignMedia: (campaignId, mediaId) =>
     api.delete(`/api/advertiser/campaigns/${campaignId}/media/${mediaId}`),
+
+  /**
+   * Fetches a private media/document URL via Axios (so Authorization: Bearer <jwt>
+   * is attached) and opens the resulting blob in a new tab.
+   */
+  openPrivateMedia: async (url) => {
+    const res = await api.get(url, { responseType: 'blob' });
+    const blobUrl = URL.createObjectURL(res.data);
+    window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+  },
 };

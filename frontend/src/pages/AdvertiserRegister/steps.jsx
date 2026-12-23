@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { ROUTES } from '@/lib/routes';
 import * as v from '@/lib/validators';
@@ -245,6 +245,32 @@ function DocUploadZone({
   const storedVal = fieldName ? field(fieldName) : null;
   const file = fieldName ? (storedVal instanceof File ? storedVal : null) : localFile;
 
+  const isImageFile = Boolean(
+    file &&
+      (file.type?.startsWith('image/') || /\.(jpg|jpeg|png)$/i.test(file.name || '')),
+  );
+  const previewUrl = useMemo(
+    () =>
+      file && typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(file) : '',
+    [file],
+  );
+  useEffect(() => {
+    if (!previewUrl) return undefined;
+    return () => {
+      URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const removeFile = (e) => {
+    e.stopPropagation();
+    if (fieldName) {
+      setField(fieldName, null);
+    } else {
+      setLocalFile(null);
+    }
+    if (inputRef.current) inputRef.current.value = '';
+  };
+
   const pickFile = (f) => {
     if (!f) return;
     if (maxBytes && f.size > maxBytes) {
@@ -289,13 +315,41 @@ function DocUploadZone({
           pickFile(e.dataTransfer.files?.[0]);
         }}
       >
-        <div className="upload-icon">{icon}</div>
+        {file && isImageFile && previewUrl ? (
+          <img
+            src={previewUrl}
+            alt={`${file.name} preview`}
+            style={{
+              maxHeight: 120,
+              maxWidth: '100%',
+              objectFit: 'contain',
+              borderRadius: 8,
+              border: '1px solid var(--border)',
+              background: '#fff',
+              marginBottom: 8,
+            }}
+          />
+        ) : (
+          <div className="upload-icon">{icon}</div>
+        )}
         <div className="upload-title">{file ? file.name : 'Drag & drop or click to browse'}</div>
         <div className="upload-instruction">
           {file ? `${(file.size / 1024).toFixed(0)} KB · Ready` : instruction}
         </div>
         <div className="upload-sub">{formatHint}</div>
-        <div className="upload-actions">
+        <div className="upload-actions" style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {file && previewUrl && (
+            <button
+              type="button"
+              className="upload-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                window.open(previewUrl, '_blank', 'noopener,noreferrer');
+              }}
+            >
+              Preview
+            </button>
+          )}
           <button
             type="button"
             className="upload-btn primary"
@@ -306,6 +360,16 @@ function DocUploadZone({
           >
             {file ? 'Replace File' : 'Browse File'}
           </button>
+          {file && (
+            <button
+              type="button"
+              className="upload-btn"
+              style={{ color: '#b91c1c' }}
+              onClick={removeFile}
+            >
+              Remove
+            </button>
+          )}
         </div>
       </div>
     </div>

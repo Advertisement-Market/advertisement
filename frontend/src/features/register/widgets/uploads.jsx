@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { useRegister } from '../RegisterContext';
 
@@ -47,6 +47,17 @@ export function LogoUpload({
 
   const storedVal = fieldName ? field(fieldName) : null;
   const file = fieldName ? (storedVal instanceof File ? storedVal : null) : localFile;
+
+  const previewUrl = useMemo(
+    () => (file && typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(file) : ''),
+    [file],
+  );
+  useEffect(() => {
+    if (!previewUrl) return undefined;
+    return () => {
+      URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const onFile = (f) => {
     if (!f) return;
@@ -98,15 +109,22 @@ export function LogoUpload({
         <div
           className="upload-icon"
           style={{
-            width: 40,
-            height: 40,
+            width: 48,
+            height: 48,
             borderRadius: 10,
             flexShrink: 0,
             margin: 0,
+            overflow: 'hidden',
             ...(file ? { background: 'rgba(5,150,105,0.15)', color: 'var(--green)' } : null),
           }}
         >
-          {file ? (
+          {file && previewUrl ? (
+            <img
+              src={previewUrl}
+              alt={`${file.name} preview`}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            />
+          ) : file ? (
             <svg
               width="18"
               height="18"

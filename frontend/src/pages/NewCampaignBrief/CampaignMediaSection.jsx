@@ -4,6 +4,7 @@ import { MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from '@/lib/conf
 import { apiErrorMessage } from '@/lib/apiClient';
 import { useRegister } from '@/features/register';
 import { UploadZone } from '../OwnerRegister/widgets';
+import { ImageLightboxModal } from '@/components/ui/ImageLightboxModal/ImageLightboxModal';
 
 const icon = (paths) => (
   <svg
@@ -157,9 +158,76 @@ export function CampaignMediaSection({ campaignId }) {
   const isEdit = Boolean(campaignId);
   const [serverItems, setServerItems] = useState([]);
   const [loading, setLoading] = useState(isEdit);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
 
   const rawQueue = field('f_campaignMediaQueue');
   const queuedItems = Array.isArray(rawQueue) ? rawQueue : [];
+
+  const isPdfEntry = (entry) => {
+    const file = entry?.file;
+    const type = entry?.contentType || file?.type || '';
+    const name = entry?.originalName || file?.name || '';
+    return type === 'application/pdf' || /\.pdf$/i.test(name);
+  };
+
+  const lightboxItems = [
+    ...serverItems
+      .filter((m) => !isPdfEntry(m))
+      .map((m) => ({
+        id: m.id,
+        url: m.url,
+        name: m.originalName,
+        originalName: m.originalName,
+        contentType: m.contentType,
+        fileSizeBytes: m.fileSizeBytes,
+        category: m.category,
+        isExisting: true,
+      })),
+    ...(isEdit
+      ? []
+      : queuedItems
+          .filter((q) => !isPdfEntry(q))
+          .map((q) => ({
+            id: q.uploadId,
+            uploadId: q.uploadId,
+            file: q.file,
+            name: q.file?.name,
+            originalName: q.file?.name,
+            contentType: q.file?.type,
+            category: q.category,
+            isExisting: false,
+          }))),
+  ];
+
+  const handlePreviewItem = async (item) => {
+    if (!item) return;
+    if (isPdfEntry(item)) {
+      if (item.url) {
+        try {
+          await advertiserApi.openPrivateMedia(item.url);
+        } catch (err) {
+          showToast(apiErrorMessage(err, 'Could not open document preview.'), 'error');
+        }
+      } else if (item.file && typeof URL !== 'undefined' && URL.createObjectURL) {
+        const blobUrl = URL.createObjectURL(item.file);
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+      }
+      return;
+    }
+
+    const idx = lightboxItems.findIndex(
+      (candidate) =>
+        (item.id && candidate.id === item.id) ||
+        (item.uploadId && candidate.uploadId === item.uploadId) ||
+        (item.file && candidate.file === item.file),
+    );
+    if (idx >= 0) {
+      setLightboxIndex(idx);
+      setLightboxOpen(true);
+    }
+  };
 
   useEffect(() => {
     if (!isEdit) return undefined;
@@ -294,9 +362,17 @@ export function CampaignMediaSection({ campaignId }) {
             onChange={(next) => handleZoneChange(slot, next)}
             existingFiles={existingForSlot}
             onRemoveExisting={handleRemoveExisting}
+            onPreviewItem={handlePreviewItem}
           />
         );
       })}
+
+      <ImageLightboxModal
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        items={lightboxItems}
+        initialIndex={lightboxIndex}
+      />
     </div>
   );
 }

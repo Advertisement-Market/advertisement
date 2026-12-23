@@ -9,6 +9,7 @@ vi.mock('@/features/advertiser/advertiserApi', () => ({
     getMedia: vi.fn(),
     uploadMedia: vi.fn(),
     deleteMedia: vi.fn(),
+    openPrivateMedia: vi.fn(),
   },
 }));
 
@@ -52,7 +53,8 @@ describe('AdvertiserMediaCard', () => {
     renderCard();
     expect(await screen.findByText(/brand\.png/)).toBeTruthy();
     expect(screen.getByText(/deck\.pdf/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'View' }).getAttribute('href')).toBe(
+    fireEvent.click(screen.getByRole('button', { name: 'View' }));
+    expect(advertiserApi.openPrivateMedia).toHaveBeenCalledWith(
       '/api/advertiser/profile/media/2/raw',
     );
   });
