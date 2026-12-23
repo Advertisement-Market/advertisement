@@ -3,6 +3,7 @@ package com.theadbasket.backend.advertiser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -68,7 +69,7 @@ class AdvertiserMediaServiceTest {
         when(mediaRepository.findByProfileIdAndUploadId(7L, "up-1")).thenReturn(Optional.empty());
         when(mediaRepository.findByProfileIdAndCategory(7L, AdvertiserMediaCategory.LOGO))
                 .thenReturn(Optional.empty());
-        when(fileStorageService.storeImage(eq("advertisers/7"), any(), eq("logo.png")))
+        when(fileStorageService.storeImage(eq("advertisers/7"), any(), any(String.class)))
                 .thenReturn(new FileStorageService.StoredFile(
                         "advertisers/7/abc.jpg", "logo.png", "image/jpeg", 2048L, 400, 400));
         when(mediaRepository.saveAndFlush(any(AdvertiserMedia.class))).thenAnswer(inv -> {
@@ -86,6 +87,8 @@ class AdvertiserMediaServiceTest {
         assertThat(res.category()).isEqualTo("LOGO");
         assertThat(res.isPrivate()).isFalse();
         assertThat(res.url()).isEqualTo("/api/media/advertisers/7/abc.jpg");
+        verify(fileStorageService).storeImage(
+                eq("advertisers/7"), any(), argThat(name -> name != null && !name.equals("logo.png")));
     }
 
     @Test
@@ -97,7 +100,7 @@ class AdvertiserMediaServiceTest {
         when(mediaRepository.findByProfileIdAndUploadId(7L, "up-2")).thenReturn(Optional.empty());
         when(mediaRepository.findByProfileIdAndCategory(7L, AdvertiserMediaCategory.COMPANY_PROFILE))
                 .thenReturn(Optional.of(existing));
-        when(fileStorageService.storeDocument(eq("private/advertisers/7"), any(), eq("deck.pdf")))
+        when(fileStorageService.storeDocument(eq("private/advertisers/7"), any(), any(String.class)))
                 .thenReturn(new FileStorageService.StoredFile(
                         "private/advertisers/7/new.pdf", "deck.pdf", "application/pdf", 5000L, null, null));
         when(mediaRepository.saveAndFlush(any(AdvertiserMedia.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -108,6 +111,8 @@ class AdvertiserMediaServiceTest {
 
         assertThat(res.isPrivate()).isTrue();
         assertThat(res.url()).isEqualTo("/api/advertiser/profile/media/10/raw");
+        verify(fileStorageService).storeDocument(
+                eq("private/advertisers/7"), any(), argThat(name -> name != null && !name.equals("deck.pdf")));
         verify(fileStorageService).deleteQuietly("private/advertisers/7/old.pdf");
     }
 

@@ -3,6 +3,7 @@ package com.theadbasket.backend.advertiser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -64,13 +65,13 @@ class CampaignMediaServiceTest {
             return m;
         });
 
-        when(fileStorageService.storeImage(eq("campaigns/21"), any(), eq("hero.png")))
+        when(fileStorageService.storeImage(eq("campaigns/21"), any(), any(String.class)))
                 .thenReturn(new FileStorageService.StoredFile(
                         "campaigns/21/hero.jpg", "hero.png", "image/jpeg", 1024L, 800, 600));
-        when(fileStorageService.storeVideo(eq("campaigns/21"), any(), eq("reel.mp4")))
+        when(fileStorageService.storeVideo(eq("campaigns/21"), any(), any(String.class)))
                 .thenReturn(new FileStorageService.StoredFile(
                         "campaigns/21/reel.mp4", "reel.mp4", "video/mp4", 4096L, null, null));
-        when(fileStorageService.storeDocument(eq("private/campaigns/21"), any(), eq("guide.pdf")))
+        when(fileStorageService.storeDocument(eq("private/campaigns/21"), any(), any(String.class)))
                 .thenReturn(new FileStorageService.StoredFile(
                         "private/campaigns/21/guide.pdf", "guide.pdf", "application/pdf", 2048L, null, null));
 
@@ -85,6 +86,12 @@ class CampaignMediaServiceTest {
         assertThat(vid.url()).isEqualTo("/api/media/campaigns/21/reel.mp4");
         assertThat(doc.isPrivate()).isTrue();
         assertThat(doc.url()).isEqualTo("/api/advertiser/campaigns/21/media/100/raw");
+        verify(fileStorageService).storeImage(
+                eq("campaigns/21"), any(), argThat(name -> name != null && !name.equals("hero.png")));
+        verify(fileStorageService).storeVideo(
+                eq("campaigns/21"), any(), argThat(name -> name != null && !name.equals("reel.mp4")));
+        verify(fileStorageService).storeDocument(
+                eq("private/campaigns/21"), any(), argThat(name -> name != null && !name.equals("guide.pdf")));
     }
 
     @Test

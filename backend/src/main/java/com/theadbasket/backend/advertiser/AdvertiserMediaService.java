@@ -85,9 +85,10 @@ public class AdvertiserMediaService {
                 ? "private/advertisers/" + profileId
                 : "advertisers/" + profileId;
 
+        String preferredFilename = UUID.randomUUID().toString();
         FileStorageService.StoredFile stored = category == AdvertiserMediaCategory.LOGO
-                ? fileStorageService.storeImage(subDir, file, file.getOriginalFilename())
-                : fileStorageService.storeDocument(subDir, file, file.getOriginalFilename());
+                ? fileStorageService.storeImage(subDir, file, preferredFilename)
+                : fileStorageService.storeDocument(subDir, file, preferredFilename);
 
         TransactionStorageCleanup.deleteOnRollback(fileStorageService, stored.storageKey());
 

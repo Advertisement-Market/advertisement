@@ -94,10 +94,11 @@ public class CampaignMediaService {
                 ? "private/campaigns/" + brief.getId()
                 : "campaigns/" + brief.getId();
 
+        String preferredFilename = UUID.randomUUID().toString();
         FileStorageService.StoredFile stored = switch (category.storageKind()) {
-            case IMAGE -> fileStorageService.storeImage(subDir, file, file.getOriginalFilename());
-            case VIDEO -> fileStorageService.storeVideo(subDir, file, file.getOriginalFilename());
-            case DOCUMENT -> fileStorageService.storeDocument(subDir, file, file.getOriginalFilename());
+            case IMAGE -> fileStorageService.storeImage(subDir, file, preferredFilename);
+            case VIDEO -> fileStorageService.storeVideo(subDir, file, preferredFilename);
+            case DOCUMENT -> fileStorageService.storeDocument(subDir, file, preferredFilename);
         };
 
         TransactionStorageCleanup.deleteOnRollback(fileStorageService, stored.storageKey());
