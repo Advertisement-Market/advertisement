@@ -1852,6 +1852,11 @@
     background: rgba(254, 242, 242, 0.7);
     color: #991b1b;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .lc-skel {
+      animation: none;
+    }
+  }
 
   /* ══════════════════════════════════════════
      SPLIT — TENDERS + AGENCIES — cream bg
