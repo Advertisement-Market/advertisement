@@ -9,7 +9,7 @@
   - `backend/src/main/java/com/theadbasket/backend/owner` (entity flag, repository query, admin endpoint, `AdminFeaturedRequest`)
   - `backend/src/main/java/com/theadbasket/backend/availability` (batch availability query)
   - `backend/src/main/java/com/theadbasket/backend/config/SecurityConfig.java`
-  - `backend/src/main/resources/db/migration/V14__billboard_showcase_featured.sql`
+  - `backend/src/main/resources/db/migration/V16__billboard_showcase_featured.sql`
 
 ---
 
@@ -113,7 +113,8 @@
 
 ## 4. Database & Storage Changes
 
-- **Flyway Migration Script:** `V14__billboard_showcase_featured.sql`
+- **Flyway Migration Script:** `V16__billboard_showcase_featured.sql`
+  - Originally authored as `V14`; renumbered to `V16` after `V14__campaign_brief_traffic_audience_lov.sql` (#144) and `V15__advertiser_media.sql` (#145) merged to `master`, because duplicate versions stop Flyway at startup. The script content is unchanged, and the migration is recorded in the [migration ledger](../architecture/database-migrations.md).
 - **Tables Modified / Created:** `billboard_listings` gains `is_featured BOOLEAN NOT NULL DEFAULT FALSE`.
 - **Index Additions & Query Impact:**
   - `idx_billboard_listings_status_featured (status, is_featured, created_ts DESC)` serves the showcase query (`WHERE status = 'ACTIVE' ORDER BY is_featured DESC, created_ts DESC`).
