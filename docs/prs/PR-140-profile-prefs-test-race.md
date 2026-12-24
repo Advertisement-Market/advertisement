@@ -1,13 +1,14 @@
-# PR #140 — Fix CI-only races in the Owner Profile notification-preference and Owner Register lost-201 tests
+# PR #140 — Fix CI-only races in the Owner Profile notification-preference tests (and analysis of the Owner Register lost-201 race)
 
 - **Module / Route:** `frontend/src/pages/OwnerDashboard` (Profile tab), `frontend/src/pages/OwnerRegister` (registration wizard)
 - **Files changed (test only):**
   - `frontend/src/pages/OwnerDashboard/OwnerDashboard.profileApi.test.jsx`
-  - `frontend/src/pages/OwnerRegister/OwnerRegister.test.jsx`
 
-This PR fixes two independent intermittent CI failures. Part A covers the Owner
-Profile notification-preference tests and Part B covers the Owner Register
-lost-201 re-login test. Neither change touches component code.
+This PR investigated two independent intermittent CI failures. Part A fixes the
+Owner Profile notification-preference tests. Part B documents the root cause of
+the Owner Register lost-201 re-login failure; its code change was superseded by
+an equivalent fix that merged to `master` first (see Part B, "Resolution"). No
+component code is touched.
 
 ## Part A — Owner Profile notification preferences
 
@@ -114,7 +115,19 @@ test passed only when the click ran before React committed that update, while
 the wizard still held the earlier data. On a slower CI runner the update
 committed first, and the test failed.
 
-### Change (test only, no component code touched)
+### Resolution: superseded by the fix on `master`
+
+While this PR was open, `master` received commit `befd5a5`
+("test(owner): fix Lost201Harness race with DraftAndAuthSync identity reset"),
+which fixes the same race differently: after the identity switch it unmounts the
+wizard and mounts a fresh one for the second lost-201 scenario. When `master`
+was merged into this branch the two edits conflicted, and the conflict was
+resolved in favour of `master`, so `OwnerRegister.test.jsx` on this branch is now
+identical to `master` and this PR no longer changes it.
+
+The change originally proposed here is kept below for reference.
+
+### Originally proposed change (not merged)
 
 - Seed a saved draft for the newly signed-in account with
   `saveOwnerRegisterDraft(validRegistrationData, 99)`, so the identity
@@ -125,7 +138,7 @@ committed first, and the test failed.
   never persisted in drafts), tick it again, and confirm the submit button is
   enabled before clicking, as a real user would.
 
-### Verification
+### Verification of the original analysis
 
 - **Reproduced the failure deterministically:** with the original test steps
   and the sign-in committed before the second click, the case failed 10 of 10
