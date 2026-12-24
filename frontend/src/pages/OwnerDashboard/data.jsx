@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
+import { DEFAULT_BILLBOARD_TYPES } from '@/features/billboard/billboardTypes';
 /* Data + icons for the owner dashboard (from templates/owner-dashboard.html). */
 
 const I = (props) => (
@@ -482,16 +483,8 @@ export const dayKey = (y, m, d) => {
   return `${y}-${pad(m + 1)}-${pad(d)}`;
 };
 
-export const DEFAULT_BILLBOARD_TYPES = [
-  { code: 'LED_DIGITAL', label: 'LED Digital' },
-  { code: 'STATIC_HOARDING', label: 'Static Hoarding' },
-  { code: 'UNIPOLE', label: 'Unipole' },
-  { code: 'GANTRY', label: 'Gantry' },
-  { code: 'BUS_SHELTER', label: 'Bus Shelter' },
-  { code: 'KIOSK', label: 'Kiosk' },
-  { code: 'DIGITAL_SCREEN', label: 'Digital Screen' },
-  { code: 'OTHER', label: 'Other' },
-];
+// Moved to the shared billboard feature module; re-exported here for existing imports.
+export { DEFAULT_BILLBOARD_TYPES };
 
 export const resolveInitialType = (val) => {
   if (!val) return 'LED_DIGITAL';

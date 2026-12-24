@@ -2,6 +2,7 @@
    Icons are inline SVGs copied verbatim from index.html's `.opt-icon` markup.
    This module exports data (with embedded JSX icons), not components. */
 /* eslint-disable react-refresh/only-export-components */
+import { DEFAULT_BILLBOARD_TYPES } from '@/features/billboard/billboardTypes';
 
 const OptIcon = ({ children }) => (
   <svg
@@ -85,81 +86,99 @@ const PinIcon = (
   </OptIcon>
 );
 
-export const BILLBOARD_TYPE_OPTIONS = [
-  { value: '', label: 'All formats', icon: GridIcon },
-  {
-    value: 'Static Hoarding',
-    label: 'Static Hoarding',
-    icon: (
-      <OptIcon>
-        <rect x="2" y="3" width="20" height="13" rx="2" />
-        <path d="M12 16v5M8 21h8" />
-      </OptIcon>
-    ),
-  },
-  {
-    value: 'LED Digital',
-    label: 'LED Digital',
-    icon: (
-      <OptIcon>
-        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-      </OptIcon>
-    ),
-  },
-  {
-    value: 'Unipole',
-    label: 'Unipole',
-    icon: (
-      <OptIcon>
-        <path d="M4 4h13v9H4z" />
-        <line x1="10" y1="13" x2="10" y2="21" />
-        <line x1="7" y1="21" x2="13" y2="21" />
-      </OptIcon>
-    ),
-  },
-  {
-    value: 'Gantry',
-    label: 'Gantry',
-    icon: (
-      <OptIcon>
-        <path d="M3 9h18M3 9v10M21 9v10M3 9l3-5h12l3 5" />
-        <line x1="9" y1="9" x2="9" y2="19" />
-        <line x1="15" y1="9" x2="15" y2="19" />
-      </OptIcon>
-    ),
-  },
-  {
-    value: 'Bus Shelter',
-    label: 'Bus Shelter',
-    icon: (
-      <OptIcon>
-        <rect x="1" y="7" width="22" height="12" rx="2" />
-        <path d="M7 7V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2" />
-        <circle cx="7" cy="22" r="1" />
-        <circle cx="17" cy="22" r="1" />
-      </OptIcon>
-    ),
-  },
-  {
-    value: 'Building Wrap',
-    label: 'Building Wrap',
-    icon: (
-      <OptIcon>
-        <path d="M3 21h18M5 21V7l7-4 7 4v14" />
-        <path d="M9 21v-6h6v6" />
-      </OptIcon>
-    ),
-  },
-];
+/** Icon per canonical billboard type code (backend `BillboardType`). */
+const BILLBOARD_TYPE_ICONS = {
+  STATIC_HOARDING: (
+    <OptIcon>
+      <rect x="2" y="3" width="20" height="13" rx="2" />
+      <path d="M12 16v5M8 21h8" />
+    </OptIcon>
+  ),
+  LED_DIGITAL: (
+    <OptIcon>
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+    </OptIcon>
+  ),
+  UNIPOLE: (
+    <OptIcon>
+      <path d="M4 4h13v9H4z" />
+      <line x1="10" y1="13" x2="10" y2="21" />
+      <line x1="7" y1="21" x2="13" y2="21" />
+    </OptIcon>
+  ),
+  GANTRY: (
+    <OptIcon>
+      <path d="M3 9h18M3 9v10M21 9v10M3 9l3-5h12l3 5" />
+      <line x1="9" y1="9" x2="9" y2="19" />
+      <line x1="15" y1="9" x2="15" y2="19" />
+    </OptIcon>
+  ),
+  BUS_SHELTER: (
+    <OptIcon>
+      <rect x="1" y="7" width="22" height="12" rx="2" />
+      <path d="M7 7V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2" />
+      <circle cx="7" cy="22" r="1" />
+      <circle cx="17" cy="22" r="1" />
+    </OptIcon>
+  ),
+  KIOSK: (
+    <OptIcon>
+      <rect x="7" y="2" width="10" height="15" rx="1.5" />
+      <path d="M12 17v4M8 21h8" />
+    </OptIcon>
+  ),
+  DIGITAL_SCREEN: (
+    <OptIcon>
+      <rect x="2" y="4" width="20" height="13" rx="2" />
+      <path d="M8 21h8M12 17v4" />
+      <path d="m10 8.5 4 2-4 2z" />
+    </OptIcon>
+  ),
+};
 
+/**
+ * Build Hero "Billboard Type" options from LOV items (`{ code, label }`), using
+ * the canonical code as the value so /browse receives backend enum codes.
+ */
+export function buildBillboardTypeOptions(types) {
+  return [
+    { value: '', label: 'All formats', icon: GridIcon },
+    ...types.map(({ code, label }) => ({
+      value: code,
+      label,
+      icon: BILLBOARD_TYPE_ICONS[code] ?? GridIcon,
+    })),
+  ];
+}
+
+/** Shown until the LOV loads (and if it fails). */
+export const BILLBOARD_TYPE_OPTIONS = buildBillboardTypeOptions(DEFAULT_BILLBOARD_TYPES);
+
+/**
+ * Monthly budget bands. Each value is a machine-readable "min-max" range in
+ * rupees (an open upper bound is written "min-"), parsed by budgetToPriceRange.
+ */
 export const BILLBOARD_BUDGET_OPTIONS = [
   { value: '', label: 'Any budget', icon: BriefcaseRupeeIcon },
-  { value: 'Under ₹50K', label: 'Under ₹50K', icon: TrendDownIcon },
-  { value: '₹50K – ₹2L', label: '₹50K – ₹2L', icon: BarsLowIcon },
-  { value: '₹2L – ₹10L', label: '₹2L – ₹10L', icon: BarsHighIcon },
-  { value: '₹10L – ₹50L', label: '₹10L – ₹50L', icon: TrendUpIcon },
-  { value: '₹1 Crore+', label: '₹1 Crore+', icon: StarIcon },
+  { value: '0-50000', label: 'Under ₹50K', icon: TrendDownIcon },
+  { value: '50000-200000', label: '₹50K – ₹2L', icon: BarsLowIcon },
+  { value: '200000-1000000', label: '₹2L – ₹10L', icon: BarsHighIcon },
+  { value: '1000000-5000000', label: '₹10L – ₹50L', icon: TrendUpIcon },
+  { value: '5000000-', label: '₹50L+', icon: StarIcon },
 ];
+
+/**
+ * Turn a budget option value into `/browse` price params. Empty bounds are
+ * omitted (`withQuery` skips undefined), and a 0 lower bound adds no filter.
+ * @returns {{ minPrice?: string, maxPrice?: string }}
+ */
+export function budgetToPriceRange(value) {
+  const [min, max] = String(value ?? '').split('-');
+  const range = {};
+  if (min && Number(min) > 0) range.minPrice = min;
+  if (max) range.maxPrice = max;
+  return range;
+}
 
 export const AGENCY_TYPE_OPTIONS = [
   { value: '', label: 'All types', icon: GridIcon },
