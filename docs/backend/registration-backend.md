@@ -207,7 +207,8 @@ Registration writes go to the database. The browser's draft expiry does not appl
 
 ## 8. State & Lifecycle Management
 
-```stateDiagram-v2
+```mermaid
+stateDiagram-v2
     [*] --> DRAFT : owner registration
     DRAFT --> DRAFT : save media
     DRAFT --> PENDING_APPROVAL : submit with moderation
