@@ -1,7 +1,21 @@
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/cn';
+import { ROUTES } from '@/lib/routes';
+import { useAuth } from '@/context/AuthContext';
 import { Reveal } from '@/components/ui/Reveal';
 import { PORTALS } from '@/data/landing';
+
+/**
+ * A signed-in owner already has an account, so the owner card's primary CTA
+ * goes straight to the new-listing form instead of the registration wizard
+ * (submitting that wizard again fails with 409 ALREADY_REGISTERED).
+ */
+function primaryCta(portal, user) {
+  if (portal.role === 'own' && user?.role === 'OWNER') {
+    return { label: 'Add a new billboard', to: ROUTES.newBillboardListing };
+  }
+  return { label: portal.ctaLabel, to: portal.ctaTo };
+}
 
 const ICON_STROKE = { adv: 'var(--indigo)', own: 'var(--teal)', age: 'var(--gold-role)' };
 
@@ -43,6 +57,8 @@ function PortalIcon({ icon, stroke }) {
 }
 
 export function Portals() {
+  const { user } = useAuth();
+
   return (
     <section className="portals-section">
       <div className="section-header">
@@ -57,30 +73,33 @@ export function Portals() {
       </div>
 
       <div className="portals-grid">
-        {PORTALS.map((portal, i) => (
-          <Reveal as="div" className={cn('portal-card', portal.role)} index={i} key={portal.role}>
-            <div className="portal-accent" />
-            <div className="portal-body">
-              <div className="portal-icon-wrap">
-                <PortalIcon icon={portal.icon} stroke={ICON_STROKE[portal.role]} />
+        {PORTALS.map((portal, i) => {
+          const cta = primaryCta(portal, user);
+          return (
+            <Reveal as="div" className={cn('portal-card', portal.role)} index={i} key={portal.role}>
+              <div className="portal-accent" />
+              <div className="portal-body">
+                <div className="portal-icon-wrap">
+                  <PortalIcon icon={portal.icon} stroke={ICON_STROKE[portal.role]} />
+                </div>
+                <div className="portal-role-label">{portal.roleLabel}</div>
+                <div className="portal-title">{portal.title}</div>
+                <div className="portal-desc">{portal.desc}</div>
+                <ul className="portal-list">
+                  {portal.list.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <Link to={cta.to} className="portal-cta">
+                  {cta.label}
+                </Link>
+                <Link to={portal.secondaryTo} className="portal-secondary-link">
+                  {portal.secondaryLabel}
+                </Link>
               </div>
-              <div className="portal-role-label">{portal.roleLabel}</div>
-              <div className="portal-title">{portal.title}</div>
-              <div className="portal-desc">{portal.desc}</div>
-              <ul className="portal-list">
-                {portal.list.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-              <Link to={portal.ctaTo} className="portal-cta">
-                {portal.ctaLabel}
-              </Link>
-              <Link to={portal.secondaryTo} className="portal-secondary-link">
-                {portal.secondaryLabel}
-              </Link>
-            </div>
-          </Reveal>
-        ))}
+            </Reveal>
+          );
+        })}
       </div>
     </section>
   );
