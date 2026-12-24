@@ -1,7 +1,9 @@
 package com.theadbasket.backend.advertiser;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -46,6 +48,9 @@ public interface CampaignBriefRepository extends JpaRepository<CampaignBrief, Lo
             GROUP BY b.status
             """)
     List<StatusCount> countByUserIdGroupedByStatus(@Param("userId") Long userId);
+
+    @Query("SELECT b.id FROM CampaignBrief b WHERE b.id IN :ids")
+    Set<Long> findExistingIds(@Param("ids") Collection<Long> ids);
 
     interface StatusCount {
         CampaignStatus getStatus();

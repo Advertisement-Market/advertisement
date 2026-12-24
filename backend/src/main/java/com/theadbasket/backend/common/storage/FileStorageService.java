@@ -1,6 +1,6 @@
 package com.theadbasket.backend.common.storage;
 
-import java.nio.file.Path;
+import java.util.Optional;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -55,7 +55,7 @@ public interface FileStorageService {
     void deleteDirectory(String relativeDirectory);
 
     /**
-     * Resolves the canonical absolute path on disk with directory traversal validation.
+     * Opens a stored asset for streaming read, or {@link Optional#empty()} if not found.
      */
-    Path resolvePath(String storageKey);
+    Optional<ObjectStore.StoredObject> open(String storageKey);
 }

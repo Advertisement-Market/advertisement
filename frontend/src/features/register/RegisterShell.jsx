@@ -139,7 +139,7 @@ export function RegisterShell({ tagline, steps, signInTo, cancelTo, onCancel, ch
                 </div>
                 <span className="step-counter">{steps[currentStep - 1]?.title}</span>
               </div>
-              <Link to={cancelTo} className="cancel-link" onClick={() => onCancel?.()}>
+              <Link to={cancelTo} className="cancel-link" onClick={(e) => onCancel?.(e)}>
                 <svg
                   width="14"
                   height="14"

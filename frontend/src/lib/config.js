@@ -12,6 +12,10 @@ export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 /** Whether Google sign-in is configured. */
 export const GOOGLE_ENABLED = GOOGLE_CLIENT_ID.length > 0;
 
+/** Maximum upload limits in bytes (mirror backend LocalFileStorageService). */
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
+
 /** Maximum video upload limit in bytes (50MB) and user-facing label. */
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 export const MAX_VIDEO_LABEL = 'MP4, MOV · Max 50MB';

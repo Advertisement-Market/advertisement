@@ -45,7 +45,10 @@ public class SecurityConfig {
         // Public media delivery
         "/api/media/**",
         // Public billboard availability calendar
-        "/api/listings/*/availability"
+        "/api/listings/*/availability",
+        // Public billboard marketplace reads (HomePage showcase). Read-only DTOs that expose only
+        // ACTIVE listings and never owner PII, street address, moderation notes or legal documents.
+        "/api/billboards/**"
     };
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -81,6 +84,7 @@ public class SecurityConfig {
                 // served only via the authenticated owner endpoint
                 // GET /api/owner/listings/{id}/media/{mediaId}/raw.
                 .requestMatchers("/api/media/documents/**").denyAll()
+                .requestMatchers("/api/media/private/**").denyAll()
                 .requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll()
                 .requestMatchers(PUBLIC_PATHS).permitAll()
                 // Authenticated role onboarding (MEMBER -> marketplace role).

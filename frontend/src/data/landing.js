@@ -96,7 +96,7 @@ export const PORTALS = [
     title: 'I own billboards',
     desc: 'List your inventory, receive inbound quote requests, bid on anonymous business campaigns, and track performance analytics.',
     list: [
-      'List unlimited billboards with photos',
+      'List up to 20 billboards with photos & video',
       'Inbound quote requests to your dashboard',
       'Bid on live business campaigns',
       'Availability calendar and booking tools',
@@ -122,56 +122,6 @@ export const PORTALS = [
     ctaTo: ROUTES.agencyRegister,
     secondaryLabel: 'Browse agency profiles →',
     secondaryTo: ROUTES.browseAgencies,
-  },
-];
-
-/** Featured billboards. `bg` maps to a background class + inline SVG. */
-export const FEATURED_LISTINGS = [
-  {
-    bg: 'city',
-    badges: [
-      { label: 'Premium', cls: 'lb-premium' },
-      { label: 'High Traffic', cls: 'lb-traffic' },
-    ],
-    status: 'Available',
-    city: 'Mumbai · BKC',
-    name: 'Bandra-Kurla Complex LED',
-    specs: '40 × 25 ft · LED Digital · 1,20,000/day',
-    price: '₹5.8L',
-    priceSub: 'per month',
-  },
-  {
-    bg: 'led',
-    badges: [
-      { label: 'Digital', cls: 'lb-digital' },
-      { label: 'High Traffic', cls: 'lb-traffic' },
-    ],
-    status: 'Available',
-    city: 'Bengaluru · MG Road',
-    name: 'MG Road LED Screen',
-    specs: '30 × 15 ft · LED Digital · 1,10,000/day',
-    price: '₹2.8L',
-    priceSub: 'per month',
-  },
-  {
-    bg: 'highway',
-    badges: [{ label: 'Highway', cls: 'lb-highway' }],
-    status: 'Available',
-    city: 'Pune · Wakad',
-    name: 'NH-48 Highway Unipole',
-    specs: '50 × 25 ft · Unipole · 65,000/day',
-    price: '₹1.4L',
-    priceSub: 'per month',
-  },
-  {
-    bg: 'metro',
-    badges: [{ label: 'Premium', cls: 'lb-premium' }],
-    status: 'Available',
-    city: 'Delhi NCR · Gurugram',
-    name: 'Golf Course Road Gantry',
-    specs: '60 × 20 ft · Gantry · 95,000/day',
-    price: '₹3.6L',
-    priceSub: 'per month',
   },
 ];
 

@@ -1791,6 +1791,73 @@
     color: #fff;
   }
 
+  /* Live featured listings (issue #96): owner-uploaded cover photo, loading skeletons, and the
+     empty / error states. */
+  .lc-img-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s var(--ease-out);
+  }
+
+  .listing-card:hover .lc-img-photo {
+    transform: scale(1.06);
+  }
+
+  .listing-card.is-skeleton {
+    pointer-events: none;
+  }
+
+  .lc-skel {
+    border-radius: 6px;
+    background: linear-gradient(
+      90deg,
+      var(--border-cream) 25%,
+      rgba(255, 255, 255, 0.7) 50%,
+      var(--border-cream) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+
+  .lc-skel-img {
+    height: 152px;
+    border-radius: 0;
+  }
+
+  .lc-skel-line {
+    height: 10px;
+    margin-bottom: 10px;
+  }
+
+  .featured-state {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 22px 24px;
+    border-radius: 18px;
+    border: 1px dashed var(--border-cream);
+    background: var(--white);
+    color: var(--ink-mid);
+    font-size: 14px;
+  }
+
+  .featured-state.is-error {
+    border-style: solid;
+    border-color: rgba(220, 38, 38, 0.25);
+    background: rgba(254, 242, 242, 0.7);
+    color: #991b1b;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lc-skel {
+      animation: none;
+    }
+  }
+
   /* ══════════════════════════════════════════
      SPLIT — TENDERS + AGENCIES — cream bg
   ══════════════════════════════════════════ */

@@ -3,6 +3,7 @@ package com.theadbasket.backend.advertiser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -29,14 +30,17 @@ import jakarta.validation.Validator;
 class CampaignBriefServiceTest {
 
     private CampaignBriefRepository briefRepository;
+    private CampaignMediaService campaignMediaService;
     private CampaignBriefService service;
 
     @BeforeEach
     void setUp() {
         briefRepository = mock(CampaignBriefRepository.class);
         UserRepository userRepository = mock(UserRepository.class);
+        campaignMediaService = mock(CampaignMediaService.class);
         Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
-        service = new CampaignBriefService(briefRepository, userRepository, new CampaignBriefMapper(), validator);
+        service = new CampaignBriefService(
+                briefRepository, userRepository, new CampaignBriefMapper(), validator, campaignMediaService);
     }
 
     private CampaignBrief briefWith(CampaignStatus status, long version) throws Exception {
@@ -55,8 +59,8 @@ class CampaignBriefServiceTest {
         when(briefRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(draft));
 
         CampaignBriefUpsertRequest staleDraft = new CampaignBriefUpsertRequest(
-                "Updated Draft", null, null, null, null, null, null,
-                null, null, null, null, false, null, null, false, 1L);
+                "Updated Draft", null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, false, null, null, false, 1L);
 
         assertThatThrownBy(() -> service.updateCampaign(1L, 10L, staleDraft))
                 .isInstanceOf(ConflictException.class)
@@ -70,8 +74,8 @@ class CampaignBriefServiceTest {
         when(briefRepository.findByIdAndUserId(11L, 1L)).thenReturn(Optional.of(cancelled));
 
         CampaignBriefUpsertRequest req = new CampaignBriefUpsertRequest(
-                "Attempt Edit", null, null, null, null, null, null,
-                null, null, null, null, false, null, null, true, 0L);
+                "Attempt Edit", null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, false, null, null, true, 0L);
 
         assertThatThrownBy(() -> service.updateCampaign(1L, 11L, req))
                 .isInstanceOf(ConflictException.class)
@@ -107,13 +111,25 @@ class CampaignBriefServiceTest {
         });
 
         CampaignBriefUpsertRequest req = new CampaignBriefUpsertRequest(
-                "Title", null, null, null, null, null, null,
-                null, null, null, null, false, null, null, false, 0L);
+                "Title", null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, false, null, null, false, 0L);
 
         assertThat(service.updateCampaign(1L, 12L, req).version()).isEqualTo(1L);
         assertThatThrownBy(() -> service.updateCampaign(1L, 12L, req))
                 .isInstanceOf(ConflictException.class)
                 .extracting(ex -> ((ConflictException) ex).getErrorCode())
                 .isEqualTo(ErrorCode.CAMPAIGN_VERSION_CONFLICT);
+    }
+
+    @Test
+    void deleteDraftRemovesMediaBeforeDeletingBrief() throws Exception {
+        CampaignBrief draft = briefWith(CampaignStatus.DRAFT, 0L);
+        when(briefRepository.findByIdAndUserId(15L, 1L)).thenReturn(Optional.of(draft));
+
+        service.deleteDraft(1L, 15L);
+
+        var order = inOrder(campaignMediaService, briefRepository);
+        order.verify(campaignMediaService).deleteAllMediaForBrief(15L);
+        order.verify(briefRepository).delete(draft);
     }
 }

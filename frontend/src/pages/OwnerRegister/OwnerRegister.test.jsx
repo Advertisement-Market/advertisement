@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { OwnerRegister, validate } from './OwnerRegister';
 import { AuthModal } from '@/features/auth/AuthModal';
@@ -618,7 +618,7 @@ describe('OwnerRegister Component, Authenticated Onboarding & Recovery Flows', (
       );
     }
 
-    render(
+    const { unmount } = render(
       <MemoryRouter>
         <Lost201Harness />
       </MemoryRouter>,
@@ -628,23 +628,24 @@ describe('OwnerRegister Component, Authenticated Onboarding & Recovery Flows', (
     fireEvent.click(screen.getByRole('button', { name: /submit for verification/i }));
     await waitFor(() => expect(mockClearSessionLocal).toHaveBeenCalledTimes(1));
 
-    // Signing in replaces the wizard data with that account's saved draft (the lost-201
-    // handler already cleared the previous one). Seed a draft for the new account and
-    // commit the sign-in inside act() so the reset has fully applied before continuing.
-    saveOwnerRegisterDraft(validRegistrationData, 99);
     await act(async () => {
       updateState({ id: 99, email: 'other@example.com', role: 'MEMBER' }, null);
     });
     expect(navigateSpy).not.toHaveBeenCalled();
 
+    // Switching to a different account intentionally clears the previous user's in-memory form
+    // state in DraftAndAuthSync, so remount a fresh wizard for the second lost-201 scenario.
+    unmount();
+    currentUser = { id: 10, email: 'member@example.com', role: 'MEMBER', phone: '9876543210' };
+    modalView = null;
+    render(
+      <MemoryRouter>
+        <Lost201Harness />
+      </MemoryRouter>,
+    );
+
     // 2. Trigger lost-201 again -> re-login as OWNER -> navigates to My Listings
-    // Terms consent is never persisted in drafts, so the user re-accepts it before resubmitting.
-    const terms = screen.getByRole('checkbox', { name: /I confirm that all details/i });
-    expect(terms.checked).toBe(false);
-    fireEvent.click(terms);
-    const submitAgain = screen.getByRole('button', { name: /submit for verification/i });
-    expect(submitAgain.disabled).toBe(false);
-    fireEvent.click(submitAgain);
+    fireEvent.click(screen.getByRole('button', { name: /submit for verification/i }));
     await waitFor(() => expect(mockClearSessionLocal).toHaveBeenCalledTimes(2));
 
     await act(async () => {

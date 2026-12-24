@@ -120,6 +120,8 @@ java -jar target/backend-0.0.1-SNAPSHOT.jar
 | PATCH  | `/api/owner/profile`   | OWNER | Partial profile update (email & GST are read-only) |
 | GET    | `/api/owner/notification-preferences` | OWNER | Notification channel preferences (defaults when unset) |
 | PUT    | `/api/owner/notification-preferences` | OWNER | Replace all four notification flags           |
+| GET    | `/api/billboards/featured?limit=4` | — | HomePage showcase: ACTIVE listings, featured first (limit 1–12) |
+| PATCH  | `/api/admin/listings/{id}/featured` | ADMIN | Feature / unfeature an ACTIVE listing (`{"featured":true}`) |
 | GET    | `/api/ping`            | —    | Liveness JSON                                      |
 | GET    | `/actuator/health`     | —    | Health check                                       |
 | GET    | `/actuator/prometheus` | —    | Prometheus metrics                                 |
@@ -371,6 +373,27 @@ The Owner Portal Profile page is backed by `OwnerProfileController` under `/api/
   writing**, so concurrent reads never race on the `uq_owner_notif_prefs` constraint.
   `PUT /api/owner/notification-preferences` is a full replacement (all four flags `@NotNull`) and
   upserts the row.
+
+## Public billboard showcase
+
+The HomePage "Featured" section is backed by `BillboardShowcaseController` (package
+`com.theadbasket.backend.billboard`), permitted for anonymous `GET` under `/api/billboards/**`:
+
+- `GET /api/billboards/featured?limit=4` returns up to `limit` (default 4, clamped to 1–12)
+  **ACTIVE** listings, admin-featured first, then newest. Responses carry
+  `Cache-Control: public, max-age=30, stale-while-revalidate=60`. An empty database returns `[]`
+  — never placeholder listings.
+- Each item is a `PublicShowcaseBillboardDto`, a marketing-safe view deliberately separate from
+  `BillboardListingDto`: no owner/user id or contact details, no street address or PIN code, no
+  rejection/suspension reason, and only one cover photo (the owner-marked cover, else the first
+  daylight photo; legal documents and videos are never candidates).
+- `availableToday` is `false` when an owner block, a confirmed booking, or an unexpired booking
+  hold covers today's date **in IST**; it is computed for all cards in one query.
+- Admins curate with `PATCH /api/admin/listings/{id}/featured` (`{"featured": true|false}`, field
+  required). Only ACTIVE listings can be featured (`400 INVALID_STATUS_TRANSITION` otherwise).
+  The flag (`billboard_listings.is_featured`, migration V16) is cleared automatically whenever a
+  listing leaves ACTIVE — suspension, or re-review after an edit — so it must be re-featured
+  explicitly once it is ACTIVE again.
 
 ## Maven wrapper (optional)
 

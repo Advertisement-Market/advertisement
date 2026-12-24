@@ -3,6 +3,7 @@ import { cn } from '@/lib/cn';
 import { ROUTES } from '@/lib/routes';
 import { Reveal } from '@/components/ui/Reveal';
 import { Button } from '@/components/ui/Button';
+import { useAuth } from '@/context/AuthContext';
 import { useAuthModal } from '@/context/AuthModalContext';
 import { useToast } from '@/context/ToastContext';
 import { TENDERS, AGENCIES } from '@/data/landing';
@@ -12,6 +13,10 @@ const centered = { marginLeft: 'auto', marginRight: 'auto' };
 export function MarketplaceSplit() {
   const { openGate } = useAuthModal();
   const { showToast } = useToast();
+  const { user } = useAuth();
+  // A signed-in owner bids from their dashboard; everyone else sees the owner
+  // marketing page first.
+  const bidAsOwnerTo = user?.role === 'OWNER' ? ROUTES.ownerDashboard : ROUTES.owners;
 
   return (
     <section className="split-section" id="campaigns">
@@ -71,7 +76,7 @@ export function MarketplaceSplit() {
             <button className="btn-primary btn-sm" onClick={openGate}>
               Post a Campaign
             </button>
-            <Button variant="teal" size="sm" to={ROUTES.owners}>
+            <Button variant="teal" size="sm" to={bidAsOwnerTo}>
               Bid as Owner
             </Button>
             <Button variant="gold" size="sm" to={ROUTES.agencies}>

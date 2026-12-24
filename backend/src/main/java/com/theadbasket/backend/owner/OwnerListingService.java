@@ -548,6 +548,26 @@ public class OwnerListingService {
         return BillboardListingDto.from(saved, mediaBaseUrl);
     }
 
+    /**
+     * Promote or demote a listing on the public HomePage showcase. Only ACTIVE listings can be
+     * featured; unfeaturing is always allowed (and is a no-op if the flag is already off).
+     */
+    @Transactional
+    public BillboardListingDto setFeatured(Long id, boolean featured) {
+        BillboardListing listing = billboardListingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BILLBOARD_NOT_FOUND, "Billboard listing not found"));
+
+        if (featured && listing.getStatus() != BillboardStatus.ACTIVE) {
+            throw new BadRequestException(ErrorCode.INVALID_STATUS_TRANSITION,
+                    "Only ACTIVE listings can be featured. Current status: " + listing.getStatus());
+        }
+
+        listing.setFeatured(featured);
+        BillboardListing saved = billboardListingRepository.save(listing);
+        log.info("Admin set featured={} on billboard listing id={}", featured, id);
+        return BillboardListingDto.from(saved, mediaBaseUrl);
+    }
+
     @Transactional
     public BillboardListingDto unsuspendListing(Long id) {
         BillboardListing listing = billboardListingRepository.findById(id)

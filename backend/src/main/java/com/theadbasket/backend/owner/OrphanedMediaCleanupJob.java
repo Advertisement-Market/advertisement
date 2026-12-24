@@ -1,9 +1,5 @@
 package com.theadbasket.backend.owner;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,6 +19,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.theadbasket.backend.common.storage.FileStorageService;
+import com.theadbasket.backend.common.storage.ObjectStore;
 import com.theadbasket.backend.config.DateTimeConfig;
 
 /**
@@ -34,7 +31,7 @@ import com.theadbasket.backend.config.DateTimeConfig;
  * <p>Safety controls:
  * <ul>
  *   <li>Defaults to {@code dryRun=true} ({@code app.media.orphan-cleanup-dry-run}) for safe rollout.</li>
- *   <li>Never follows symlinks ({@link LinkOption#NOFOLLOW_LINKS}).</li>
+ *   <li>Never follows symlinks (enforced inside {@code ObjectStore.list}).</li>
  *   <li>Requires canonical positive {@code Long} directory names ({@code String.valueOf(id).equals(name)}).</li>
  *   <li>Checks the newest {@code lastModifiedTime} across the directory and its contents against a
  *       configurable grace period so in-flight uploads are skipped.</li>
@@ -76,6 +73,7 @@ public class OrphanedMediaCleanupJob {
 
     private final BillboardListingRepository billboardListingRepository;
     private final FileStorageService fileStorageService;
+    private final ObjectStore objectStore;
     private final Clock clock;
     private final Duration gracePeriod;
     private final boolean dryRun;
@@ -86,6 +84,7 @@ public class OrphanedMediaCleanupJob {
     public OrphanedMediaCleanupJob(
             BillboardListingRepository billboardListingRepository,
             FileStorageService fileStorageService,
+            ObjectStore objectStore,
             @Autowired(required = false) Clock clock,
             @Value("${app.media.orphan-cleanup-grace-period-minutes:5}") long gracePeriodMinutes,
             @Value("${app.media.orphan-cleanup-dry-run:true}") boolean dryRun,
@@ -94,6 +93,7 @@ public class OrphanedMediaCleanupJob {
         this(
                 billboardListingRepository,
                 fileStorageService,
+                objectStore,
                 clock,
                 Duration.ofMinutes(Math.max(0, gracePeriodMinutes)),
                 dryRun,
@@ -109,6 +109,7 @@ public class OrphanedMediaCleanupJob {
     OrphanedMediaCleanupJob(
             BillboardListingRepository billboardListingRepository,
             FileStorageService fileStorageService,
+            ObjectStore objectStore,
             Clock clock,
             Duration gracePeriod,
             boolean dryRun,
@@ -116,6 +117,7 @@ public class OrphanedMediaCleanupJob {
             int maxDeletePercent) {
         this.billboardListingRepository = billboardListingRepository;
         this.fileStorageService = fileStorageService;
+        this.objectStore = objectStore;
         this.clock = (clock != null) ? clock : Clock.system(DateTimeConfig.IST_ZONE);
         this.gracePeriod = (gracePeriod != null) ? gracePeriod : Duration.ofMinutes(5);
         this.dryRun = dryRun;
@@ -212,63 +214,48 @@ public class OrphanedMediaCleanupJob {
     }
 
     private RootScan scanRoot(String rootDirName, String prefix) {
-        Path rootPath = fileStorageService.resolvePath(rootDirName);
-        if (Files.isSymbolicLink(rootPath) || !Files.isDirectory(rootPath, LinkOption.NOFOLLOW_LINKS)) {
+        List<ObjectStore.StoredObjectSummary> summaries = objectStore.list(rootDirName);
+        if (summaries.isEmpty()) {
             return new RootScan(0, 0, 0, Map.of());
         }
 
         Instant cutoff = clock.instant().minus(gracePeriod);
+        Map<String, Instant> newestBySegment = new HashMap<>();
+        for (ObjectStore.StoredObjectSummary summary : summaries) {
+            String key = summary.key();
+            if (key == null || !key.startsWith(prefix)) {
+                continue;
+            }
+            String rest = key.substring(prefix.length());
+            int slash = rest.indexOf('/');
+            String segment = slash >= 0 ? rest.substring(0, slash) : rest;
+            if (segment.isBlank()) {
+                continue;
+            }
+            Instant mtime = summary.lastModified();
+            newestBySegment.merge(segment, mtime, (a, b) -> b.isAfter(a) ? b : a);
+        }
+
         int scanned = 0;
         int skippedGrace = 0;
         int skippedInvalid = 0;
         Map<Long, String> candidates = new HashMap<>();
 
-        try (var stream = Files.list(rootPath)) {
-            for (Path entry : (Iterable<Path>) stream::iterator) {
-                if (Files.isSymbolicLink(entry) || !Files.isDirectory(entry, LinkOption.NOFOLLOW_LINKS)) {
-                    skippedInvalid++;
-                    continue;
-                }
-                Long listingId = parsePositiveListingId(entry.getFileName().toString());
-                if (listingId == null) {
-                    skippedInvalid++;
-                    continue;
-                }
-                scanned++;
-                try {
-                    Instant newestActivity = findNewestModifiedTime(entry);
-                    if (newestActivity.isAfter(cutoff)) {
-                        skippedGrace++;
-                        continue;
-                    }
-                } catch (IOException e) {
-                    log.warn("Could not read lastModifiedTime for {}: {}", entry, e.getMessage());
-                    skippedInvalid++;
-                    continue;
-                }
-                candidates.put(listingId, prefix + listingId);
+        for (Map.Entry<String, Instant> entry : newestBySegment.entrySet()) {
+            Long listingId = parsePositiveListingId(entry.getKey());
+            if (listingId == null) {
+                skippedInvalid++;
+                continue;
             }
-        } catch (IOException e) {
-            log.warn("Failed to list storage root '{}': {}", rootDirName, e.getMessage());
+            scanned++;
+            if (entry.getValue().isAfter(cutoff)) {
+                skippedGrace++;
+                continue;
+            }
+            candidates.put(listingId, prefix + listingId);
         }
 
         return new RootScan(scanned, skippedGrace, skippedInvalid, candidates);
-    }
-
-    private Instant findNewestModifiedTime(Path dir) throws IOException {
-        Instant newest = Files.getLastModifiedTime(dir, LinkOption.NOFOLLOW_LINKS).toInstant();
-        try (var walk = Files.walk(dir, 2)) {
-            for (Path p : (Iterable<Path>) walk::iterator) {
-                if (Files.isSymbolicLink(p)) {
-                    continue;
-                }
-                Instant mtime = Files.getLastModifiedTime(p, LinkOption.NOFOLLOW_LINKS).toInstant();
-                if (mtime.isAfter(newest)) {
-                    newest = mtime;
-                }
-            }
-        }
-        return newest;
     }
 
     private Set<Long> findExistingIdsInBatches(Set<Long> allIds) {
