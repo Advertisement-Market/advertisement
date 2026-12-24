@@ -41,6 +41,7 @@ src/
     auth/                      # AuthModal, GoogleButton, GoogleOneTap, authApi, registration mappers,
                                #   pincodeLookup (live India Post PIN → city/state + area/locality)
     register/                  # multi-step wizard framework + field widgets + usePincode hook
+    billboard/                 # shared billboard types, listing formatters, public billboard API
   data/                        # sample content for marketing pages + dashboards
   pages/
     Landing/ AdvertiserHome/ OwnerHome/ AgencyHome/
@@ -64,6 +65,8 @@ The frontend talks to the backend through a single Axios instance:
 - **`src/features/owner/ownerProfileApi.js`** — owner Profile tab: `GET`/`PATCH /api/owner/profile`
   and `GET`/`PUT /api/owner/notification-preferences`. A profile save calls `useAuth().updateUser`
   so the cached identity (avatar/name) stays in sync.
+- **`src/features/billboard/publicBillboardApi.js`** — public marketplace reads (no sign-in):
+  `GET /api/billboards/featured` feeds the HomePage "Featured This Week" section.
 - **Dev proxy** — `vite.config.js` forwards `/api/*` to the backend so calls can be same-origin in
   development (target overridable via `VITE_API_PROXY_TARGET`).
 
@@ -78,6 +81,7 @@ sign-in/registration UI is driven by `useAuthModal()` plus the Google button / O
 - ✅ Two-tier accounts — a basic `MEMBER` account, upgraded via the role onboarding wizards
 - ✅ Session-aware navbars and dashboards that read the authenticated user
 - ✅ Owner Profile tab — persisted profile read/update and notification preferences
+- ✅ HomePage "Featured This Week" — live ACTIVE listings, with loading, empty and error states
 
 Marketing content and dashboard analytics still render sample data from `src/data`; serving those
 from the API is the next step.

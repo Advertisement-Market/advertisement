@@ -125,56 +125,6 @@ export const PORTALS = [
   },
 ];
 
-/** Featured billboards. `bg` maps to a background class + inline SVG. */
-export const FEATURED_LISTINGS = [
-  {
-    bg: 'city',
-    badges: [
-      { label: 'Premium', cls: 'lb-premium' },
-      { label: 'High Traffic', cls: 'lb-traffic' },
-    ],
-    status: 'Available',
-    city: 'Mumbai · BKC',
-    name: 'Bandra-Kurla Complex LED',
-    specs: '40 × 25 ft · LED Digital · 1,20,000/day',
-    price: '₹5.8L',
-    priceSub: 'per month',
-  },
-  {
-    bg: 'led',
-    badges: [
-      { label: 'Digital', cls: 'lb-digital' },
-      { label: 'High Traffic', cls: 'lb-traffic' },
-    ],
-    status: 'Available',
-    city: 'Bengaluru · MG Road',
-    name: 'MG Road LED Screen',
-    specs: '30 × 15 ft · LED Digital · 1,10,000/day',
-    price: '₹2.8L',
-    priceSub: 'per month',
-  },
-  {
-    bg: 'highway',
-    badges: [{ label: 'Highway', cls: 'lb-highway' }],
-    status: 'Available',
-    city: 'Pune · Wakad',
-    name: 'NH-48 Highway Unipole',
-    specs: '50 × 25 ft · Unipole · 65,000/day',
-    price: '₹1.4L',
-    priceSub: 'per month',
-  },
-  {
-    bg: 'metro',
-    badges: [{ label: 'Premium', cls: 'lb-premium' }],
-    status: 'Available',
-    city: 'Delhi NCR · Gurugram',
-    name: 'Golf Course Road Gantry',
-    specs: '60 × 20 ft · Gantry · 95,000/day',
-    price: '₹3.6L',
-    priceSub: 'per month',
-  },
-];
-
 /** Live campaigns (tenders). `dot` maps to a coloured status dot class. */
 export const TENDERS = [
   {

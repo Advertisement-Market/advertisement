@@ -506,15 +506,5 @@ export const resolveInitialType = (val) => {
   return trimmed;
 };
 
-export const formatBillboardType = (codeOrLabel, typeOther = '') => {
-  if (!codeOrLabel) return '';
-  const trimmed = String(codeOrLabel).trim();
-  if (trimmed.toUpperCase() === 'OTHER') {
-    return typeOther ? `Other (${typeOther})` : 'Other';
-  }
-  const match = DEFAULT_BILLBOARD_TYPES.find(
-    (opt) => opt.code.toLowerCase() === trimmed.toLowerCase(),
-  );
-  if (match) return match.label;
-  return trimmed;
-};
+// Moved to the shared billboard feature module; re-exported for existing imports.
+export { formatBillboardType } from '@/features/billboard/billboardFormatters';
