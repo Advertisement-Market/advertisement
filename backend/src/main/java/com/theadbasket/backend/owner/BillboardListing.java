@@ -123,6 +123,13 @@ public class BillboardListing {
     @Column(name = "suspension_reason", length = 500)
     private String suspensionReason;
 
+    /**
+     * Editorially promoted to the public HomePage showcase by an admin. Only meaningful while the
+     * listing is {@link BillboardStatus#ACTIVE}; {@link #setStatus} clears it on leaving ACTIVE.
+     */
+    @Column(name = "is_featured", nullable = false)
+    private boolean featured = false;
+
     @jakarta.persistence.OneToMany(mappedBy = "billboard", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
     @org.hibernate.annotations.BatchSize(size = 25)
     @jakarta.persistence.OrderBy("displayOrder ASC, createdTs ASC")
@@ -301,8 +308,24 @@ public class BillboardListing {
         return status;
     }
 
+    /**
+     * Sets the lifecycle status. A listing can only be featured while it is ACTIVE, so moving it to
+     * any other status (suspension, re-review after an edit, …) also drops the featured flag; an
+     * admin must re-feature it explicitly once it is ACTIVE again.
+     */
     public void setStatus(BillboardStatus status) {
         this.status = status;
+        if (status != BillboardStatus.ACTIVE) {
+            this.featured = false;
+        }
+    }
+
+    public boolean isFeatured() {
+        return featured;
+    }
+
+    public void setFeatured(boolean featured) {
+        this.featured = featured;
     }
 
     public String getRejectionReason() {

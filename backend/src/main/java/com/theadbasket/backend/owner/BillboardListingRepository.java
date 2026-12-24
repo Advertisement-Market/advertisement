@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -52,6 +54,19 @@ public interface BillboardListingRepository extends JpaRepository<BillboardListi
     long countByUserId(Long userId);
 
     List<BillboardListing> findByStatusOrderByCreatedAtDesc(BillboardStatus status);
+
+    /**
+     * Public showcase page: listings in {@code status}, editorially featured first, then newest.
+     * Fetch-joins only the (to-one) address so the SQL LIMIT from {@code pageable} is preserved;
+     * media and pricing packages load via their {@code @BatchSize} in a couple of extra queries.
+     */
+    @EntityGraph(attributePaths = {"address"})
+    @Query("""
+        SELECT b FROM BillboardListing b
+        WHERE b.status = :status
+        ORDER BY b.featured DESC, b.createdAt DESC, b.id DESC
+        """)
+    List<BillboardListing> findShowcaseByStatus(@Param("status") BillboardStatus status, Pageable pageable);
 
     @Query("""
         SELECT b FROM BillboardListing b
