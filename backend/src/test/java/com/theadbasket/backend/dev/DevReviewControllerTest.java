@@ -13,7 +13,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
 
 import com.theadbasket.backend.advertiser.CampaignBrief;
 import com.theadbasket.backend.advertiser.CampaignBriefRepository;
@@ -55,15 +54,12 @@ class DevReviewControllerTest {
     }
 
     @Test
-    void isDoubleGatedByDevProfileAndExplicitProperty() {
-        Profile profile = DevReviewController.class.getAnnotation(Profile.class);
+    void supportsKillSwitchProperty() {
         ConditionalOnProperty prop = DevReviewController.class.getAnnotation(ConditionalOnProperty.class);
-        assertThat(profile).isNotNull();
-        assertThat(profile.value()).containsExactly("dev");
         assertThat(prop).isNotNull();
         assertThat(prop.name()).containsExactly("app.dev-review.enabled");
         assertThat(prop.havingValue()).isEqualTo("true");
-        assertThat(prop.matchIfMissing()).isFalse();
+        assertThat(prop.matchIfMissing()).isTrue();
     }
 
     @Test

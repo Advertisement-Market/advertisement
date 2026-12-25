@@ -19,10 +19,8 @@ import { ComingSoon } from '@/pages/_stubs/ComingSoon';
 import { ProtectedRoute } from './ProtectedRoute';
 //THIS SHIT IS TEMPORARY DEV REVIEW WILL AND SHOULD BE REMOVED ONCE ADMIN PANEL IS DEVELOPED
 //THATS HOW U CREATE A BIG FUCKING SECURITY RISK
-const DevReviewPage =
-  import.meta.env.DEV || import.meta.env.VITE_DEV_REVIEW_ENABLED === 'true'
-    ? lazy(() => import('@/pages/DevReview/DevReviewPage'))
-    : null;
+// TEMPORARY: dev-team review shortcut while no Admin Panel exists. Remove when Admin Panel ships.
+const DevReviewPage = lazy(() => import('@/pages/DevReview/DevReviewPage'));
 
 /**
  * Application route table (clean paths).
@@ -95,16 +93,14 @@ export function AppRoutes() {
       <Route path={ROUTES.browse} element={<Browse />} />
       <Route path={ROUTES.browseAgencies} element={<BrowseAgencies />} />
 
-      {DevReviewPage && (
-        <Route
-          path="/dev/review"
-          element={
-            <Suspense fallback={<div style={{ padding: 24 }}>Loading Dev Review…</div>}>
-              <DevReviewPage />
-            </Suspense>
-          }
-        />
-      )}
+      <Route
+        path="/dev/review"
+        element={
+          <Suspense fallback={<div style={{ padding: 24 }}>Loading Dev Review…</div>}>
+            <DevReviewPage />
+          </Suspense>
+        }
+      />
 
       <Route path="*" element={<ComingSoon title="Page not found" />} />
     </Routes>
