@@ -14,3 +14,10 @@ logging:
   level:
     # Show method entry/exit + timing (LoggingAspect) while developing.
     com.theadbasket: DEBUG
+
+# TEMPORARY dev-only review shortcut (/api/dev/review/**). Deliberately defaults to false even
+# in dev so activating the profile alone never exposes status override endpoints.
+# Launch backend with DEV_REVIEW_ENABLED=true when manually approving listings/campaigns.
+app:
+  dev-review:
+    enabled: ${DEV_REVIEW_ENABLED:false}
