@@ -17,10 +17,12 @@ import { NewBillboardListing } from '@/pages/NewBillboardListing/NewBillboardLis
 import { AgencyDashboard } from '@/pages/AgencyDashboard/AgencyDashboard';
 import { ComingSoon } from '@/pages/_stubs/ComingSoon';
 import { ProtectedRoute } from './ProtectedRoute';
-
-const DevReviewPage = import.meta.env.DEV
-  ? lazy(() => import('@/pages/DevReview/DevReviewPage'))
-  : null;
+//THIS SHIT IS TEMPORARY DEV REVIEW WILL AND SHOULD BE REMOVED ONCE ADMIN PANEL IS DEVELOPED
+//THATS HOW U CREATE A BIG FUCKING SECURITY RISK
+const DevReviewPage =
+  import.meta.env.DEV || import.meta.env.VITE_DEV_REVIEW_ENABLED === 'true'
+    ? lazy(() => import('@/pages/DevReview/DevReviewPage'))
+    : null;
 
 /**
  * Application route table (clean paths).

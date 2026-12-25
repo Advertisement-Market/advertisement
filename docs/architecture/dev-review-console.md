@@ -18,7 +18,7 @@ The marketplace currently has no Admin Panel to moderate newly submitted **Owner
 | **Backend Spring Profile** | `@Profile("dev")` | `DevReviewController` bean is never registered in `staging` or `prod`. |
 | **Backend Property Opt-In** | `@ConditionalOnProperty(name = "app.dev-review.enabled", havingValue = "true", matchIfMissing = false)` | Defaults to **`false`** even in `application-dev.yml` (`${DEV_REVIEW_ENABLED:false}`), so running the `dev` profile alone does **not** expose `/api/dev/review/**`. |
 | **Backend Auth** | Default `anyRequest().authenticated()` in `SecurityConfig` | `SecurityConfig.java` is untouched; requests still require a valid JWT (any signed-in Owner or Advertiser in local dev). |
-| **Frontend Build Guard** | `import.meta.env.DEV ? lazy(() => import('@/pages/DevReview/DevReviewPage')) : null` | Route `/dev/review` is lazy-loaded only in Vite dev mode and tree-shaken out of production builds (`frontend/dist/`). |
+| **Frontend Build Guard** | `import.meta.env.DEV \|\| import.meta.env.VITE_DEV_REVIEW_ENABLED === 'true'` | Route `/dev/review` is lazy-loaded automatically in Vite dev mode, enabled in deployed dev builds when `VITE_DEV_REVIEW_ENABLED=true`, and stripped from default production builds (`frontend/dist/`). |
 | **Navigation** | No links in navbar/sidebar | Accessible only by navigating directly to `/dev/review`. |
 
 ---
@@ -39,7 +39,14 @@ cd backend
 DEV_REVIEW_ENABLED=true mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-### Frontend
+### Deployed Dev / Testing Environment
+Set these environment variables on your internal testing host:
+- **Backend:** `SPRING_PROFILES_ACTIVE=dev` and `DEV_REVIEW_ENABLED=true`
+- **Frontend (build time):** `VITE_DEV_REVIEW_ENABLED=true`
+
+Then open `https://<your-dev-host>/dev/review` while signed in.
+
+### Frontend (Local)
 1. Start the frontend normally (`npm run dev` inside `frontend/`).
 2. Sign in to the app as any user (Owner or Advertiser).
 3. Navigate directly to:
