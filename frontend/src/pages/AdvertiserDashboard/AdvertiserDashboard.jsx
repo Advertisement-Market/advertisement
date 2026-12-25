@@ -1215,7 +1215,9 @@ export function AdvertiserDashboard() {
       const targetId = item.listingId ?? item.id;
       if (
         mediaPlan.some(
-          (m) => (targetId != null && (m.listingId === targetId || m.id === targetId)) || m.name === item.name,
+          (m) =>
+            (targetId != null && (m.listingId === targetId || m.id === targetId)) ||
+            m.name === item.name,
         )
       ) {
         showToast('Already in your media plan!');

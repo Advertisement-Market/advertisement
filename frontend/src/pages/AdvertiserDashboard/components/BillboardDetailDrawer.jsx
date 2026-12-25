@@ -177,7 +177,9 @@ export default function BillboardDetailDrawer({
         {!loading && !error && detail && (
           <div style={{ display: 'grid', gap: 16 }}>
             {activePhoto && (
-              <div style={{ borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border)' }}>
+              <div
+                style={{ borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border)' }}
+              >
                 <img
                   src={activePhoto}
                   alt={detail.name}
@@ -245,7 +247,9 @@ export default function BillboardDetailDrawer({
               </div>
               <div>
                 <strong>Size:</strong>{' '}
-                {detail.widthFt && detail.heightFt ? `${detail.widthFt}×${detail.heightFt} ft` : '—'}
+                {detail.widthFt && detail.heightFt
+                  ? `${detail.widthFt}×${detail.heightFt} ft`
+                  : '—'}
               </div>
               <div>
                 <strong>Ground Height:</strong>{' '}
@@ -326,7 +330,15 @@ export default function BillboardDetailDrawer({
                   );
                 })}
               </div>
-              <div style={{ display: 'flex', gap: 12, fontSize: 11, marginTop: 6, color: 'var(--ink-faint)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 12,
+                  fontSize: 11,
+                  marginTop: 6,
+                  color: 'var(--ink-faint)',
+                }}
+              >
                 <span>Green: Open</span>
                 <span>Yellow: Hold</span>
                 <span>Red: Booked</span>

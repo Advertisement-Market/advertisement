@@ -29,49 +29,55 @@ export default function DevReviewPage() {
   const [error, setError] = useState('');
   const [busyKey, setBusyKey] = useState('');
 
-  const loadBillboards = useCallback(async (signal) => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await devReviewApi.listBillboards(bbFilter === 'ALL' ? undefined : bbFilter, {
-        signal,
-      });
-      if (!signal?.aborted) setBillboards(Array.isArray(data) ? data : []);
-    } catch (err) {
-      if (!isAbortError(err) && !signal?.aborted) {
-        setError(
-          apiErrorMessage(
-            err,
-            'Could not load billboards. Ensure backend runs with dev profile and DEV_REVIEW_ENABLED=true.',
-          ),
-        );
+  const loadBillboards = useCallback(
+    async (signal) => {
+      setLoading(true);
+      setError('');
+      try {
+        const data = await devReviewApi.listBillboards(bbFilter === 'ALL' ? undefined : bbFilter, {
+          signal,
+        });
+        if (!signal?.aborted) setBillboards(Array.isArray(data) ? data : []);
+      } catch (err) {
+        if (!isAbortError(err) && !signal?.aborted) {
+          setError(
+            apiErrorMessage(
+              err,
+              'Could not load billboards. Ensure backend runs with dev profile and DEV_REVIEW_ENABLED=true.',
+            ),
+          );
+        }
+      } finally {
+        if (!signal?.aborted) setLoading(false);
       }
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, [bbFilter]);
+    },
+    [bbFilter],
+  );
 
-  const loadCampaigns = useCallback(async (signal) => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await devReviewApi.listCampaigns(cmpFilter === 'ALL' ? undefined : cmpFilter, {
-        signal,
-      });
-      if (!signal?.aborted) setCampaigns(Array.isArray(data) ? data : []);
-    } catch (err) {
-      if (!isAbortError(err) && !signal?.aborted) {
-        setError(
-          apiErrorMessage(
-            err,
-            'Could not load campaigns. Ensure backend runs with dev profile and DEV_REVIEW_ENABLED=true.',
-          ),
-        );
+  const loadCampaigns = useCallback(
+    async (signal) => {
+      setLoading(true);
+      setError('');
+      try {
+        const data = await devReviewApi.listCampaigns(cmpFilter === 'ALL' ? undefined : cmpFilter, {
+          signal,
+        });
+        if (!signal?.aborted) setCampaigns(Array.isArray(data) ? data : []);
+      } catch (err) {
+        if (!isAbortError(err) && !signal?.aborted) {
+          setError(
+            apiErrorMessage(
+              err,
+              'Could not load campaigns. Ensure backend runs with dev profile and DEV_REVIEW_ENABLED=true.',
+            ),
+          );
+        }
+      } finally {
+        if (!signal?.aborted) setLoading(false);
       }
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, [cmpFilter]);
+    },
+    [cmpFilter],
+  );
 
   useEffect(() => {
     const controller = new AbortController();

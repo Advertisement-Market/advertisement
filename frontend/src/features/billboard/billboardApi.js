@@ -14,11 +14,9 @@ export const billboardApi = {
         ),
       })
       .then((r) => r.data),
-  getBillboard: (id, config = {}) =>
-    api.get(`/api/billboards/${id}`, config).then((r) => r.data),
+  getBillboard: (id, config = {}) => api.get(`/api/billboards/${id}`, config).then((r) => r.data),
   getCities: (config = {}) => api.get('/api/billboards/cities', config).then((r) => r.data),
   getBillboardTypes: (config = {}) =>
     api.get('/api/lov/billboard-types', config).then((r) => r.data),
-  getTrafficTypes: (config = {}) =>
-    api.get('/api/lov/traffic-types', config).then((r) => r.data),
+  getTrafficTypes: (config = {}) => api.get('/api/lov/traffic-types', config).then((r) => r.data),
 };

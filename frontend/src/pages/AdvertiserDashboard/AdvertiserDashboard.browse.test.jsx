@@ -67,7 +67,9 @@ describe('BrowseShortlistPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     billboardApi.getCities.mockResolvedValue(['Mumbai', 'Pune']);
-    billboardApi.getBillboardTypes.mockResolvedValue([{ code: 'LED_DIGITAL', label: 'LED Digital' }]);
+    billboardApi.getBillboardTypes.mockResolvedValue([
+      { code: 'LED_DIGITAL', label: 'LED Digital' },
+    ]);
     availabilityApi.getPublicAvailability.mockResolvedValue([]);
   });
 
@@ -183,7 +185,9 @@ describe('BrowseShortlistPage', () => {
       groundHeightFt: 18,
       facing: 'NORTH',
       owner: { companyName: 'Skyline Media' },
-      pricingPackages: [{ id: 1, durationValue: 1, durationUnit: 'MONTHS', rate: 500000, isBase: true }],
+      pricingPackages: [
+        { id: 1, durationValue: 1, durationUnit: 'MONTHS', rate: 500000, isBase: true },
+      ],
       media: [],
     });
 
