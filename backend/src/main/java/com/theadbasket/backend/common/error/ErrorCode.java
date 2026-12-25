@@ -66,6 +66,8 @@ public enum ErrorCode {
     INVALID_AUDIENCE_TYPE("error.billboard.invalidAudienceType"),
     INVALID_FACING_DIRECTION("error.billboard.invalidFacing"),
     INVALID_BOOKING_DURATION_UNIT("error.billboard.invalidBookingUnit"),
+    INVALID_PRICE_RANGE("error.billboard.invalidPriceRange"),
+    INVALID_AVAILABILITY_FILTER("error.billboard.invalidAvailabilityFilter"),
 
     // Media and Storage
     INVALID_FILE("error.media.invalidFile"),
