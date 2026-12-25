@@ -108,7 +108,7 @@ public final class BillboardBrowseSpecification {
     private static Join<BillboardListing, Address> resolveAddressJoin(
             Root<BillboardListing> root, Class<?> resultType) {
         if (resultType != Long.class && resultType != long.class) {
-            return (Join<BillboardListing, Address>) root.fetch("address", JoinType.INNER);
+            return (Join<BillboardListing, Address>) (Object) root.fetch("address", JoinType.INNER);
         }
         return root.join("address", JoinType.INNER);
     }

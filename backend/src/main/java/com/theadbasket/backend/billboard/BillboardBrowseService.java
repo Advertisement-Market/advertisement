@@ -122,16 +122,14 @@ public class BillboardBrowseService {
         if (raw == null || raw.isBlank()) {
             return null;
         }
-        return lovService.parse(BillboardType.class, raw)
-                .orElseThrow(() -> new BadRequestException(ErrorCode.INVALID_BILLBOARD_TYPE, raw));
+        return lovService.parse(BillboardType.class, raw, ErrorCode.INVALID_BILLBOARD_TYPE);
     }
 
     private TrafficType parseTrafficType(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
-        return lovService.parse(TrafficType.class, raw)
-                .orElseThrow(() -> new BadRequestException(ErrorCode.INVALID_TRAFFIC_TYPE, raw));
+        return lovService.parse(TrafficType.class, raw, ErrorCode.INVALID_TRAFFIC_TYPE);
     }
 
     private static void validatePriceRange(BigDecimal minPrice, BigDecimal maxPrice) {
