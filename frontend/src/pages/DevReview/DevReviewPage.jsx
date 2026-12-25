@@ -75,11 +75,14 @@ export default function DevReviewPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    if (tab === 'billboards') {
-      loadBillboards(controller.signal);
-    } else {
-      loadCampaigns(controller.signal);
-    }
+    Promise.resolve().then(() => {
+      if (controller.signal.aborted) return;
+      if (tab === 'billboards') {
+        loadBillboards(controller.signal);
+      } else {
+        loadCampaigns(controller.signal);
+      }
+    });
     return () => controller.abort();
   }, [tab, loadBillboards, loadCampaigns]);
 

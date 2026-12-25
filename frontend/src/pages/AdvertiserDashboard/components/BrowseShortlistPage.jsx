@@ -146,15 +146,23 @@ export default function BrowseShortlistPage({ PageHeader, addToMP }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    loadShortlist(controller.signal);
+    Promise.resolve().then(() => {
+      if (!controller.signal.aborted) {
+        loadShortlist(controller.signal);
+      }
+    });
     return () => controller.abort();
   }, [loadShortlist]);
 
   useEffect(() => {
     if (view !== 'discover') return undefined;
     const controller = new AbortController();
-    loadLookups(controller.signal);
-    loadDiscover(discoverPage, filters, controller.signal);
+    Promise.resolve().then(() => {
+      if (!controller.signal.aborted) {
+        loadLookups(controller.signal);
+        loadDiscover(discoverPage, filters, controller.signal);
+      }
+    });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
