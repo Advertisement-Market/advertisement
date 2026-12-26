@@ -6,7 +6,7 @@
 
 ---
 
-## 1. Migration Ledger (`V1` – `V16`)
+## 1. Migration Ledger (`V1` – `V17`)
 
 | Version | File | Tables Touched | Key Changes & Backfills | Related PR Docs |
 | :--- | :--- | :--- | :--- | :--- |
@@ -26,6 +26,7 @@
 | **V14** | `V14__campaign_brief_traffic_audience_lov.sql` | `campaign_briefs`, `campaign_brief_target_states`, `campaign_brief_target_cities` | Adds nullable `traffic_type`, `traffic_type_other`, `audience_type`, `audience_type_other` (reusing Owner's `TrafficType` / `AudienceType` enums), `duration_days INTEGER` (`CHECK duration_days IS NULL OR duration_days > 0`), `coverage_scope`, `target_area_note`, and target state/city collection tables. Backfills `audience_type` / `audience_type_other` and `duration_days`. Adds indexes for `(traffic_type, audience_type)`, `coverage_scope`, and child `brief_id` FKs. | [PR-144](../prs/PR-144-advertiser-campaign-wizard-and-v14-lovs.md) |
 | **V15** | `V15__advertiser_media.sql` | `advertiser_media`, `campaign_brief_media` | Stores advertiser profile assets (`LOGO`, `COMPANY_PROFILE`, `REG_CERTIFICATE`, `MSME_CERTIFICATE`) with unique `(profile_id, category)` and campaign brief attachments (`IMAGES`, `PRODUCT_BROCHURE`, `BRAND_GUIDELINES`, `VIDEO`, `DESIGN_FILES`, `ADDITIONAL_DOCS`) supporting multiple files per category. Both enforce idempotent `upload_id` uniqueness. | — *(Issue #135 branch)* |
 | **V16** | `V16__billboard_showcase_featured.sql` | `billboard_listings` | Adds `is_featured BOOLEAN NOT NULL DEFAULT FALSE` (editorial flag for the public HomePage showcase; the application clears it whenever a listing leaves `ACTIVE`) plus indexes `idx_billboard_listings_status_featured (status, is_featured, created_ts DESC)` and `idx_billboard_listings_status_created (status, created_ts DESC)` for `GET /api/billboards/featured` and newest-active reads. | [PR-141](../prs/PR-141-billboard-showcase-api.md) |
+| **V17** | `V17__create_saved_billboards.sql` | `saved_billboards`, `billboard_listings`, `addresses` | Creates `saved_billboards` with DB-generated identity PK, `uq_saved_billboard (user_id, listing_id)`, `ON DELETE CASCADE` FKs to `users` and `billboard_listings`, plus indexes `idx_saved_billboards_user_created`, `idx_saved_billboards_listing`, `idx_billboard_listings_status_price`, and `idx_addresses_city` for marketplace browse/filter queries. | — *(Browse & Shortlist)* |
 
 ---
 

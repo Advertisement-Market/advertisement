@@ -10,6 +10,7 @@ import java.util.Set;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
@@ -20,7 +21,8 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
 
 @Repository
-public interface BillboardListingRepository extends JpaRepository<BillboardListing, Long> {
+public interface BillboardListingRepository
+        extends JpaRepository<BillboardListing, Long>, JpaSpecificationExecutor<BillboardListing> {
 
     List<BillboardListing> findByUserId(Long userId);
 
@@ -31,6 +33,19 @@ public interface BillboardListingRepository extends JpaRepository<BillboardListi
     boolean existsByIdAndUserId(Long id, Long userId);
 
     boolean existsByIdAndStatus(Long id, BillboardStatus status);
+
+    @EntityGraph(attributePaths = {"address"})
+    Optional<BillboardListing> findByIdAndStatus(Long id, BillboardStatus status);
+
+    @Query("""
+        SELECT DISTINCT TRIM(a.city)
+        FROM BillboardListing b
+        JOIN b.address a
+        WHERE b.status = com.theadbasket.backend.owner.BillboardStatus.ACTIVE
+          AND TRIM(a.city) <> ''
+        ORDER BY TRIM(a.city) ASC
+        """)
+    List<String> findDistinctActiveCities();
 
     // Note: jakarta.persistence.lock.timeout is kept as a portable JPA hint, but Hibernate's
     // PostgreSQL dialect ignores positive numeric values (Postgres only supports NOWAIT and SKIP LOCKED in SQL).

@@ -157,3 +157,21 @@ export function getListingVisualMeta(listing) {
 
   return { bg, badges };
 }
+
+/**
+ * Resolves gradient card background based on billboard type or existing color.
+ *
+ * @param {Object} listing
+ * @returns {string}
+ */
+export function getListingCardColor(listing) {
+  if (listing?.color) return listing.color;
+  const type = (listing?.type || '').toLowerCase();
+  if (type.includes('led') || type.includes('digital')) {
+    return 'linear-gradient(135deg,#1e3a5f,#1d6fa4)';
+  }
+  if (type.includes('static')) {
+    return 'linear-gradient(135deg,#1a3320,#2e5e32)';
+  }
+  return 'linear-gradient(135deg,#0c2340,#0a70c0)';
+}

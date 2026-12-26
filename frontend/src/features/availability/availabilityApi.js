@@ -38,10 +38,12 @@ export const availabilityApi = {
    * @param {string} [to] - End date (YYYY-MM-DD).
    * @returns {Promise<Array<{startDate: string, endDate: string, blockType: string}>>}
    */
-  getPublicAvailability: (listingId, from, to) => {
+  getPublicAvailability: (listingId, from, to, config = {}) => {
     const params = {};
     if (from) params.from = from;
     if (to) params.to = to;
-    return api.get(`/api/listings/${listingId}/availability`, { params }).then((r) => r.data);
+    return api
+      .get(`/api/listings/${listingId}/availability`, { ...config, params })
+      .then((r) => r.data);
   },
 };
