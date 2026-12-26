@@ -17,8 +17,7 @@ import { NewBillboardListing } from '@/pages/NewBillboardListing/NewBillboardLis
 import { AgencyDashboard } from '@/pages/AgencyDashboard/AgencyDashboard';
 import { ComingSoon } from '@/pages/_stubs/ComingSoon';
 import { ProtectedRoute } from './ProtectedRoute';
-//THIS SHIT IS TEMPORARY DEV REVIEW WILL AND SHOULD BE REMOVED ONCE ADMIN PANEL IS DEVELOPED
-//THATS HOW U CREATE A BIG FUCKING SECURITY RISK
+
 // TEMPORARY: dev-team review shortcut while no Admin Panel exists. Remove when Admin Panel ships.
 const DevReviewPage = lazy(() => import('@/pages/DevReview/DevReviewPage'));
 
