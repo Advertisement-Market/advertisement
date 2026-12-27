@@ -34,6 +34,8 @@ export default function BrowseShortlistPage({ PageHeader, addToMP }) {
   // Shortlist state
   const [savedItems, setSavedItems] = useState([]);
   const [savedCount, setSavedCount] = useState(0);
+  const [savedPage, setSavedPage] = useState(0);
+  const [savedTotalPages, setSavedTotalPages] = useState(0);
   const [savedLoading, setSavedLoading] = useState(true);
   const [savedError, setSavedError] = useState('');
 
@@ -59,15 +61,17 @@ export default function BrowseShortlistPage({ PageHeader, addToMP }) {
   const [savingIds, setSavingIds] = useState(() => new Set());
   const [drawerListing, setDrawerListing] = useState(null);
 
-  const loadShortlist = useCallback(async (signal) => {
+  const loadShortlist = useCallback(async (pageIndex = 0, signal) => {
     setSavedLoading(true);
     setSavedError('');
     try {
-      const res = await advertiserApi.getSavedBillboards({ page: 0, size: 12 }, { signal });
+      const res = await advertiserApi.getSavedBillboards({ page: pageIndex, size: 12 }, { signal });
       if (signal?.aborted) return;
       const list = Array.isArray(res?.content) ? res.content : [];
       setSavedItems(list);
       setSavedCount(typeof res?.totalElements === 'number' ? res.totalElements : list.length);
+      setSavedPage(res?.page ?? pageIndex);
+      setSavedTotalPages(res?.totalPages ?? 0);
     } catch (err) {
       if (!isAbortError(err) && !signal?.aborted) {
         setSavedError(apiErrorMessage(err, 'Could not load saved billboards.'));
@@ -148,7 +152,7 @@ export default function BrowseShortlistPage({ PageHeader, addToMP }) {
     const controller = new AbortController();
     Promise.resolve().then(() => {
       if (!controller.signal.aborted) {
-        loadShortlist(controller.signal);
+        loadShortlist(0, controller.signal);
       }
     });
     return () => controller.abort();
@@ -298,7 +302,11 @@ export default function BrowseShortlistPage({ PageHeader, addToMP }) {
           {!savedLoading && savedError && (
             <div role="alert" style={{ padding: 20, color: '#991b1b', fontSize: 13 }}>
               {savedError}{' '}
-              <button type="button" className="btn-ghost btn-sm" onClick={() => loadShortlist()}>
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={() => loadShortlist(savedPage)}
+              >
                 Retry
               </button>
             </div>
@@ -318,6 +326,39 @@ export default function BrowseShortlistPage({ PageHeader, addToMP }) {
           )}
 
           {!savedLoading && !savedError && savedItems.map((b) => renderRow(b, true))}
+
+          {savedTotalPages > 1 && (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '12px 16px',
+                borderTop: '1px solid var(--border)',
+                fontSize: 13,
+              }}
+            >
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                disabled={savedPage <= 0 || savedLoading}
+                onClick={() => loadShortlist(savedPage - 1)}
+              >
+                ← Previous
+              </button>
+              <span>
+                Page {savedPage + 1} of {savedTotalPages}
+              </span>
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                disabled={savedPage + 1 >= savedTotalPages || savedLoading}
+                onClick={() => loadShortlist(savedPage + 1)}
+              >
+                Next →
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="section-card">

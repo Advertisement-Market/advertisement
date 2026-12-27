@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { billboardApi } from '@/features/billboard/billboardApi';
 import { availabilityApi } from '@/features/availability/availabilityApi';
-import { blocksToDayStatusMap } from '@/features/availability/availabilityUtils';
+import { blocksToDayStatusMap, formatDateKey } from '@/features/availability/availabilityUtils';
 import {
   formatBillboardType,
   formatListingMeta,
@@ -12,7 +12,7 @@ import { apiErrorMessage } from '@/lib/apiClient';
 const isAbortError = (err) =>
   err?.name === 'CanceledError' || err?.name === 'AbortError' || err?.code === 'ERR_CANCELED';
 
-const toIsoDate = (date) => date.toISOString().slice(0, 10);
+const toIsoDate = (date) => formatDateKey(date.getFullYear(), date.getMonth(), date.getDate());
 
 const STATUS_STYLE = {
   booked: { background: '#fee2e2', color: '#991b1b', label: 'Booked' },
@@ -24,7 +24,7 @@ const STATUS_STYLE = {
 export default function BillboardDetailDrawer({
   open,
   listingId,
-  initialSaved = false,
+  initialSaved,
   saving = false,
   onClose,
   onToggleSave,
@@ -109,7 +109,7 @@ export default function BillboardDetailDrawer({
 
   if (!open) return null;
 
-  const isSaved = typeof detail?.saved === 'boolean' ? detail.saved : initialSaved;
+  const isSaved = typeof initialSaved === 'boolean' ? initialSaved : Boolean(detail?.saved);
   const photos = (detail?.media || []).filter((m) => m?.fileUrl);
 
   return (
