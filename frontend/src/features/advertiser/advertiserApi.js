@@ -40,6 +40,8 @@ export const advertiserApi = {
       .then((r) => r.data),
   getCampaignSummary: (config) =>
     api.get('/api/advertiser/campaigns/summary', config).then((r) => r.data),
+  getDashboardSummary: (config) =>
+    api.get('/api/advertiser/dashboard/summary', config).then((r) => r.data),
   getCampaign: (id, config) =>
     api.get(`/api/advertiser/campaigns/${id}`, config).then((r) => r.data),
   createCampaign: (payload) => api.post('/api/advertiser/campaigns', payload).then((r) => r.data),

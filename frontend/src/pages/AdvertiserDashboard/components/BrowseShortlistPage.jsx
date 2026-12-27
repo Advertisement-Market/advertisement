@@ -27,7 +27,7 @@ const normalizePlanItem = (b) => ({
   color: getListingCardColor(b),
 });
 
-export default function BrowseShortlistPage({ PageHeader, addToMP }) {
+export default function BrowseShortlistPage({ PageHeader, addToMP, onShortlistChange }) {
   const { showToast } = useToast();
   const [view, setView] = useState('shortlist');
 
@@ -185,6 +185,7 @@ export default function BrowseShortlistPage({ PageHeader, addToMP }) {
           content: prev.content.map((b) => (b.id === id ? { ...b, saved: false } : b)),
         }));
         setDrawerListing((prev) => (prev && prev.id === id ? { ...prev, saved: false } : prev));
+        onShortlistChange?.();
         showToast('Removed from shortlist.', 'success');
       } else {
         const savedSummary = await advertiserApi.saveBillboard(id);
@@ -197,6 +198,7 @@ export default function BrowseShortlistPage({ PageHeader, addToMP }) {
           content: prev.content.map((b) => (b.id === id ? { ...b, saved: true } : b)),
         }));
         setDrawerListing((prev) => (prev && prev.id === id ? { ...prev, saved: true } : prev));
+        onShortlistChange?.();
         showToast('Saved to shortlist!', 'success');
       }
     } catch (err) {
