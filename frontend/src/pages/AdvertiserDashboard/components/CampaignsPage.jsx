@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { cn } from '@/lib/cn';
 import { ROUTES } from '@/lib/routes';
 import { advertiserApi } from '@/features/advertiser/advertiserApi';
 import {
@@ -13,6 +12,7 @@ import {
 import { apiErrorMessage } from '@/lib/apiClient';
 import { useToast } from '@/context/ToastContext';
 import CampaignDetailDrawer from './CampaignDetailDrawer';
+import { CampaignStatusStepper } from './CampaignStatusStepper';
 
 const FILTER_OPTIONS = [
   { value: '', label: 'All Status' },
@@ -232,7 +232,15 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
               placeholder="Search title or location…"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              style={{ fontSize: 12, padding: '6px 10px', minWidth: 200 }}
+              style={{
+                fontSize: 12.5,
+                padding: '7px 12px',
+                minWidth: 200,
+                border: '1px solid var(--border-mid)',
+                borderRadius: 8,
+                background: 'var(--surface)',
+                color: 'var(--ink-rich)',
+              }}
             />
             <select
               aria-label="Filter by status"
@@ -347,7 +355,7 @@ export default function CampaignsPage({ PageHeader, onSummaryChange }) {
                       {c.flexibleBudget ? 'flexible budget' : 'budget'}
                     </div>
                   </div>
-                  <span className={cn('chip', meta.chip)}>{meta.label}</span>
+                  <CampaignStatusStepper status={c.status} />
                   {(canEdit || canCancel || canDelete) && (
                     <div
                       style={{ display: 'flex', gap: 6, marginLeft: 4 }}

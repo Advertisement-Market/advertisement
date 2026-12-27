@@ -12,3 +12,94 @@
   --shadow-hover: 0 8px 32px rgba(11, 15, 26, 0.11), 0 2px 8px rgba(11, 15, 26, 0.06);
   --shadow-float: 0 16px 48px rgba(11, 15, 26, 0.14), 0 4px 16px rgba(11, 15, 26, 0.07);
 }
+
+/* Shared lifecycle stepper (Owner Listings & Advertiser Campaigns) */
+.owner-dashboard-page .lsx-stepper,
+.advertiser-dashboard-page .lsx-stepper {
+  display: flex;
+  align-items: flex-start;
+}
+
+.owner-dashboard-page .lsx-node,
+.advertiser-dashboard-page .lsx-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 66px;
+  text-align: center;
+}
+
+.owner-dashboard-page .lsx-dot,
+.advertiser-dashboard-page .lsx-dot {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.75px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-faint);
+  flex-shrink: 0;
+}
+
+.owner-dashboard-page .lsx-dot svg,
+.advertiser-dashboard-page .lsx-dot svg {
+  width: 22px;
+  height: 22px;
+}
+
+.owner-dashboard-page .lsx-dot.done,
+.advertiser-dashboard-page .lsx-dot.done {
+  background: #1d9e75;
+  border-color: #1d9e75;
+  color: #fff;
+}
+
+.owner-dashboard-page .lsx-dot.current,
+.advertiser-dashboard-page .lsx-dot.current {
+  background: #fef3c7;
+  border-color: #b45309;
+  color: #b45309;
+}
+
+.owner-dashboard-page .lsx-dot.error,
+.advertiser-dashboard-page .lsx-dot.error {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
+
+.owner-dashboard-page .lsx-label,
+.advertiser-dashboard-page .lsx-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-faint);
+  letter-spacing: 0.2px;
+}
+
+.owner-dashboard-page .lsx-node.on .lsx-label,
+.advertiser-dashboard-page .lsx-node.on .lsx-label {
+  color: var(--ink-rich);
+}
+
+.owner-dashboard-page .lsx-node.err .lsx-label,
+.advertiser-dashboard-page .lsx-node.err .lsx-label {
+  color: #b91c1c;
+}
+
+.owner-dashboard-page .lsx-bar,
+.advertiser-dashboard-page .lsx-bar {
+  height: 2px;
+  width: 24px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: 18px;
+  flex-shrink: 0;
+}
+
+.owner-dashboard-page .lsx-bar.done,
+.advertiser-dashboard-page .lsx-bar.done {
+  background: #1d9e75;
+}
