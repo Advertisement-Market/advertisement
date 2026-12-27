@@ -363,16 +363,10 @@ export default function BrowseShortlistPage({ PageHeader, addToMP }) {
       ) : (
         <div className="section-card">
           <form
+            className="adv-filter-bar"
             onSubmit={(e) => {
               e.preventDefault();
               loadDiscover(0, filters);
-            }}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-              gap: 10,
-              padding: 16,
-              borderBottom: '1px solid var(--border)',
             }}
           >
             <input
