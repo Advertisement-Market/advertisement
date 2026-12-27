@@ -7,6 +7,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -32,13 +33,14 @@ import com.theadbasket.backend.owner.MediaCategory;
  * TEMPORARY dev-only review shortcut for flipping billboard listing and campaign brief statuses
  * while no Admin Panel exists.
  *
- * <p>Enabled by default while the deployment is restricted to the internal dev team;
- * set {@code DEV_REVIEW_ENABLED=false} to disable immediately. Delete this package when
- * the real Admin Panel ships.
+ * <p>Double-gated by {@code @Profile("dev")} and {@code app.dev-review.enabled=true}
+ * (defaults to {@code false}; opt in via {@code DEV_REVIEW_ENABLED=true}). Delete this
+ * package when the real Admin Panel ships.
  */
+@Profile("dev")
 @RestController
 @RequestMapping("/api/dev/review")
-@ConditionalOnProperty(name = "app.dev-review.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.dev-review.enabled", havingValue = "true", matchIfMissing = false)
 public class DevReviewController {
 
     private static final Logger log = LoggerFactory.getLogger(DevReviewController.class);

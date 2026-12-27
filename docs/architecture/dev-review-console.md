@@ -1,7 +1,7 @@
 # Temporary Dev Review Console (`/dev/review`)
 
-> **Status:** Temporary internal dev-team tooling (until the real Admin Panel ships).  
-> **Safety:** Requires login (JWT) and supports instant kill-switch via `DEV_REVIEW_ENABLED=false`. Remove before public launch.
+> **Status:** Temporary developer tooling (until the real Admin Panel ships).  
+> **Safety:** Double-gated on the backend (`@Profile("dev")` + `DEV_REVIEW_ENABLED=true`) and stripped from default production frontend bundles.
 
 ---
 
@@ -15,9 +15,10 @@ The marketplace currently has no Admin Panel to moderate newly submitted **Owner
 
 | Layer | Guard | Effect |
 | :--- | :--- | :--- |
-| **Backend Property Kill-Switch** | `@ConditionalOnProperty(name = "app.dev-review.enabled", havingValue = "true", matchIfMissing = true)` | Enabled by default for internal testing with zero deploy changes. Set `DEV_REVIEW_ENABLED=false` to disable immediately. |
+| **Backend Spring Profile** | `@Profile("dev")` | `DevReviewController` bean is never registered in `staging` or `prod`. |
+| **Backend Property Opt-In** | `@ConditionalOnProperty(name = "app.dev-review.enabled", havingValue = "true", matchIfMissing = false)` | Defaults to **`false`** even in `application-dev.yml` (`${DEV_REVIEW_ENABLED:false}`). Opt in via `DEV_REVIEW_ENABLED=true`. |
 | **Backend Auth** | Default `anyRequest().authenticated()` in `SecurityConfig` | `SecurityConfig.java` is untouched; requests still require a valid JWT (any signed-in Owner or Advertiser). |
-| **Frontend Route** | Lazy-loaded `Route path="/dev/review"` | Loaded on demand (separate chunk, zero navbar/sidebar links) so it works immediately on internal test deployments. |
+| **Frontend Build Guard** | `import.meta.env.DEV \|\| import.meta.env.VITE_DEV_REVIEW_ENABLED === 'true'` | Lazy-loaded automatically in Vite dev mode, enabled in deployed dev builds via `VITE_DEV_REVIEW_ENABLED=true`, and stripped from default production builds (`frontend/dist/`). |
 | **Navigation** | No links in navbar/sidebar | Accessible only by navigating directly to `/dev/review`. |
 
 ---
