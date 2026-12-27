@@ -132,4 +132,3 @@ export const NOTIF_PREFS = [
   ['Campaign goes live', 'App only'],
   ['Weekly reach report', 'Email'],
 ];
-

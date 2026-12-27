@@ -79,7 +79,16 @@ function Sidebar({ active, onNav, confirmLeave, campaignBadgeCount, savedBadgeCo
           <div key={group.section}>
             <div className="sb-section">{group.section}</div>
             {group.items.map((it) => {
-              const badge = it.page === 'campaigns' ? (campaignBadgeCount > 0 ? String(campaignBadgeCount) : null) : it.page === 'browse-dash' ? (savedBadgeCount > 0 ? String(savedBadgeCount) : null) : null;
+              const badge =
+                it.page === 'campaigns'
+                  ? campaignBadgeCount > 0
+                    ? String(campaignBadgeCount)
+                    : null
+                  : it.page === 'browse-dash'
+                    ? savedBadgeCount > 0
+                      ? String(savedBadgeCount)
+                      : null
+                    : null;
               return (
                 <button
                   key={it.page}
@@ -415,11 +424,7 @@ function MediaPlan({ mediaPlan, removeFromMP }) {
         sub="Combine multiple billboards into one unified campaign plan with total reach and cost."
       >
         <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            className="btn-ghost"
-            disabled
-            title="Coming in Phase 2"
-          >
+          <button className="btn-ghost" disabled title="Coming in Phase 2">
             Export PDF (Phase 2)
           </button>
           <Link to={ROUTES.browse} className="btn-primary">
@@ -604,7 +609,6 @@ function MediaPlan({ mediaPlan, removeFromMP }) {
   );
 }
 
-
 /* ════════════════════════════════════════════════════════════════════ */
 export function AdvertiserDashboard() {
   const { showToast } = useToast();
@@ -785,10 +789,34 @@ export function AdvertiserDashboard() {
       ),
       campaigns: <CampaignsPage PageHeader={PageHeader} onSummaryChange={handleSummaryChange} />,
       mediaplan: <MediaPlan mediaPlan={mediaPlan} removeFromMP={removeFromMP} />,
-      'browse-dash': <BrowseShortlistPage PageHeader={PageHeader} addToMP={addToMP} onShortlistChange={handleSummaryChange} />,
-      quotes: <Phase2ComingSoon title="Quotes & Proposals" description="Compare, negotiate, and approve agency proposals directly inside your dashboard." onNav={handleNav} />,
-      tenders: <Phase2ComingSoon title="My Tenders" description="Publish multi-city tenders and collect structured competitive bids from verified agencies." onNav={handleNav} />,
-      analytics: <Phase2ComingSoon title="Analytics & ROI" description="Track impressions, reach, spend pacing, and campaign performance across cities." onNav={handleNav} />,
+      'browse-dash': (
+        <BrowseShortlistPage
+          PageHeader={PageHeader}
+          addToMP={addToMP}
+          onShortlistChange={handleSummaryChange}
+        />
+      ),
+      quotes: (
+        <Phase2ComingSoon
+          title="Quotes & Proposals"
+          description="Compare, negotiate, and approve agency proposals directly inside your dashboard."
+          onNav={handleNav}
+        />
+      ),
+      tenders: (
+        <Phase2ComingSoon
+          title="My Tenders"
+          description="Publish multi-city tenders and collect structured competitive bids from verified agencies."
+          onNav={handleNav}
+        />
+      ),
+      analytics: (
+        <Phase2ComingSoon
+          title="Analytics & ROI"
+          description="Track impressions, reach, spend pacing, and campaign performance across cities."
+          onNav={handleNav}
+        />
+      ),
       settings: <AdvertiserSettings onDirtyChange={setSettingsDirty} />,
     }),
     [

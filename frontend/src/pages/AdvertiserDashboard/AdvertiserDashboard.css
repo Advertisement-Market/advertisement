@@ -2309,7 +2309,9 @@
 /* Shared Owner-parity polish for BrowseShortlist, Overview, Phase 2 & Drawers */
 .advertiser-dashboard-page .adv-kpi-clickable {
   cursor: pointer;
-  transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+  transition:
+    transform 0.18s var(--ease-out),
+    box-shadow 0.18s var(--ease-out);
   text-align: left;
   width: 100%;
   border: 1px solid var(--border);

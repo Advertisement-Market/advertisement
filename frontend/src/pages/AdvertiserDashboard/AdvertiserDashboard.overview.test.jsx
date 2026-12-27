@@ -102,9 +102,23 @@ describe('AdvertiserDashboard — Overview, Notifications, MediaPlan & Phase 2',
     localStorage.clear();
     useAuth.mockReturnValue({ user: defaultUser, logout: vi.fn() });
     advertiserApi.getDashboardSummary.mockResolvedValue(sampleSummary);
-    advertiserApi.getCampaignSummary.mockResolvedValue({ total: 4, attentionCount: 2, byStatus: {} });
-    advertiserApi.getCampaigns.mockResolvedValue({ content: [], page: 0, totalElements: 0, totalPages: 0 });
-    advertiserApi.getSavedBillboards.mockResolvedValue({ content: [], page: 0, totalElements: 0, totalPages: 0 });
+    advertiserApi.getCampaignSummary.mockResolvedValue({
+      total: 4,
+      attentionCount: 2,
+      byStatus: {},
+    });
+    advertiserApi.getCampaigns.mockResolvedValue({
+      content: [],
+      page: 0,
+      totalElements: 0,
+      totalPages: 0,
+    });
+    advertiserApi.getSavedBillboards.mockResolvedValue({
+      content: [],
+      page: 0,
+      totalElements: 0,
+      totalPages: 0,
+    });
     notificationApi.getNotifications.mockResolvedValue({
       unreadCount: 1,
       notifications: [
