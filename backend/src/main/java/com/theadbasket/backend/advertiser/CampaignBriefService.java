@@ -9,6 +9,8 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -51,6 +53,7 @@ public class CampaignBriefService {
     private final CampaignBriefMapper campaignBriefMapper;
     private final Validator validator;
     private final CampaignMediaService campaignMediaService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CampaignBriefService(
             CampaignBriefRepository campaignBriefRepository,
@@ -58,11 +61,23 @@ public class CampaignBriefService {
             CampaignBriefMapper campaignBriefMapper,
             Validator validator,
             CampaignMediaService campaignMediaService) {
+        this(campaignBriefRepository, userRepository, campaignBriefMapper, validator, campaignMediaService, null);
+    }
+
+    @Autowired
+    public CampaignBriefService(
+            CampaignBriefRepository campaignBriefRepository,
+            UserRepository userRepository,
+            CampaignBriefMapper campaignBriefMapper,
+            Validator validator,
+            CampaignMediaService campaignMediaService,
+            ApplicationEventPublisher eventPublisher) {
         this.campaignBriefRepository = campaignBriefRepository;
         this.userRepository = userRepository;
         this.campaignBriefMapper = campaignBriefMapper;
         this.validator = validator;
         this.campaignMediaService = campaignMediaService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -117,6 +132,10 @@ public class CampaignBriefService {
         CampaignBrief saved = campaignBriefRepository.saveAndFlush(brief);
         log.info("Created campaign brief id={} status={} for user id={}",
                 saved.getId(), saved.getStatus(), userId);
+        if (saved.getStatus() == CampaignStatus.PENDING_REVIEW && eventPublisher != null) {
+            eventPublisher.publishEvent(new CampaignStatusChangedEvent(
+                    userId, saved.getId(), saved.getTitle(), null, saved.getStatus()));
+        }
         return CampaignBriefResponse.from(saved);
     }
 
@@ -135,7 +154,8 @@ public class CampaignBriefService {
             throw new ConflictException(ErrorCode.CAMPAIGN_VERSION_CONFLICT);
         }
 
-        CampaignStatus nextStatus = brief.getStatus().afterEdit(req.shouldSubmit());
+        CampaignStatus prevStatus = brief.getStatus();
+        CampaignStatus nextStatus = prevStatus.afterEdit(req.shouldSubmit());
         boolean strict = nextStatus != CampaignStatus.DRAFT;
         validateRequest(req, strict ? Submit.class : Draft.class);
 
@@ -146,6 +166,12 @@ public class CampaignBriefService {
         CampaignBrief saved = campaignBriefRepository.saveAndFlush(brief);
         log.info("Updated campaign brief id={} status={} for user id={}",
                 saved.getId(), saved.getStatus(), userId);
+        if (saved.getStatus() == CampaignStatus.PENDING_REVIEW
+                && prevStatus != CampaignStatus.PENDING_REVIEW
+                && eventPublisher != null) {
+            eventPublisher.publishEvent(new CampaignStatusChangedEvent(
+                    userId, saved.getId(), saved.getTitle(), prevStatus, saved.getStatus()));
+        }
         return CampaignBriefResponse.from(saved);
     }
 
@@ -159,10 +185,15 @@ public class CampaignBriefService {
                     campaignId, userId, brief.getStatus());
             throw new ConflictException(ErrorCode.INVALID_CAMPAIGN_STATUS_TRANSITION);
         }
+        CampaignStatus prevStatus = brief.getStatus();
         brief.setStatus(CampaignStatus.CANCELLED);
         brief.touchUpdatedAt();
         CampaignBrief saved = campaignBriefRepository.saveAndFlush(brief);
         log.info("Cancelled campaign brief id={} for user id={}", saved.getId(), userId);
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new CampaignStatusChangedEvent(
+                    userId, saved.getId(), saved.getTitle(), prevStatus, CampaignStatus.CANCELLED));
+        }
         return CampaignBriefResponse.from(saved);
     }
 
