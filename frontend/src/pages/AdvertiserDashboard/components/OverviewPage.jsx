@@ -119,18 +119,13 @@ export default function OverviewPage({
       )}
 
       {!onboardDismissed && doneSteps < steps.length && (
-        <div className="onboard-banner">
-          <div className="onboard-top">
+        <div className="onboard-card">
+          <div className="onboard-header">
             <div>
               <h3>Getting started · {doneSteps}/5 complete</h3>
               <p>Complete these quick steps to launch your first outdoor campaign.</p>
             </div>
-            <button
-              type="button"
-              className="btn-ghost btn-sm"
-              style={{ color: 'rgba(255,255,255,0.75)' }}
-              onClick={handleDismissOnboard}
-            >
+            <button type="button" className="onboard-dismiss" onClick={handleDismissOnboard}>
               Dismiss
             </button>
           </div>
@@ -162,6 +157,22 @@ export default function OverviewPage({
           className="stat-card blue adv-kpi-clickable"
           onClick={() => onNav('campaigns')}
         >
+          <div className="sc-icon blue">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--indigo)"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="12" r="6" />
+              <circle cx="12" cy="12" r="2" />
+            </svg>
+          </div>
           <div className="sc-label">Campaign Briefs</div>
           <div className="sc-val">{dashboardLoading ? '—' : String(counts.total)}</div>
           <div className="sc-sub">
@@ -174,6 +185,20 @@ export default function OverviewPage({
           className="stat-card teal adv-kpi-clickable"
           onClick={() => onNav('browse-dash')}
         >
+          <div className="sc-icon teal">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--teal)"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
+          </div>
           <div className="sc-label">Shortlisted Spaces</div>
           <div className="sc-val">{dashboardLoading ? '—' : String(savedCount)}</div>
           <div className="sc-sub">Active billboards saved</div>
@@ -184,6 +209,21 @@ export default function OverviewPage({
           className="stat-card gold adv-kpi-clickable"
           onClick={() => onNav('mediaplan')}
         >
+          <div className="sc-icon gold">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--gold-dark)"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="4" width="18" height="11" rx="2" />
+              <path d="M12 15v5M8 20h8" />
+            </svg>
+          </div>
           <div className="sc-label">Media Plan Boards</div>
           <div className="sc-val">{String(mediaPlan.length)}</div>
           <div className="sc-sub">
@@ -196,6 +236,21 @@ export default function OverviewPage({
           className="stat-card green adv-kpi-clickable"
           onClick={() => onNav('browse-dash')}
         >
+          <div className="sc-icon green">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--green)"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+          </div>
           <div className="sc-label">Verified Inventory</div>
           <div className="sc-val">{dashboardLoading ? '—' : String(activeInventory)}</div>
           <div className="sc-sub">Active across marketplace</div>
