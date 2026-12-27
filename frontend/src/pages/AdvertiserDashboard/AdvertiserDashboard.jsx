@@ -15,7 +15,7 @@ import CampaignsPage from './components/CampaignsPage';
 import BrowseShortlistPage from './components/BrowseShortlistPage';
 import OverviewPage from './components/OverviewPage';
 import Phase2ComingSoon from './components/Phase2ComingSoon';
-import { NAV, TITLES } from './data';
+import { NAV } from './data';
 import './AdvertiserDashboard.css';
 
 const VALID_TABS = new Set([
@@ -816,7 +816,7 @@ export function AdvertiserDashboard() {
       />
       <div className="main">
         <Topbar
-          title={TITLES[page] || 'Dashboard'}
+          title={page === 'overview' ? 'Overview' : ''}
           onNav={handleNav}
           confirmLeave={confirmLeaveIfDirty}
         />
