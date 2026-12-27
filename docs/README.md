@@ -12,6 +12,7 @@ Welcome to the centralized documentation repository for **The AdBasket**. This f
 | **PR Technical Specs** | Standalone PR-level technical documents (PR-<number>-<title>.md) | [prs/](prs/) ([PR-18](prs/PR-18-documentation-verification-system.md), [PR-19](prs/PR-19-pr-naming-convention.md)) |
 | **Backend Architecture** | File-by-file exhaustive architecture report for Spring Boot API | [architecture/backend_architecture_report.md](architecture/backend_architecture_report.md) |
 | **Media Pipeline Architecture** | Living reference for `ObjectStore`, validation, streaming, batching, cleanup & PR history | [architecture/media-pipeline.md](architecture/media-pipeline.md) |
+| **Notifications Platform** | Living reference for `NotificationService`, emitted events, `AFTER_COMMIT` rules & frontend Topbar wiring | [architecture/notifications.md](architecture/notifications.md) |
 | **Database & Flyway Migrations** | Living ledger of Flyway migrations (`V1`–`V17`), ER diagram, H2/Postgres rules & conventions | [architecture/database-migrations.md](architecture/database-migrations.md) |
 | **Dev Review Console (Temp)** | Double-gated local shortcut (`/dev/review`) for approving billboards & campaigns until Admin Panel ships | [architecture/dev-review-console.md](architecture/dev-review-console.md) |
 | **Frontend Architecture** | Architecture, component structure, and state management report for React SPA | [architecture/frontend_architecture_report.md](architecture/frontend_architecture_report.md) |
@@ -29,7 +30,8 @@ docs/
 │   ├── database-migrations.md
 │   ├── dev-review-console.md
 │   ├── frontend_architecture_report.md
-│   └── media-pipeline.md
+│   ├── media-pipeline.md
+│   └── notifications.md
 ├── decisions/                  # Architecture Decision Records (ADRs)
 │   └── 0001-record-architecture-decisions.md
 ├── prs/                        # Standalone PR technical documents (PR-<number>-<name>.md)
