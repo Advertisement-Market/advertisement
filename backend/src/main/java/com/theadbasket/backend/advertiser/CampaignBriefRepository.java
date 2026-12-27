@@ -52,6 +52,20 @@ public interface CampaignBriefRepository extends JpaRepository<CampaignBrief, Lo
     @Query("SELECT b.id FROM CampaignBrief b WHERE b.id IN :ids")
     Set<Long> findExistingIds(@Param("ids") Collection<Long> ids);
 
+    /**
+     * Top campaign briefs for the Overview card: ACTIVE campaigns first, then most recently
+     * updated (falling back to createdAt for legacy null updatedAt) with id tiebreaker.
+     */
+    @Query("""
+            SELECT b FROM CampaignBrief b
+            WHERE b.user.id = :userId
+            ORDER BY
+              CASE WHEN b.status = com.theadbasket.backend.advertiser.CampaignStatus.ACTIVE THEN 0 ELSE 1 END ASC,
+              COALESCE(b.updatedAt, b.createdAt) DESC,
+              b.id DESC
+            """)
+    List<CampaignBrief> findRecentForOverview(@Param("userId") Long userId, Pageable pageable);
+
     interface StatusCount {
         CampaignStatus getStatus();
 
