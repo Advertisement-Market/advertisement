@@ -7,6 +7,8 @@ import { useAuth } from '@/context/AuthContext';
 import { LogoMark } from '@/components/layout/Logo';
 import { Toast } from '@/components/ui/Toast/Toast';
 import { advertiserApi } from '@/features/advertiser/advertiserApi';
+import { notificationApi } from '@/features/notification/notificationApi';
+import { formatTimeAgo } from '@/features/notification/formatTimeAgo';
 import { CAMPAIGN_STATUS_META, formatBudgetRange } from '@/features/advertiser/advertiserConstants';
 import { apiErrorMessage } from '@/lib/apiClient';
 import { AdvertiserSettings } from './AdvertiserSettings';
@@ -15,7 +17,6 @@ import BrowseShortlistPage from './components/BrowseShortlistPage';
 import {
   NAV,
   TITLES,
-  NOTIFICATIONS,
   ONBOARD_STEPS,
   QUOTES,
   MEDIA_PLAN_INIT,
@@ -154,9 +155,55 @@ function Topbar({ title, onNav, confirmLeave }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [notifs, setNotifs] = useState(NOTIFICATIONS);
+  const [notifs, setNotifs] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [notifError, setNotifError] = useState('');
   const ref = useRef(null);
   const profileRef = useRef(null);
+
+  const loadNotifs = useCallback(async (signal) => {
+    setNotifLoading(true);
+    setNotifError('');
+    try {
+      const res = await notificationApi.getNotifications({ signal });
+      if (signal?.aborted) return;
+      const items = Array.isArray(res?.notifications) ? res.notifications : [];
+      setNotifs(items);
+      setUnreadCount(typeof res?.unreadCount === 'number' ? res.unreadCount : 0);
+    } catch (err) {
+      if (
+        err?.name === 'CanceledError' ||
+        err?.name === 'AbortError' ||
+        err?.code === 'ERR_CANCELED' ||
+        signal?.aborted
+      ) {
+        return;
+      }
+      setNotifError(apiErrorMessage(err, 'Could not load notifications.'));
+    } finally {
+      if (!signal?.aborted) setNotifLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.resolve().then(() => {
+      if (!controller.signal.aborted) {
+        loadNotifs(controller.signal);
+      }
+    });
+    return () => controller.abort();
+  }, [loadNotifs]);
+
+  const handleToggleNotifs = () => {
+    setOpen((prev) => {
+      const next = !prev;
+      if (next) loadNotifs();
+      return next;
+    });
+  };
+
   const handleLogout = () => {
     if (confirmLeave && !confirmLeave()) return;
     setMenuOpen(false);
@@ -182,13 +229,46 @@ function Topbar({ title, onNav, confirmLeave }) {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, []);
-  const hasUnread = notifs.some((n) => n.unread);
-  const markRead = (i) =>
-    setNotifs((prev) => prev.map((n, idx) => (idx === i ? { ...n, unread: false } : n)));
-  const markAll = () => {
-    setNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
-    showToast('All notifications marked as read.');
+
+  const handleNotifClick = async (n) => {
+    if (!n.isRead && n.read !== true) {
+      try {
+        await notificationApi.markAsRead(n.id);
+        setNotifs((prev) =>
+          prev.map((item) => (item.id === n.id ? { ...item, isRead: true, read: true } : item)),
+        );
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      } catch (err) {
+        showToast(apiErrorMessage(err, 'Could not mark notification as read.'), 'error');
+      }
+    }
+    if (n.targetUrl) {
+      setOpen(false);
+      try {
+        const parsed = new URL(n.targetUrl, window.location.origin);
+        const tab = parsed.searchParams.get('tab');
+        if (parsed.pathname === ROUTES.advertiserDashboard && tab && VALID_TABS.has(tab)) {
+          onNav(tab);
+        } else {
+          navigate(n.targetUrl);
+        }
+      } catch {
+        navigate(n.targetUrl);
+      }
+    }
   };
+
+  const markAll = async () => {
+    try {
+      await notificationApi.markAllAsRead();
+      setNotifs((prev) => prev.map((n) => ({ ...n, isRead: true, read: true })));
+      setUnreadCount(0);
+      showToast('All notifications marked as read.');
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Could not mark all notifications as read.'), 'error');
+    }
+  };
+
   return (
     <div className="topbar">
       <div className="topbar-title">{title}</div>
@@ -197,7 +277,11 @@ function Topbar({ title, onNav, confirmLeave }) {
           Browse Billboards →
         </Link>
         <div style={{ position: 'relative' }} ref={ref}>
-          <button className="notif-btn" onClick={() => setOpen((o) => !o)}>
+          <button
+            className="notif-btn"
+            aria-label={unreadCount > 0 ? `Notifications (${unreadCount})` : 'Notifications'}
+            onClick={handleToggleNotifs}
+          >
             <svg
               width="16"
               height="16"
@@ -211,26 +295,50 @@ function Topbar({ title, onNav, confirmLeave }) {
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
-            {hasUnread && <span className="notif-badge-dot" />}
+            {unreadCount > 0 && <span className="notif-badge-dot" />}
           </button>
           <div className={cn('notif-dropdown', open && 'open')}>
             <div className="nd-header">
-              <h4>Notifications</h4>
-              <button onClick={markAll}>Mark all read</button>
+              <h4>Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}</h4>
+              <button onClick={markAll} disabled={unreadCount === 0}>
+                Mark all read
+              </button>
             </div>
-            {notifs.map((n, i) => (
-              <div
-                key={i}
-                className={cn('nd-item', n.unread && 'unread')}
-                onClick={() => markRead(i)}
-              >
-                <div className={cn('nd-dot', n.dot)} />
-                <div>
-                  <div className="nd-text">{n.text}</div>
-                  <div className="nd-time">{n.time}</div>
-                </div>
+            {notifLoading && notifs.length === 0 && (
+              <div style={{ padding: 16, fontSize: 13, color: 'var(--ink-faint)' }}>
+                Loading notifications…
               </div>
-            ))}
+            )}
+            {!notifLoading && notifError && (
+              <div role="alert" style={{ padding: 16, fontSize: 13, color: '#991b1b' }}>
+                {notifError}
+              </div>
+            )}
+            {!notifLoading && !notifError && notifs.length === 0 && (
+              <div style={{ padding: 16, fontSize: 13, color: 'var(--ink-faint)' }}>
+                You’re all caught up.
+              </div>
+            )}
+            {notifs.map((n) => {
+              const isUnread = n.read === false || n.isRead === false;
+              const tone = (n.tone || 'indigo').toLowerCase();
+              return (
+                <div
+                  key={n.id}
+                  className={cn('nd-item', isUnread && 'unread')}
+                  onClick={() => handleNotifClick(n)}
+                >
+                  <div className={cn('nd-dot', tone)} />
+                  <div>
+                    <div className="nd-text">
+                      {n.title && <strong style={{ display: 'block' }}>{n.title}</strong>}
+                      {n.message}
+                    </div>
+                    <div className="nd-time">{formatTimeAgo(n.createdAt)}</div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
         <div className="profile-wrap" ref={profileRef}>
