@@ -1,6 +1,7 @@
 package com.theadbasket.backend.config;
 
 import com.theadbasket.backend.security.JwtAuthenticationFilter;
+import com.theadbasket.backend.security.RestAccessDeniedHandler;
 import com.theadbasket.backend.security.RestAuthenticationEntryPoint;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
@@ -53,11 +54,14 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
+    private final RestAccessDeniedHandler accessDeniedHandler;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
-                          RestAuthenticationEntryPoint authenticationEntryPoint) {
+                          RestAuthenticationEntryPoint authenticationEntryPoint,
+                          RestAccessDeniedHandler accessDeniedHandler) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.authenticationEntryPoint = authenticationEntryPoint;
+        this.accessDeniedHandler = accessDeniedHandler;
     }
 
     @Bean
@@ -91,12 +95,15 @@ public class SecurityConfig {
                 // Missing/expired/invalid JWT triggers RestAuthenticationEntryPoint (HTTP 401 AUTHENTICATION_REQUIRED).
                 .requestMatchers("/api/onboarding/**").authenticated()
                 // Role-scoped API namespaces (MEMBER accounts must onboard into a role first).
+                // A signed-in user without the role gets RestAccessDeniedHandler (HTTP 403 ACCESS_DENIED).
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/advertiser/**").hasRole("ADVERTISER")
                 .requestMatchers("/api/owner/**").hasRole("OWNER")
                 .requestMatchers("/api/agency/**").hasRole("AGENCY")
                 .anyRequest().authenticated())
-            .exceptionHandling(ex -> ex.authenticationEntryPoint(authenticationEntryPoint))
+            .exceptionHandling(ex -> ex
+                    .authenticationEntryPoint(authenticationEntryPoint)
+                    .accessDeniedHandler(accessDeniedHandler))
             .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
