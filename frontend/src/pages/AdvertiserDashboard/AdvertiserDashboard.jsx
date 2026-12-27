@@ -19,7 +19,6 @@ import {
   TITLES,
   ONBOARD_STEPS,
   QUOTES,
-  MEDIA_PLAN_INIT,
   CHART_MONTHS,
   CHART_IMPRESSIONS,
   CHART_SPEND,
@@ -836,11 +835,10 @@ function MediaPlan({ mediaPlan, removeFromMP }) {
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             className="btn-ghost"
-            onClick={() =>
-              showToast('Media plan PDF is being generated… Check your email in a minute.')
-            }
+            disabled
+            title="Coming in Phase 2"
           >
-            Export PDF
+            Export PDF (Phase 2)
           </button>
           <Link to={ROUTES.browse} className="btn-primary">
             + Add Billboards
@@ -964,18 +962,18 @@ function MediaPlan({ mediaPlan, removeFromMP }) {
             <button
               className="btn-primary"
               style={{ width: '100%', justifyContent: 'center', marginTop: 18 }}
-              onClick={() =>
-                showToast('Media plan PDF is being generated… Check your email in a minute.')
-              }
+              disabled
+              title="Coming in Phase 2"
             >
-              Export as PDF →
+              Export as PDF (Phase 2)
             </button>
             <button
               className="btn-ghost"
               style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}
-              onClick={() => showToast('Sharing link copied!')}
+              disabled
+              title="Coming in Phase 2"
             >
-              Share Plan Link
+              Share Plan Link (Phase 2)
             </button>
           </div>
           <div className="section-card" style={{ padding: 22 }}>
@@ -1007,9 +1005,10 @@ function MediaPlan({ mediaPlan, removeFromMP }) {
             <button
               className="btn-primary"
               style={{ width: '100%', justifyContent: 'center' }}
-              onClick={() => showToast('Quote requests sent to all owners!')}
+              disabled
+              title="Coming in Phase 2"
             >
-              Request All Quotes →
+              Request All Quotes (Phase 2)
             </button>
           </div>
         </div>
@@ -1239,13 +1238,46 @@ function Analytics() {
 /* ════════════════════════════════════════════════════════════════════ */
 export function AdvertiserDashboard() {
   const { showToast } = useToast();
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
   const page = VALID_TABS.has(rawTab) ? rawTab : 'overview';
 
   const [settingsDirty, setSettingsDirty] = useState(false);
-  const [mediaPlan, setMediaPlan] = useState(MEDIA_PLAN_INIT);
+  const mediaPlanKey = user?.id ? `ab_advertiser_media_plan_${user.id}` : null;
+  const [mediaPlanState, setMediaPlanState] = useState({ loadedKey: null, items: [] });
+  const mediaPlan = mediaPlanState.loadedKey === mediaPlanKey ? mediaPlanState.items : [];
   const nextId = useRef(10);
+
+  useEffect(() => {
+    if (!mediaPlanKey) return undefined;
+    let cancelled = false;
+    let loaded = [];
+    try {
+      const raw = localStorage.getItem(mediaPlanKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      loaded = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      loaded = [];
+    }
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        setMediaPlanState({ loadedKey: mediaPlanKey, items: loaded });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mediaPlanKey]);
+
+  useEffect(() => {
+    if (!mediaPlanKey || mediaPlanState.loadedKey !== mediaPlanKey) return;
+    try {
+      localStorage.setItem(mediaPlanKey, JSON.stringify(mediaPlanState.items));
+    } catch {
+      // Ignore storage quota/security errors
+    }
+  }, [mediaPlanKey, mediaPlanState]);
 
   useEffect(() => {
     if (!settingsDirty) return undefined;
@@ -1331,25 +1363,31 @@ export function AdvertiserDashboard() {
         showToast('Already in your media plan!');
         return;
       }
-      setMediaPlan((prev) => [
-        ...prev,
-        {
-          ...item,
-          id: targetId ?? nextId.current++,
-          listingId: targetId ?? null,
-        },
-      ]);
+      setMediaPlanState((prev) => ({
+        loadedKey: mediaPlanKey ?? prev.loadedKey,
+        items: [
+          ...(prev.loadedKey === mediaPlanKey ? prev.items : []),
+          {
+            ...item,
+            id: targetId ?? nextId.current++,
+            listingId: targetId ?? null,
+          },
+        ],
+      }));
       showToast('Added to Media Plan! Open the builder to review.');
     },
-    [mediaPlan, showToast],
+    [mediaPlan, mediaPlanKey, showToast],
   );
 
   const removeFromMP = useCallback(
     (id) => {
-      setMediaPlan((prev) => prev.filter((i) => i.id !== id));
+      setMediaPlanState((prev) => ({
+        loadedKey: mediaPlanKey ?? prev.loadedKey,
+        items: prev.items.filter((i) => i.id !== id),
+      }));
       showToast('Removed from media plan.');
     },
-    [showToast],
+    [mediaPlanKey, showToast],
   );
 
   const pages = useMemo(
