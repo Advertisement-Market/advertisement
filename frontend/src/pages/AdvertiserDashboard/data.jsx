@@ -264,39 +264,6 @@ export const MEDIA_PLAN_INIT = [
   },
 ];
 
-export const SAVED = [
-  {
-    id: 's1',
-    icon: PIN_ICON,
-    color: 'linear-gradient(135deg,#1e2d5a,#2d4a8a)',
-    name: 'Andheri Flyover · West Side',
-    meta: 'Mumbai · Static Hoarding · 40×20 ft',
-    price: '₹3.2L',
-    priceNum: 320000,
-    footfall: 90000,
-  },
-  {
-    id: 's2',
-    icon: LED_ICON,
-    color: 'linear-gradient(135deg,#0c2340,#0a82c0)',
-    name: 'MG Road LED Screen',
-    meta: 'Bengaluru · LED Digital · 30×15 ft',
-    price: '₹2.8L',
-    priceNum: 280000,
-    footfall: 110000,
-  },
-  {
-    id: 's3',
-    icon: IMG_ICON,
-    color: 'linear-gradient(135deg,#1a2e1a,#3d6b3d)',
-    name: 'NH-48 Highway Unipole',
-    meta: 'Pune · Unipole · 50×25 ft',
-    price: '₹1.4L',
-    priceNum: 140000,
-    footfall: 75000,
-  },
-];
-
 export const NOTIF_PREFS = [
   ['New quote received', 'Email + App'],
   ['Tender bid received', 'Email + App'],

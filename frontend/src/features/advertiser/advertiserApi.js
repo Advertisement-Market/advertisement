@@ -64,6 +64,17 @@ export const advertiserApi = {
   deleteCampaignMedia: (campaignId, mediaId) =>
     api.delete(`/api/advertiser/campaigns/${campaignId}/media/${mediaId}`),
 
+  getSavedBillboards: ({ page = 0, size = 12 } = {}, config = {}) =>
+    api
+      .get('/api/advertiser/saved-billboards', {
+        ...config,
+        params: { page, size },
+      })
+      .then((r) => r.data),
+  saveBillboard: (listingId) =>
+    api.post(`/api/advertiser/saved-billboards/${listingId}`).then((r) => r.data),
+  unsaveBillboard: (listingId) => api.delete(`/api/advertiser/saved-billboards/${listingId}`),
+
   /**
    * Fetches a private media/document URL via Axios (so Authorization: Bearer <jwt>
    * is attached) and opens the resulting blob in a new tab.

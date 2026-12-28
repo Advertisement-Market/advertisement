@@ -14,3 +14,9 @@ logging:
   level:
     # Show method entry/exit + timing (LoggingAspect) while developing.
     com.theadbasket: DEBUG
+
+# TEMPORARY dev-only review shortcut (/api/dev/review/**). Defaults to false even in dev;
+# opt in explicitly via DEV_REVIEW_ENABLED=true when approving listings/campaigns locally.
+app:
+  dev-review:
+    enabled: ${DEV_REVIEW_ENABLED:false}

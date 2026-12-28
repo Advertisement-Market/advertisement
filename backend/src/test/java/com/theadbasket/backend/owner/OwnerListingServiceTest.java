@@ -381,7 +381,7 @@ class OwnerListingServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .satisfies(ex -> assertThat(((ResourceNotFoundException) ex).getErrorCode()).isEqualTo(ErrorCode.BILLBOARD_NOT_FOUND));
 
-        verify(billboardListingRepository, never()).delete(any());
+        verify(billboardListingRepository, never()).delete(any(BillboardListing.class));
     }
 
     @Test
@@ -395,7 +395,7 @@ class OwnerListingServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .satisfies(ex -> assertThat(((BadRequestException) ex).getErrorCode()).isEqualTo(ErrorCode.LISTING_MIN_REQUIRED));
 
-        verify(billboardListingRepository, never()).delete(any());
+        verify(billboardListingRepository, never()).delete(any(BillboardListing.class));
         verify(fileStorageService, never()).deleteDirectory(any());
     }
 

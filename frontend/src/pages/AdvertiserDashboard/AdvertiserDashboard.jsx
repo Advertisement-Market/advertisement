@@ -11,6 +11,7 @@ import { CAMPAIGN_STATUS_META, formatBudgetRange } from '@/features/advertiser/a
 import { apiErrorMessage } from '@/lib/apiClient';
 import { AdvertiserSettings } from './AdvertiserSettings';
 import CampaignsPage from './components/CampaignsPage';
+import BrowseShortlistPage from './components/BrowseShortlistPage';
 import {
   NAV,
   TITLES,
@@ -18,7 +19,6 @@ import {
   ONBOARD_STEPS,
   QUOTES,
   MEDIA_PLAN_INIT,
-  SAVED,
   CHART_MONTHS,
   CHART_IMPRESSIONS,
   CHART_SPEND,
@@ -1128,53 +1128,6 @@ function Analytics() {
   );
 }
 
-function BrowseDash({ addToMP }) {
-  const { showToast } = useToast();
-  return (
-    <div className="page active">
-      <PageHeader title="Browse & Shortlist" sub="Your saved billboards and explore new inventory.">
-        <Link to={ROUTES.browse} className="btn-primary">
-          Open Full Browse →
-        </Link>
-      </PageHeader>
-      <div className="section-card">
-        <div className="sc-header">
-          <h3>Saved Billboards</h3>
-          <span style={{ fontSize: 12.5, color: 'var(--ink-faint)' }}>3 saved</span>
-        </div>
-        {SAVED.map((s) => (
-          <div className="saved-item" key={s.id}>
-            <div
-              className="saved-item-icon"
-              style={{ background: s.color }}
-              dangerouslySetInnerHTML={html(s.icon)}
-            />
-            <div className="saved-item-info">
-              <div className="saved-item-name">{s.name}</div>
-              <div className="saved-item-meta">{s.meta}</div>
-            </div>
-            <div style={{ textAlign: 'right', flexShrink: 0 }}>
-              <div className="saved-item-price">{s.price}</div>
-              <div style={{ fontSize: 11, color: 'var(--ink-faint)', fontWeight: 300 }}>/month</div>
-            </div>
-            <div style={{ display: 'flex', gap: 6, marginLeft: 8 }}>
-              <button
-                className="btn-primary btn-sm"
-                onClick={() => showToast('Opening detail view…')}
-              >
-                View
-              </button>
-              <button className="btn-ghost btn-sm" onClick={() => addToMP(s)}>
-                + Plan
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /* ════════════════════════════════════════════════════════════════════ */
 export function AdvertiserDashboard() {
   const { showToast } = useToast();
@@ -1259,11 +1212,25 @@ export function AdvertiserDashboard() {
 
   const addToMP = useCallback(
     (item) => {
-      if (mediaPlan.some((m) => m.name === item.name)) {
+      const targetId = item.listingId ?? item.id;
+      if (
+        mediaPlan.some(
+          (m) =>
+            (targetId != null && (m.listingId === targetId || m.id === targetId)) ||
+            m.name === item.name,
+        )
+      ) {
         showToast('Already in your media plan!');
         return;
       }
-      setMediaPlan((prev) => [...prev, { ...item, id: nextId.current++ }]);
+      setMediaPlan((prev) => [
+        ...prev,
+        {
+          ...item,
+          id: targetId ?? nextId.current++,
+          listingId: targetId ?? null,
+        },
+      ]);
       showToast('Added to Media Plan! Open the builder to review.');
     },
     [mediaPlan, showToast],
@@ -1289,7 +1256,7 @@ export function AdvertiserDashboard() {
       ),
       campaigns: <CampaignsPage PageHeader={PageHeader} onSummaryChange={handleSummaryChange} />,
       mediaplan: <MediaPlan mediaPlan={mediaPlan} removeFromMP={removeFromMP} />,
-      'browse-dash': <BrowseDash addToMP={addToMP} />,
+      'browse-dash': <BrowseShortlistPage PageHeader={PageHeader} addToMP={addToMP} />,
       quotes: <Quotes />,
       tenders: <Tenders />,
       analytics: <Analytics />,
