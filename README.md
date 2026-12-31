@@ -65,7 +65,7 @@ This repository follows a strict **Docs-as-Code** standard. All developers must 
 ## Roles & Features
 
 ### Advertisers (brands / businesses)
-- Browse billboard spaces and ad agencies, filtered by city, budget, and type
+- Browse billboard spaces and ad agencies, filtered by city, budget, type, and availability
 - Post campaign briefs / tenders and receive bids
 - Manage campaigns from a dashboard
 
