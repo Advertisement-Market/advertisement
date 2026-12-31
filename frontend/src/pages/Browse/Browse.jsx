@@ -1215,14 +1215,15 @@ export function Browse() {
           </div>
 
           <div className="filter-section">
-            <span className="filter-section-label">Availability</span>
-            <div className="filter-toggle-row">
-              <span className="filter-toggle-label">Available only</span>
-              <div
-                className={cn('filter-toggle', availOnly && 'on')}
-                onClick={() => setAvailOnly((v) => !v)}
+            <label className="filter-check-row" title="Show only available billboards">
+              <span className="filter-section-label">Availability</span>
+              <input
+                type="checkbox"
+                className="filter-checkbox"
+                checked={availOnly}
+                onChange={(e) => setAvailOnly(e.target.checked)}
               />
-            </div>
+            </label>
           </div>
 
           <div className="sidebar-cta">
