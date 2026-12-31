@@ -669,6 +669,10 @@
     min-height: calc(100vh - 135px);
   }
 
+  .browse-layout.filters-collapsed {
+    grid-template-columns: 56px 1fr;
+  }
+
   /* ════════════════════════════════
      FILTER SIDEBAR — full redesign
   ════════════════════════════════ */
@@ -706,6 +710,11 @@
     top: 0;
     background: var(--surface);
     z-index: 2;
+  }
+
+  .filters-collapsed .filter-header {
+    justify-content: center;
+    padding: 22px 0 18px;
   }
 
   .filter-header-left {
@@ -746,6 +755,37 @@
 
   .filter-reset-btn:hover {
     color: var(--rose);
+  }
+
+  /* Pushes Reset all next to the collapse button */
+  .filter-header .filter-reset-btn {
+    margin-left: auto;
+  }
+
+  .filter-collapse-btn {
+    width: 28px;
+    height: 28px;
+    margin-left: 10px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border-mid);
+    background: var(--surface);
+    color: var(--ink-mid);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .filters-collapsed .filter-collapse-btn {
+    margin-left: 0;
+  }
+
+  .filter-collapse-btn:hover {
+    border-color: var(--indigo);
+    color: var(--indigo);
+    background: var(--indigo-faint);
   }
 
   /* Section */
@@ -919,52 +959,26 @@
     background: var(--gold-light);
   }
 
-  /* Toggle switch */
-  .filter-toggle-row {
+  /* Availability checkbox */
+  .filter-check-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-  }
-
-  .filter-toggle-label {
-    font-size: 13px;
-    color: var(--ink-mid);
-    font-weight: 400;
-  }
-
-  .toggle-switch {
-    width: 38px;
-    height: 21px;
-    border-radius: 50px;
-    background: var(--cream-deep);
-    border: 1.5px solid var(--border-mid);
     cursor: pointer;
-    position: relative;
-    transition: all 0.25s;
+  }
+
+  .filter-check-row .filter-section-label {
+    margin-bottom: 0;
+  }
+
+  .filter-checkbox {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--indigo);
+    cursor: pointer;
     flex-shrink: 0;
-  }
-
-  .toggle-switch::after {
-    content: '';
-    position: absolute;
-    width: 15px;
-    height: 15px;
-    border-radius: 50%;
-    background: #fff;
-    top: 1px;
-    left: 1px;
-    transition: transform 0.25s var(--ease-spring);
-    box-shadow: 0 1px 5px rgba(13, 12, 26, 0.18);
-  }
-
-  .toggle-switch.on {
-    background: var(--indigo);
-    border-color: var(--indigo);
-  }
-
-  .toggle-switch.on::after {
-    transform: translateX(17px);
   }
 
   /* Sidebar CTA */
@@ -1237,9 +1251,10 @@
     color: #fff;
   }
 
+  /* Sits below .save-btn (10px offset + 28px height + 6px gap) */
   .card-status {
     position: absolute;
-    top: 10px;
+    top: 44px;
     right: 10px;
     font-size: 9.5px;
     font-weight: 700;
@@ -1299,7 +1314,7 @@
   .save-btn {
     position: absolute;
     top: 10px;
-    right: 42px;
+    right: 10px;
     width: 28px;
     height: 28px;
     border-radius: 50%;
@@ -2299,7 +2314,8 @@
 
 @media (max-width: 1024px) {
   .browse-page {
-    .browse-layout {
+    .browse-layout,
+    .browse-layout.filters-collapsed {
       grid-template-columns: 1fr;
     }
     .filter-sidebar {

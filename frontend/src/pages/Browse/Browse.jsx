@@ -95,6 +95,36 @@ function DropdownItem({ selected, onClick, icon, children }) {
   );
 }
 
+/* A rupee amount: digits only, so a sign, exponent or separator never reaches the filter. */
+const toRupees = (value) => value.replace(/\..*$/, '').replace(/\D/g, '');
+
+/* Min/max monthly budget, shared by the Budget dropdown and the filter panel. */
+function BudgetInputs({ min, max, onMin, onMax }) {
+  return (
+    <div className="price-inputs">
+      <input
+        type="text"
+        inputMode="numeric"
+        className="price-input"
+        placeholder="Min"
+        aria-label="Minimum monthly budget"
+        value={min}
+        onChange={(e) => onMin(toRupees(e.target.value))}
+      />
+      <span className="price-sep">—</span>
+      <input
+        type="text"
+        inputMode="numeric"
+        className="price-input"
+        placeholder="Max"
+        aria-label="Maximum monthly budget"
+        value={max}
+        onChange={(e) => onMax(toRupees(e.target.value))}
+      />
+    </div>
+  );
+}
+
 /* ── Nav ── */
 function BrowseNav() {
   const switcherRef = useRef(null);
@@ -647,6 +677,7 @@ export function Browse() {
   const [priceMin, setPriceMin] = useState('');
   const [priceMax, setPriceMax] = useState('');
   const [availOnly, setAvailOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(true);
   const [sort, setSort] = useState('relevance');
   const [view, setView] = useState('grid');
   const [openDD, setOpenDD] = useState(null);
@@ -914,22 +945,8 @@ export function Browse() {
         >
           <div className="dropdown-label">Monthly Budget (₹)</div>
           <div style={{ padding: '8px 11px 4px' }}>
-            <div className="price-inputs" style={{ marginBottom: 8 }}>
-              <input
-                type="number"
-                className="price-input"
-                placeholder="Min"
-                value={priceMin}
-                onChange={(e) => setPriceMin(e.target.value)}
-              />
-              <span className="price-sep">—</span>
-              <input
-                type="number"
-                className="price-input"
-                placeholder="Max"
-                value={priceMax}
-                onChange={(e) => setPriceMax(e.target.value)}
-              />
+            <div style={{ marginBottom: 8 }}>
+              <BudgetInputs min={priceMin} max={priceMax} onMin={setPriceMin} onMax={setPriceMax} />
             </div>
             <div className="price-presets">
               <button className="price-preset" onClick={() => setBudget(0, 100000)}>
@@ -1092,143 +1109,156 @@ export function Browse() {
       </div>
 
       {/* ── Layout ── */}
-      <div className="browse-layout">
+      <div className={cn('browse-layout', !filtersOpen && 'filters-collapsed')}>
         {/* Filter sidebar */}
         <aside className="filter-sidebar">
           <div className="filter-header">
-            <div className="filter-header-left">
-              <div className="filter-header-icon">
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                </svg>
-              </div>
-              <span className="filter-header-title">Filters</span>
-            </div>
-            <button className="filter-reset-btn" onClick={resetFilters}>
-              Reset all
+            {filtersOpen && (
+              <>
+                <div className="filter-header-left">
+                  <div className="filter-header-icon">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                    </svg>
+                  </div>
+                  <span className="filter-header-title">Filters</span>
+                </div>
+                <button className="filter-reset-btn" onClick={resetFilters}>
+                  Reset all
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="filter-collapse-btn"
+              aria-expanded={filtersOpen}
+              aria-controls="browse-filters"
+              aria-label={filtersOpen ? 'Collapse filters' : 'Expand filters'}
+              title={filtersOpen ? 'Collapse filters' : 'Expand filters'}
+              onClick={() => setFiltersOpen((v) => !v)}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points={filtersOpen ? '15 18 9 12 15 6' : '9 18 15 12 9 6'} />
+              </svg>
             </button>
           </div>
 
-          <div className="filter-section">
-            <span className="filter-section-label">City</span>
-            <div className="filter-select-wrap">
-              <select
-                className="filter-select"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-              >
-                <option value="">All Cities</option>
-                {CITIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
+          <div id="browse-filters" hidden={!filtersOpen}>
+            <div className="filter-section">
+              <span className="filter-section-label">City</span>
+              <div className="filter-select-wrap">
+                <select
+                  className="filter-select"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                >
+                  <option value="">All Cities</option>
+                  {CITIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <span className="filter-select-arrow">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </span>
+              </div>
+            </div>
+
+            <div className="filter-section">
+              <span className="filter-section-label">Billboard Type</span>
+              <div className="filter-pills">
+                {TYPE_PILLS.map((t) => (
+                  <button
+                    key={t.l}
+                    className={cn('filter-pill', type === t.v && 'active')}
+                    onClick={() => setType(t.v)}
+                  >
+                    {t.l}
+                  </button>
                 ))}
-              </select>
-              <span className="filter-select-arrow">
-                <svg
-                  width="11"
-                  height="11"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </span>
+              </div>
             </div>
-          </div>
 
-          <div className="filter-section">
-            <span className="filter-section-label">Billboard Type</span>
-            <div className="filter-pills">
-              {TYPE_PILLS.map((t) => (
-                <button
-                  key={t.l}
-                  className={cn('filter-pill', type === t.v && 'active')}
-                  onClick={() => setType(t.v)}
-                >
-                  {t.l}
-                </button>
-              ))}
+            <div className="filter-section">
+              <span className="filter-section-label">Monthly Budget (₹)</span>
+              <BudgetInputs min={priceMin} max={priceMax} onMin={setPriceMin} onMax={setPriceMax} />
             </div>
-          </div>
 
-          <div className="filter-section">
-            <span className="filter-section-label">Monthly Budget (₹)</span>
-            <div className="price-inputs">
-              <input
-                type="number"
-                className="price-input"
-                placeholder="Min"
-                value={priceMin}
-                onChange={(e) => setPriceMin(e.target.value)}
-              />
-              <span className="price-sep">—</span>
-              <input
-                type="number"
-                className="price-input"
-                placeholder="Max"
-                value={priceMax}
-                onChange={(e) => setPriceMax(e.target.value)}
-              />
+            <div className="filter-section">
+              <span className="filter-section-label">Traffic Zone</span>
+              <div className="filter-pills">
+                {TRAFFIC_PILLS.map((t) => (
+                  <button
+                    key={t.l}
+                    className={cn('filter-pill', traffic === t.v && 'active')}
+                    onClick={() => setTraffic(t.v)}
+                  >
+                    {t.l}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div className="filter-section">
-            <span className="filter-section-label">Traffic Zone</span>
-            <div className="filter-pills">
-              {TRAFFIC_PILLS.map((t) => (
-                <button
-                  key={t.l}
-                  className={cn('filter-pill', traffic === t.v && 'active')}
-                  onClick={() => setTraffic(t.v)}
-                >
-                  {t.l}
-                </button>
-              ))}
+            <div className="filter-section">
+              <span className="filter-section-label">Quick Tags</span>
+              <div className="filter-pills">
+                {QUICK_TAGS.map((t) => (
+                  <button
+                    key={t}
+                    className={cn('filter-pill', tags.includes(t) && 'active')}
+                    onClick={() => toggleTag(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div className="filter-section">
-            <span className="filter-section-label">Quick Tags</span>
-            <div className="filter-pills">
-              {QUICK_TAGS.map((t) => (
-                <button
-                  key={t}
-                  className={cn('filter-pill', tags.includes(t) && 'active')}
-                  onClick={() => toggleTag(t)}
-                >
-                  {t}
-                </button>
-              ))}
+            <div className="filter-section">
+              <label className="filter-check-row" title="Show only available billboards">
+                <span className="filter-section-label">Availability</span>
+                <input
+                  type="checkbox"
+                  className="filter-checkbox"
+                  checked={availOnly}
+                  onChange={(e) => setAvailOnly(e.target.checked)}
+                />
+              </label>
             </div>
-          </div>
 
-          <div className="filter-section">
-            <span className="filter-section-label">Availability</span>
-            <div className="filter-toggle-row">
-              <span className="filter-toggle-label">Available only</span>
-              <div
-                className={cn('filter-toggle', availOnly && 'on')}
-                onClick={() => setAvailOnly((v) => !v)}
-              />
+            <div className="sidebar-cta">
+              <Link to={ROUTES.advertiserRegister} className="sidebar-cta-btn">
+                Post a Campaign Brief
+              </Link>
             </div>
-          </div>
-
-          <div className="sidebar-cta">
-            <Link to={ROUTES.advertiserRegister} className="sidebar-cta-btn">
-              Post a Campaign Brief
-            </Link>
           </div>
         </aside>
 
