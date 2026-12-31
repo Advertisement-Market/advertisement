@@ -1211,9 +1211,10 @@
     color: #fff;
   }
 
+  /* Sits below .save-btn (10px offset + 28px height + 6px gap) */
   .card-status {
     position: absolute;
-    top: 10px;
+    top: 44px;
     right: 10px;
     font-size: 9.5px;
     font-weight: 700;
@@ -1273,7 +1274,7 @@
   .save-btn {
     position: absolute;
     top: 10px;
-    right: 42px;
+    right: 10px;
     width: 28px;
     height: 28px;
     border-radius: 50%;
