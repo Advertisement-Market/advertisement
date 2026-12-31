@@ -81,3 +81,38 @@ describe('Browse filter panel', () => {
     expect(screen.getByRole('checkbox', { name: 'Availability' }).checked).toBe(true);
   });
 });
+
+describe('Browse monthly budget', () => {
+  // The Budget dropdown and the filter panel each render a min and a max input.
+  const inputs = (label) => screen.getAllByRole('textbox', { name: label });
+
+  it.each([
+    ['-500', '500'],
+    ['-', ''],
+    ['1e5', '15'],
+    ['1,00,000', '100000'],
+    ['2500.75', '2500'],
+  ])('turns %s into "%s" in every budget input', (typed, expected) => {
+    renderBrowse();
+
+    ['Minimum monthly budget', 'Maximum monthly budget'].forEach((label) => {
+      expect(inputs(label)).toHaveLength(2);
+      inputs(label).forEach((_, i) => {
+        fireEvent.change(inputs(label)[i], { target: { value: '9' } });
+        fireEvent.change(inputs(label)[i], { target: { value: typed } });
+        inputs(label).forEach((input) => expect(input.value).toBe(expected));
+      });
+    });
+  });
+
+  it('still filters by the amounts entered', () => {
+    const { container } = renderBrowse();
+
+    fireEvent.change(inputs('Minimum monthly budget')[0], { target: { value: '200000' } });
+    fireEvent.change(inputs('Maximum monthly budget')[0], { target: { value: '400000' } });
+
+    const expected = BILLBOARDS.filter((b) => b.priceNum >= 200000 && b.priceNum <= 400000);
+    expect(expected.length).toBeGreaterThan(0);
+    expect(cards(container)).toHaveLength(expected.length);
+  });
+});

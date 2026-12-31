@@ -95,6 +95,36 @@ function DropdownItem({ selected, onClick, icon, children }) {
   );
 }
 
+/* A rupee amount: digits only, so a sign, exponent or separator never reaches the filter. */
+const toRupees = (value) => value.replace(/\..*$/, '').replace(/\D/g, '');
+
+/* Min/max monthly budget, shared by the Budget dropdown and the filter panel. */
+function BudgetInputs({ min, max, onMin, onMax }) {
+  return (
+    <div className="price-inputs">
+      <input
+        type="text"
+        inputMode="numeric"
+        className="price-input"
+        placeholder="Min"
+        aria-label="Minimum monthly budget"
+        value={min}
+        onChange={(e) => onMin(toRupees(e.target.value))}
+      />
+      <span className="price-sep">—</span>
+      <input
+        type="text"
+        inputMode="numeric"
+        className="price-input"
+        placeholder="Max"
+        aria-label="Maximum monthly budget"
+        value={max}
+        onChange={(e) => onMax(toRupees(e.target.value))}
+      />
+    </div>
+  );
+}
+
 /* ── Nav ── */
 function BrowseNav() {
   const switcherRef = useRef(null);
@@ -915,22 +945,8 @@ export function Browse() {
         >
           <div className="dropdown-label">Monthly Budget (₹)</div>
           <div style={{ padding: '8px 11px 4px' }}>
-            <div className="price-inputs" style={{ marginBottom: 8 }}>
-              <input
-                type="number"
-                className="price-input"
-                placeholder="Min"
-                value={priceMin}
-                onChange={(e) => setPriceMin(e.target.value)}
-              />
-              <span className="price-sep">—</span>
-              <input
-                type="number"
-                className="price-input"
-                placeholder="Max"
-                value={priceMax}
-                onChange={(e) => setPriceMax(e.target.value)}
-              />
+            <div style={{ marginBottom: 8 }}>
+              <BudgetInputs min={priceMin} max={priceMax} onMin={setPriceMin} onMax={setPriceMax} />
             </div>
             <div className="price-presets">
               <button className="price-preset" onClick={() => setBudget(0, 100000)}>
@@ -1193,23 +1209,7 @@ export function Browse() {
 
             <div className="filter-section">
               <span className="filter-section-label">Monthly Budget (₹)</span>
-              <div className="price-inputs">
-                <input
-                  type="number"
-                  className="price-input"
-                  placeholder="Min"
-                  value={priceMin}
-                  onChange={(e) => setPriceMin(e.target.value)}
-                />
-                <span className="price-sep">—</span>
-                <input
-                  type="number"
-                  className="price-input"
-                  placeholder="Max"
-                  value={priceMax}
-                  onChange={(e) => setPriceMax(e.target.value)}
-                />
-              </div>
+              <BudgetInputs min={priceMin} max={priceMax} onMin={setPriceMin} onMax={setPriceMax} />
             </div>
 
             <div className="filter-section">
