@@ -6,7 +6,9 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.theadbasket.backend.advertiser.CampaignBrief;
 import com.theadbasket.backend.advertiser.CampaignBriefRepository;
 import com.theadbasket.backend.advertiser.CampaignStatus;
+import com.theadbasket.backend.advertiser.CampaignStatusChangedEvent;
 import com.theadbasket.backend.common.error.ErrorCode;
 import com.theadbasket.backend.common.exception.BadRequestException;
 import com.theadbasket.backend.common.exception.ResourceNotFoundException;
@@ -98,14 +101,25 @@ public class DevReviewController {
     private final BillboardListingRepository billboardRepository;
     private final BillboardMediaRepository billboardMediaRepository;
     private final CampaignBriefRepository campaignRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public DevReviewController(
             BillboardListingRepository billboardRepository,
             BillboardMediaRepository billboardMediaRepository,
             CampaignBriefRepository campaignRepository) {
+        this(billboardRepository, billboardMediaRepository, campaignRepository, null);
+    }
+
+    @Autowired
+    public DevReviewController(
+            BillboardListingRepository billboardRepository,
+            BillboardMediaRepository billboardMediaRepository,
+            CampaignBriefRepository campaignRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.billboardRepository = billboardRepository;
         this.billboardMediaRepository = billboardMediaRepository;
         this.campaignRepository = campaignRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @GetMapping("/billboards")
@@ -216,6 +230,15 @@ public class DevReviewController {
         CampaignBrief saved = campaignRepository.saveAndFlush(brief);
         log.warn("[DEV-REVIEW] Changed campaign id={} status {} -> {}",
                 id, prevStatus, saved.getStatus());
+        if (prevStatus != saved.getStatus() && saved.getUser() != null && eventPublisher != null) {
+            eventPublisher.publishEvent(new CampaignStatusChangedEvent(
+                    saved.getUser().getId(),
+                    saved.getId(),
+                    saved.getTitle(),
+                    prevStatus,
+                    saved.getStatus()
+            ));
+        }
         return DevCampaignRow.from(saved);
     }
 }

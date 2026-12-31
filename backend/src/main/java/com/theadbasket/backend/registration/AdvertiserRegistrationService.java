@@ -6,6 +6,7 @@ import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +44,7 @@ public class AdvertiserRegistrationService {
     private final CampaignBriefMapper campaignBriefMapper;
     private final RolePolicyProperties rolePolicyProperties;
     private final LovService lovService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public AdvertiserRegistrationService(AccountRegistrar accountRegistrar,
             AuthService authService,
@@ -50,7 +52,8 @@ public class AdvertiserRegistrationService {
             CampaignBriefRepository campaignBriefRepository,
             CampaignBriefMapper campaignBriefMapper,
             RolePolicyProperties rolePolicyProperties,
-            LovService lovService) {
+            LovService lovService,
+            ApplicationEventPublisher eventPublisher) {
         this.accountRegistrar = accountRegistrar;
         this.authService = authService;
         this.advertiserProfileRepository = advertiserProfileRepository;
@@ -58,6 +61,7 @@ public class AdvertiserRegistrationService {
         this.campaignBriefMapper = campaignBriefMapper;
         this.rolePolicyProperties = rolePolicyProperties;
         this.lovService = lovService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -100,9 +104,12 @@ public class AdvertiserRegistrationService {
         profile.setIndustries(new ArrayList<>(industries));
         advertiserProfileRepository.save(profile);
 
+        String briefTitle = null;
         if (request.project() != null) {
-            campaignBriefRepository.save(campaignBriefMapper.fromRegistration(request.project(), user));
+            var savedBrief = campaignBriefRepository.save(campaignBriefMapper.fromRegistration(request.project(), user));
+            briefTitle = savedBrief.getTitle();
         }
+        eventPublisher.publishEvent(new AdvertiserRegisteredEvent(user.getId(), briefTitle));
         log.info("Advertiser registration complete for user id={}", user.getId());
         return authService.issueTokensFor(user);
     }

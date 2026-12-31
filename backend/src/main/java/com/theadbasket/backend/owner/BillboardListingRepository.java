@@ -68,6 +68,8 @@ public interface BillboardListingRepository
 
     long countByUserId(Long userId);
 
+    long countByStatus(BillboardStatus status);
+
     List<BillboardListing> findByStatusOrderByCreatedAtDesc(BillboardStatus status);
 
     /**
