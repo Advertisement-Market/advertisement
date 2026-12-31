@@ -1,6 +1,6 @@
 # Frontend Technical Document: Browse Billboards — Filter Panel and Card Fixes
 
-- **PR Link / Ticket:** Advertisement-Market/advertisement#152
+- **PR Link / Ticket:** Advertisement-Market/advertisement#153
 - **Branch:** `fix/browse-filters-and-card-badges`
 - **Author:** @AshuLaley
 - **Date:** 2027-01-01
