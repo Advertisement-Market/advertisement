@@ -669,6 +669,10 @@
     min-height: calc(100vh - 135px);
   }
 
+  .browse-layout.filters-collapsed {
+    grid-template-columns: 56px 1fr;
+  }
+
   /* ════════════════════════════════
      FILTER SIDEBAR — full redesign
   ════════════════════════════════ */
@@ -706,6 +710,11 @@
     top: 0;
     background: var(--surface);
     z-index: 2;
+  }
+
+  .filters-collapsed .filter-header {
+    justify-content: center;
+    padding: 22px 0 18px;
   }
 
   .filter-header-left {
@@ -746,6 +755,37 @@
 
   .filter-reset-btn:hover {
     color: var(--rose);
+  }
+
+  /* Pushes Reset all next to the collapse button */
+  .filter-header .filter-reset-btn {
+    margin-left: auto;
+  }
+
+  .filter-collapse-btn {
+    width: 28px;
+    height: 28px;
+    margin-left: 10px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border-mid);
+    background: var(--surface);
+    color: var(--ink-mid);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .filters-collapsed .filter-collapse-btn {
+    margin-left: 0;
+  }
+
+  .filter-collapse-btn:hover {
+    border-color: var(--indigo);
+    color: var(--indigo);
+    background: var(--indigo-faint);
   }
 
   /* Section */
@@ -2274,7 +2314,8 @@
 
 @media (max-width: 1024px) {
   .browse-page {
-    .browse-layout {
+    .browse-layout,
+    .browse-layout.filters-collapsed {
       grid-template-columns: 1fr;
     }
     .filter-sidebar {

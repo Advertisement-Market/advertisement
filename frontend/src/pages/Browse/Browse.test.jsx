@@ -59,3 +59,25 @@ describe('Browse availability filter', () => {
     expect(checkbox.checked).toBe(false);
   });
 });
+
+describe('Browse filter panel', () => {
+  it('collapses and expands, keeping the filters that were set', () => {
+    const { container } = renderBrowse();
+    const panel = container.querySelector('#browse-filters');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Availability' }));
+    const filteredCount = cards(container).length;
+
+    const toggle = screen.getByRole('button', { name: 'Collapse filters' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(toggle);
+
+    expect(panel.hidden).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(cards(container)).toHaveLength(filteredCount);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand filters' }));
+    expect(panel.hidden).toBe(false);
+    expect(screen.getByRole('checkbox', { name: 'Availability' }).checked).toBe(true);
+  });
+});
