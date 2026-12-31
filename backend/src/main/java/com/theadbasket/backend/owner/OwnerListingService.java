@@ -237,7 +237,8 @@ public class OwnerListingService {
 
         if (listing.getStatus() != BillboardStatus.DRAFT && listing.getStatus() != BillboardStatus.REJECTED) {
             throw new BadRequestException(ErrorCode.INVALID_STATUS_TRANSITION,
-                    "Cannot submit listing from status " + listing.getStatus());
+                    listing.getStatus(),
+                    moderationRequired ? BillboardStatus.PENDING_APPROVAL : BillboardStatus.ACTIVE);
         }
 
         // Validate media requirements: at least 2 day photos
@@ -457,7 +458,7 @@ public class OwnerListingService {
 
         if (listing.getStatus() != BillboardStatus.PENDING_APPROVAL) {
             throw new BadRequestException(ErrorCode.INVALID_STATUS_TRANSITION,
-                    "Only listings in PENDING_APPROVAL status can be approved. Current status: " + listing.getStatus());
+                    listing.getStatus(), BillboardStatus.ACTIVE);
         }
 
         // Re-verify min 2 day photos
@@ -491,7 +492,7 @@ public class OwnerListingService {
 
         if (listing.getStatus() != BillboardStatus.PENDING_APPROVAL) {
             throw new BadRequestException(ErrorCode.INVALID_STATUS_TRANSITION,
-                    "Only listings in PENDING_APPROVAL status can be rejected. Current status: " + listing.getStatus());
+                    listing.getStatus(), BillboardStatus.REJECTED);
         }
 
         String cleanReason = reason != null ? reason.trim() : "";
@@ -523,7 +524,7 @@ public class OwnerListingService {
 
         if (listing.getStatus() != BillboardStatus.ACTIVE && listing.getStatus() != BillboardStatus.PENDING_APPROVAL) {
             throw new BadRequestException(ErrorCode.INVALID_STATUS_TRANSITION,
-                    "Cannot suspend listing in status: " + listing.getStatus());
+                    listing.getStatus(), BillboardStatus.SUSPENDED);
         }
 
         String cleanReason = reason != null ? reason.trim() : "";
@@ -559,7 +560,7 @@ public class OwnerListingService {
 
         if (featured && listing.getStatus() != BillboardStatus.ACTIVE) {
             throw new BadRequestException(ErrorCode.INVALID_STATUS_TRANSITION,
-                    "Only ACTIVE listings can be featured. Current status: " + listing.getStatus());
+                    listing.getStatus(), "FEATURED");
         }
 
         listing.setFeatured(featured);
@@ -575,7 +576,7 @@ public class OwnerListingService {
 
         if (listing.getStatus() != BillboardStatus.SUSPENDED) {
             throw new BadRequestException(ErrorCode.INVALID_STATUS_TRANSITION,
-                    "Cannot unsuspend listing in status: " + listing.getStatus());
+                    listing.getStatus(), BillboardStatus.DRAFT);
         }
 
         listing.setStatus(BillboardStatus.DRAFT);

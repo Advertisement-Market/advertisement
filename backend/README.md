@@ -52,7 +52,8 @@ backend/
     │   │   ├── TheAdBasketApplication.java
     │   │   ├── config/       # SecurityConfig, JwtProperties, JpaConfig (auditing), CORS
     │   │   ├── security/     # JwtService, JwtAuthenticationFilter, SecurityUser,
-    │   │   │                 #   CustomUserDetailsService, RestAuthenticationEntryPoint
+    │   │   │                 #   CustomUserDetailsService, RestAuthenticationEntryPoint (401),
+    │   │   │                 #   RestAccessDeniedHandler (403), SecurityErrorResponseWriter
     │   │   ├── common/       # web/ (ApiError, GlobalExceptionHandler) + exception/ (AppException +
     │   │   │                 #   typed subclasses) + error/ (ErrorCode catalog) + logging/ (LoggingAspect)
     │   │   ├── lov/          # Billboard lists-of-values: config-driven BillboardType/TrafficType/
@@ -390,7 +391,8 @@ The HomePage "Featured" section is backed by `BillboardShowcaseController` (pack
 - `availableToday` is `false` when an owner block, a confirmed booking, or an unexpired booking
   hold covers today's date **in IST**; it is computed for all cards in one query.
 - Admins curate with `PATCH /api/admin/listings/{id}/featured` (`{"featured": true|false}`, field
-  required). Only ACTIVE listings can be featured (`400 INVALID_STATUS_TRANSITION` otherwise).
+  required). Only ACTIVE listings can be featured (`400 INVALID_STATUS_TRANSITION` otherwise,
+  for example "Cannot transition listing from DRAFT to FEATURED.").
   The flag (`billboard_listings.is_featured`, migration V16) is cleared automatically whenever a
   listing leaves ACTIVE — suspension, or re-review after an edit — so it must be re-featured
   explicitly once it is ACTIVE again.
@@ -407,7 +409,15 @@ mvn wrapper:wrapper -Dmaven=3.9.11
 
 - Flyway owns the schema; JPA `ddl-auto` is `validate` (never mutates the DB).
 - Public paths: the auth endpoints (except `/me`), `/api/ping`, actuator health/metrics, H2 console.
-  Everything else requires a valid Bearer token; unauthenticated requests get a JSON `401`.
+  Everything else requires a valid Bearer token; unauthenticated requests get a JSON `401`
+  (`AUTHENTICATION_REQUIRED`). Signed-in users without the route's role (for example an owner
+  calling `/api/admin/**`) get a JSON `403` (`ACCESS_DENIED`) for the real request path.
+- Both bodies are written directly by the security filter chain (`SecurityErrorResponseWriter`),
+  never via `sendError`: a container re-dispatch to `/error` runs unauthenticated and used to turn
+  every 403 into a 401. MockMvc does not perform that dispatch, so status-code checks for the
+  security layer belong in `RoleAccessHttpIntegrationTest` (real embedded server).
+- Invalid listing status changes return `400 INVALID_STATUS_TRANSITION` with
+  "Cannot transition listing from {current} to {target}." (`ListingStatusTransitionMessageIntegrationTest`).
 - **Set `JWT_SECRET`** (>= 32 chars) in every non-dev environment — the default is dev-only.
 - CORS is open to `http://localhost:5173` (Vite) for the upcoming frontend integration.
 - Passwords are BCrypt-hashed and never returned; refresh tokens are rotated (single-use).
